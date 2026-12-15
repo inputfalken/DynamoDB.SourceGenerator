@@ -1,5 +1,4 @@
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Exceptions;
 using DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Marshaller.Asserters;
 
 namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Marshaller.Generics.Sets.Asserters;
@@ -16,7 +15,8 @@ public abstract class SetAsserter<TSet, TElement>(
     protected override IEnumerable<(Container<TSet> element, Dictionary<string, AttributeValue> attributeValues)>
         Arguments()
     {
-        yield return CreateArguments(seed);
+        // Null elements are left out when marshalling, so only a seed without them round trips losslessly.
+        yield return CreateArguments(seed.Where(x => x is not null));
     }
 
     protected (Container<TSet> element, Dictionary<string, AttributeValue> attributeValues) CreateArguments(
@@ -27,18 +27,16 @@ public abstract class SetAsserter<TSet, TElement>(
             throw new InvalidOperationException(
                 $"The type '{nameof(TSet)}' must either one of  'ISet<{nameof(TElement)}>, 'IReadonlySet<{nameof(TElement)}>'.");
 
-        return (
-            new Container<TSet>(res),
-            new Dictionary<string, AttributeValue>
-            {
-                {
-                    nameof(Container<TSet>.Element),
-                    IsStringSet
-                        ? new AttributeValue { SS = res.Select(x => x?.ToString()).ToList() }
-                        : new AttributeValue { NS = res.Select(x => x?.ToString()).ToList() }
-                }
-            }
-        );
+        // DynamoDB can store neither a null element in a set nor an empty set: nulls are left out, and an empty
+        // set leaves out the whole attribute.
+        var elements = res.Where(x => x is not null).Select(x => x!.ToString()!).ToList();
+        var attributeValues = new Dictionary<string, AttributeValue>();
+        if (elements.Count > 0)
+            attributeValues[nameof(Container<TSet>.Element)] = IsStringSet
+                ? new AttributeValue { SS = elements }
+                : new AttributeValue { NS = elements };
+
+        return (new Container<TSet>(res), attributeValues);
     }
 
     [Fact]
@@ -56,12 +54,32 @@ public abstract class SetAsserter<TSet, TElement>(
     }
 
     [Fact]
-    public void Unmarshall_EmptyAttributeValues_ShouldThrow()
+    public void Marshall_NullElements_AreLeftOut()
     {
-        var act = () => UnmarshallImplementation(new Dictionary<string, AttributeValue>());
+        // The seed may contain nulls (for nullable elements); Arguments() leaves them out.
+        var (element, _) = CreateArguments(seed);
+        var nonNullCount = seed.Count(x => x is not null);
 
-        act.Should().Throw<DynamoDBMarshallingException>().Which.MemberName.Should()
-            .Be(nameof(Container<TSet>.Element));
+        var attributeValue = MarshallImplementation(element).Should().ContainKey(nameof(Container<TSet>.Element)).WhoseValue;
+        var marshalled = IsStringSet ? attributeValue.SS : attributeValue.NS;
+        marshalled.Should().NotContainNulls().And.HaveCount(nonNullCount);
+    }
+
+    [Fact]
+    public void Unmarshall_MissingAttribute_ShouldBeEmpty()
+    {
+        UnmarshallImplementation(new Dictionary<string, AttributeValue>())
+            .Element.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Unmarshall_NullAttribute_ShouldBeEmpty()
+    {
+        UnmarshallImplementation(new Dictionary<string, AttributeValue>
+            {
+                [nameof(Container<TSet>.Element)] = new() { NULL = true }
+            })
+            .Element.Should().BeEmpty();
     }
 
     [Fact]
