@@ -63,48 +63,24 @@ public static class MarshallHelper
         return new AttributeValue { M = dict };
     }
 
-    public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? _)
+    // DynamoDB rejects an empty set and a null element inside a set, so null elements are left out and an empty set
+    // marshals to null, which the generated code turns into a missing attribute (or NULL where a value is required).
+
+    public static AttributeValue? FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? _)
         where T : struct, INumber<T>
     {
-        if (numbers.TryGetNonEnumeratedCount(out var count) is false)
-            return new AttributeValue
-            {
-                NS = numbers.Select(number => number?.ToString()).ToList()
-            };
+        var list = numbers.TryGetNonEnumeratedCount(out var count) ? new List<string>(count) : [];
+        foreach (var number in numbers)
+            if (number is { } value)
+                list.Add(value.ToString()!);
 
-        if (count is 0)
-            return new AttributeValue { NS = [] };
-
-        var list = new List<string?>(count);
-        list.AddRange(numbers.Select(number => number?.ToString()));
-
-        return new AttributeValue { NS = list };
+        return list.Count is 0 ? null : new AttributeValue { NS = list };
     }
 
-    public static AttributeValue FromNumberSet<T>(IEnumerable<T> numbers, string? dataMember)
+    public static AttributeValue? FromNumberSet<T>(IEnumerable<T> numbers, string? dataMember)
         where T : struct, INumber<T>
     {
-        if (numbers.TryGetNonEnumeratedCount(out var count) is false)
-        {
-            var noCapacity = new List<string>();
-
-            foreach (var number in numbers)
-            {
-                var @string = number.ToString();
-                if (string.IsNullOrEmpty(@string))
-                    throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
-
-                noCapacity.Add(@string);
-            }
-
-            return new AttributeValue { NS = noCapacity };
-        }
-
-        if (count is 0)
-            return new AttributeValue { NS = [] };
-
-        var list = new List<string>(count);
-
+        var list = numbers.TryGetNonEnumeratedCount(out var count) ? new List<string>(count) : [];
         foreach (var number in numbers)
         {
             var @string = number.ToString();
@@ -114,49 +90,26 @@ public static class MarshallHelper
             list.Add(@string);
         }
 
-        return new AttributeValue { NS = list };
+        return list.Count is 0 ? null : new AttributeValue { NS = list };
     }
 
-    public static AttributeValue FromNullableStringSet(IEnumerable<string?> strings, string? _)
+    public static AttributeValue? FromNullableStringSet(IEnumerable<string?> strings, string? _)
     {
-        if (strings.TryGetNonEnumeratedCount(out var count) is false)
-            return new AttributeValue { SS = strings.ToList() };
-
-        if (count is 0)
-            return new AttributeValue { SS = [] };
-
-        var list = new List<string?>(count);
-        list.AddRange(strings);
-
-        return new AttributeValue { SS = list };
-    }
-
-    public static AttributeValue FromStringSet(IEnumerable<string> strings, string? dataMember)
-    {
-        if (strings.TryGetNonEnumeratedCount(out var count) is false)
-        {
-            var list = new List<string>();
-            foreach (var @string in strings)
-            {
-                if (@string is null)
-                    throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
+        var list = strings.TryGetNonEnumeratedCount(out var count) ? new List<string>(count) : [];
+        foreach (var @string in strings)
+            if (@string is not null)
                 list.Add(@string);
-            }
 
-            return new AttributeValue { SS = list };
-        }
-        else
-        {
-            if (count is 0)
-                return new AttributeValue { SS = [] };
+        return list.Count is 0 ? null : new AttributeValue { SS = list };
+    }
 
-            var list = new List<string>(count);
+    public static AttributeValue? FromStringSet(IEnumerable<string> strings, string? dataMember)
+    {
+        var list = strings.TryGetNonEnumeratedCount(out var count) ? new List<string>(count) : [];
+        foreach (var @string in strings)
+            list.Add(@string ?? throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]"));
 
-            foreach (var @string in strings)
-                list.Add(@string ?? throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]"));
-
-            return new AttributeValue { SS = list };
-        }
+        return list.Count is 0 ? null : new AttributeValue { SS = list };
     }
 
     private static TSet ToStringSet<TSet>(

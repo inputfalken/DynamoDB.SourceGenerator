@@ -16,14 +16,13 @@ public abstract class NullableElementAsserter<TSet, TElement> : SetAsserter<TSet
     }
 
     [Fact]
-    public void Marshall_NullElement_ShouldNotThrow()
+    public void Marshall_NullElement_IsLeftOut()
     {
         Arguments().Should().AllSatisfy(x =>
         {
             var items = x.element.Element.Append(null).ToList();
             var args = CreateArguments(items);
-            var act = () => MarshallImplementation(args.element);
-            act.Should().NotThrow();
+            MarshallImplementation(args.element).Should().BeEquivalentTo(x.attributeValues);
         });
     }
 }

@@ -89,7 +89,7 @@ public static class AttributeExpressionValue
     }
 
     private static string? HandeNullability(TypeIdentifier typeSymbol) =>
-        typeSymbol.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null;
+        typeSymbol.CanMarshallToNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null;
 
     private static IEnumerable<string> YieldSelector(
         (bool IsUnknown, DynamoDbDataMember DDB, string AttributeReference, string AttributeInterfaceName) x,

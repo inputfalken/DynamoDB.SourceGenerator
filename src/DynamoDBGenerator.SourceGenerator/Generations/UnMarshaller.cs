@@ -129,18 +129,10 @@ public static class UnMarshaller
                         )
                     .ToConversion(singleGeneric.T),
                 SingleGeneric.SupportedType.Set when singleGeneric.T.TypeSymbol.SpecialType is SpecialType.System_String => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.SS is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ClassName}.{(singleGeneric.T.IsSupposedToBeNull ? $"ToNullableString{typeIdentifier.TypeSymbol.Name}" : $"ToString{typeIdentifier.TypeSymbol.Name}")}({Value}.SS, {DataMember});")
-                        )
+                    .CreateScope(SetBody(singleGeneric, "SS", $"{AttributeValueUtilityFactory.ClassName}.{(singleGeneric.T.IsSupposedToBeNull ? $"ToNullableString{typeIdentifier.TypeSymbol.Name}" : $"ToString{typeIdentifier.TypeSymbol.Name}")}"))
                     .ToConversion(),
                 SingleGeneric.SupportedType.Set when singleGeneric.T.IsNumeric => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.NS is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ClassName}.{(singleGeneric.T.IsSupposedToBeNull ? $"ToNullableNumber{typeIdentifier.TypeSymbol.Name}" : $"ToNumber{typeIdentifier.TypeSymbol.Name}")}<{singleGeneric.T.UnannotatedString}>({Value}.NS, {DataMember});")
-                        )
+                    .CreateScope(SetBody(singleGeneric, "NS", $"{AttributeValueUtilityFactory.ClassName}.{(singleGeneric.T.IsSupposedToBeNull ? $"ToNullableNumber{typeIdentifier.TypeSymbol.Name}" : $"ToNumber{typeIdentifier.TypeSymbol.Name}")}<{singleGeneric.T.UnannotatedString}>"))
                     .ToConversion(singleGeneric),
                 SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", UncoveredConversionException(singleGeneric, nameof(CreateMethod))),
                 _ => throw UncoveredConversionException(singleGeneric, nameof(CreateMethod))
@@ -171,6 +163,17 @@ public static class UnMarshaller
         };
 
     }
+
+    /// <summary>
+    /// DynamoDB cannot store an empty set, so the marshaller leaves it out (or writes NULL where a value is required).
+    /// A missing or NULL set therefore unmarshalls to an empty set, unless the set itself is nullable.
+    /// </summary>
+    private static IEnumerable<string> SetBody(SingleGeneric set, string field, string method) =>
+        set.IsSupposedToBeNull
+            ? $"if ({Value} is null || {Value}.{field} is null)"
+                .CreateScope("return null;")
+                .Append($"return {method}({Value}.{field}, {DataMember});")
+            : new[] { $"return {method}({Value}?.{field} ?? new(), {DataMember});" };
 
     private static string CreateSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
