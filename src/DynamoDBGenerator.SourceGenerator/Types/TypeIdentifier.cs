@@ -43,6 +43,12 @@ public abstract record TypeIdentifier
     /// Represents whether the type is intended to be nullable
     /// </summary>
     public bool IsSupposedToBeNull { get; }
+
+    /// <summary>
+    /// Represents whether marshalling can produce no <c>AttributeValue</c> (null), which happens for nullable types
+    /// and for sets, since DynamoDB cannot store an empty set.
+    /// </summary>
+    public bool CanMarshallToNull => IsSupposedToBeNull || this is SingleGeneric { Type: SingleGeneric.SupportedType.Set };
     public bool IsNumeric { get; }
     public string AnnotatedString { get; }
     public string UnannotatedString { get; }

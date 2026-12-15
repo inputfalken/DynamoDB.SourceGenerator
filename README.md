@@ -121,6 +121,10 @@ If you do not override the conversion behaviour the following rules will be appl
 | `ISet<ulong>`                         | `NS`  |                                                       |
 | `T[]`                                 | `L`   |                                                       |
 
+DynamoDB cannot store an empty set or a `null` inside a set, so `null` elements are left out of a set and an empty
+set leaves out its attribute (or is written as `NULL` inside a list, a dictionary or an expression value). A missing or
+`NULL` set attribute unmarshalls to an empty set, or to `null` when the set property itself is nullable.
+
 ### Custom types
 
 Types not listed above will be treated as an object by being assigned to the `M` field
