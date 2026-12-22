@@ -17,26 +17,15 @@ public static class TypeExtensions
         if (type.DeclaredAccessibility is not Accessibility.Public)
             throw new NotImplementedException("Only public types are supported");
 
-        return type switch
+        var kind = type switch
         {
-            { IsRecord: true, TypeKind: TypeKind.Class, IsSealed: true } =>
-                $"public sealed partial record {type.Name}",
-            { IsRecord: true, TypeKind: TypeKind.Class, IsSealed: false } =>
-                $"public partial record {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Class, IsSealed: true } =>
-                $"public sealed partial class {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Class, IsSealed: false } =>
-                $"public {(type.IsStatic ? "static " : null)}partial class {type.Name}",
-            { IsRecord: true, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
-                $"public readonly partial record struct {type.Name}",
-            { IsRecord: true, TypeKind: TypeKind.Struct, IsReadOnly: false } =>
-                $"public partial record struct {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
-                $"public readonly partial struct {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: false } =>
-                $"public partial struct {type.Name}",
-            _ => throw new NotImplementedException("Could not determine whether the type is a struct, class or record.")
+            { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
+            { IsRecord: true } => "record",
+            { TypeKind: TypeKind.Struct } => "struct",
+            _ => "class"
         };
+
+        return $"public partial {kind} {type.Name}";
     }
 
     public static Func<ITypeSymbol, T> CacheFactory<T>(IEqualityComparer<ISymbol> comparer,
