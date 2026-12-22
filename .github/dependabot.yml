@@ -24,3 +24,7 @@ updates:
     directory: "/tests/DynamoDBGenerator.SourceGenerator.Benchmarks/"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
