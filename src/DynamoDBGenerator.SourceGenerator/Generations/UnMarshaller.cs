@@ -270,7 +270,11 @@ public static class UnMarshaller
                 .Select(
                     x => x.DescendantNodes()
                         .OfType<AssignmentExpressionSyntax>()
-                        .Select(y => (MemberName: y.Left.ToString().TrimStart('@'), ParameterName: y.Right.ToString()))
+                        .SelectMany(y => AssignedMember(y.Left) is { } member
+                                         && y.Right is IdentifierNameSyntax { Identifier: var parameter }
+                                         && ctor.Parameters.Any(z => z.Name == parameter.ValueText)
+                            ? new[] { (MemberName: member, ParameterName: parameter.Text) }
+                            : Array.Empty<(string MemberName, string ParameterName)>())
                 )
                 .FirstOrDefault() ?? Enumerable.Empty<(string, string)>(),
             {IsRecord: true} when namedTypeSymbol.InstanceConstructors[0]
@@ -284,6 +288,12 @@ public static class UnMarshaller
             _ => Array.Empty<(string, string)>()
         };
 
+        static string? AssignedMember(ExpressionSyntax expression) => expression switch
+        {
+            IdentifierNameSyntax x => x.Identifier.ValueText,
+            MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } x => x.Name.Identifier.ValueText,
+            _ => null
+        };
     }
     private static ArgumentException UncoveredConversionException(TypeIdentifier typeIdentifier, string method)
     {

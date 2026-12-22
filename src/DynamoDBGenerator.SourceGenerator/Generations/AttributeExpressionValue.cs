@@ -146,7 +146,7 @@ public static class AttributeExpressionValue
             $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.AnnotatedString}>";
 
         var @struct =
-            $"public readonly struct {structName} : {interfaceName}".CreateScope(TypeContents(typeIdentifier,
+            $"public {options.NewModifier(structName)}readonly struct {structName} : {interfaceName}".CreateScope(TypeContents(typeIdentifier,
                 dataMembers,
                 structName, interfaceName, options));
 

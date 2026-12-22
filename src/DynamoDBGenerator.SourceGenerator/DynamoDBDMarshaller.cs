@@ -40,12 +40,12 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             var (options, args) = CreateArguments(typeSymbol, compilation);
             context.AddSource(
                 $"{typeSymbol.ToDisplayString()}.g",
-                string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args.ToArray(), options))
+                string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
             );
         }
     }
 
-    private static (MarshallerOptions, IEnumerable<DynamoDBMarshallerArguments>) CreateArguments(INamedTypeSymbol type,
+    private static (MarshallerOptions, DynamoDBMarshallerArguments[]) CreateArguments(INamedTypeSymbol type,
         Compilation compilation)
     {
         var attributes = type.GetAttributes();
@@ -76,7 +76,9 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         if (converter is null)
             throw new ArgumentException("Could not find converter implementation");
 
-        return (MarshallerOptions.Create(type, converter, enumStrategy), Arguments(attributes, type));
+        var arguments = Arguments(attributes, type).ToArray();
+
+        return (MarshallerOptions.Create(type, converter, enumStrategy, arguments, compilation), arguments);
 
         static IEnumerable<DynamoDBMarshallerArguments> Arguments(
             ImmutableArray<AttributeData> attributes,

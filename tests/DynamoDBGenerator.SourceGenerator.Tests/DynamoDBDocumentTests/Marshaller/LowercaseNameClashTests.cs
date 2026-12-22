@@ -71,9 +71,9 @@ public partial class LowercaseNameClashTests
     public class KeywordConstructor
     {
         [DynamoDBMarshallerConstructor]
-        public KeywordConstructor(string? value)
+        public KeywordConstructor(string? @event)
         {
-            @event = value;
+            this.@event = @event;
         }
 
         public string? @event { get; }
