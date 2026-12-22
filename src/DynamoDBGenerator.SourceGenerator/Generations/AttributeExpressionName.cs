@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
-using Microsoft.CodeAnalysis;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator.Marshaller;
 
 namespace DynamoDBGenerator.SourceGenerator.Generations;
@@ -19,7 +18,6 @@ public static class AttributeExpressionName
         CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.UnannotatedString, x => CreateStruct(x, options));
 
     private static IEnumerable<string> TypeContent(
-        ITypeSymbol typeSymbol,
         (bool IsUnknown, DynamoDbDataMember DDB)[] dataMembers,
         string structName,
         MarshallerOptions options)
@@ -99,7 +97,7 @@ public static class AttributeExpressionName
 
         var @class =
             $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
-                TypeContent(typeIdentifier.TypeSymbol, dataMembers, structName, options));
+                TypeContent(dataMembers, structName, options));
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 
