@@ -126,13 +126,13 @@ internal static partial class Marshaller
                 $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});");
         }
 
-        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(ITypeSymbol typeSymbol)
+        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(ITypeSymbol typeSymbol, MarshallerOptions options)
         {
             return
                 $"public {Constants.DynamoDBGenerator.Marshaller.IndexKeyMarshallerInterface} IndexKeyMarshaller(string index)"
                     .CreateScope(
                         "ArgumentNullException.ThrowIfNull(index);",
-                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {ClassName}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
+                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
                     );
         }
 
@@ -141,10 +141,10 @@ internal static partial class Marshaller
         public const string PrimaryKeyMarshallerDeclaration =
             $"public {Constants.DynamoDBGenerator.Marshaller.KeyMarshallerInterface} {PrimaryKeyMarshallerReference} {{ get; }}";
 
-        internal static string AssignmentRoot(ITypeSymbol typeSymbol)
+        internal static string AssignmentRoot(ITypeSymbol typeSymbol, MarshallerOptions options)
         {
             return
-                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {ClassName}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
+                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
         }
 
         private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier,

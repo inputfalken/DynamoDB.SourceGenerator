@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Generations.Marshalling;
 
 internal static partial class Marshaller
 {
-    private const string ClassName = $"_{Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}_";
+    private const string ClassName = "AttributeValueMarshaller";
     private const string DataMember = "dataMember";
     private const string DictionaryReference = "attributeValues";
     private static readonly Func<ITypeSymbol, string> GetSerializationMethodName = TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
@@ -189,20 +189,20 @@ internal static partial class Marshaller
 
     internal static string InvokeMarshallerMethod(TypeIdentifier typeIdentifier, string parameterReference, string dataMember, MarshallerOptions options, string optionParam = MarshallerOptions.ParamReference)
     {
-        var invocation = $"{ClassName}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({parameterReference}, {optionParam}, {dataMember})";
+        var invocation = $"{options.QualifyWithNamespace(ClassName)}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({parameterReference}, {optionParam}, {dataMember})";
 
         return options.IsUnknown(typeIdentifier) is false
             ? invocation
             : $"{AttributeValueUtilityFactory.ToAttributeValue}({invocation})";
     }
 
-    internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier)
+    internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
 
         return $"public Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
             .CreateScope(
                 $"ArgumentNullException.ThrowIfNull({ParamReference});",
-                $"return {ClassName}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({ParamReference}, {MarshallerOptions.FieldReference});"
+                $"return {options.QualifyWithNamespace(ClassName)}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({ParamReference}, {MarshallerOptions.FieldReference});"
             );
     }
 

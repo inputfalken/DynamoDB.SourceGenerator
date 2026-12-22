@@ -24,11 +24,11 @@ public static class MarshallerFactory
             var constructor =
                 $"public {argument.ImplementationName}({options.FullName} {MarshallerOptions.ParamReference})"
                     .CreateScope($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};",
-                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol.TypeSymbol)};");
+                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol.TypeSymbol, options)};");
 
-            return constructor.Concat(Marshaller.RootSignature(argument.EntityTypeSymbol))
-                .Concat(UnMarshaller.RootSignature(argument.EntityTypeSymbol))
-                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol.TypeSymbol))
+            return constructor.Concat(Marshaller.RootSignature(argument.EntityTypeSymbol, options))
+                .Concat(UnMarshaller.RootSignature(argument.EntityTypeSymbol, options))
+                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol.TypeSymbol, options))
                 .Concat(expressionValueMethod)
                 .Append(expressionMethodName)
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)

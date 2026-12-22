@@ -14,9 +14,11 @@ public readonly struct MarshallerOptions
     public const string ParamReference = "options";
     private const string ConvertersProperty = "Converters";
     private readonly string _converterFullPath;
+    private readonly string _namespacePrefix;
     public string FullName { get; }
     public string FieldDeclaration { get; }
 
+    public string QualifyWithNamespace(string typeName) => $"{_namespacePrefix}{typeName}";
     public bool IsUnknown(TypeIdentifier typeIdentifier) => typeIdentifier is UnknownType && IsConvertable(typeIdentifier) is false;
     public bool IsConvertable(TypeIdentifier typeIdentifier) => typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum || Converters.ContainsKey(typeIdentifier.TypeSymbol);
 
@@ -32,6 +34,9 @@ public readonly struct MarshallerOptions
         _enumStrategy = enumStrategy;
         _converterFullPath = _convertersType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{TypeName}";
+        _namespacePrefix = originalType.ContainingNamespace.IsGlobalNamespace
+            ? "global::"
+            : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
     }
 
