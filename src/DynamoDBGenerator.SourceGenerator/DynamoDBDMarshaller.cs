@@ -13,6 +13,17 @@ namespace DynamoDBGenerator.SourceGenerator;
 // ReSharper disable once InconsistentNaming
 public class DynamoDBDMarshaller : IIncrementalGenerator
 {
+    private static readonly DiagnosticDescriptor GenerationFailed = new(
+        "DYNAMODBGEN001",
+        "Marshaller could not be generated",
+        "Could not generate a marshaller for '{0}': {1}",
+        Constants.DynamoDBGenerator.AssemblyName,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        // Otherwise `#pragma warning disable` hides the error.
+        customTags: WellKnownDiagnosticTags.NotConfigurable
+    );
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var updateClassDeclarations = context.SyntaxProvider
@@ -37,17 +48,27 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         foreach (var typeSymbol in compilation.GetTypeSymbols(classDeclarationSyntax))
         {
-            var (options, args) = CreateArguments(typeSymbol, compilation);
-            context.AddSource(
-                $"{typeSymbol.ToDisplayString()}.g",
-                string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
-            );
+            try
+            {
+                var (options, args) = CreateArguments(typeSymbol, compilation);
+                context.AddSource(
+                    $"{typeSymbol.ToDisplayString()}.g",
+                    string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
+                );
+            }
+            catch (Exception e)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
+            }
         }
     }
 
     private static (MarshallerOptions, DynamoDBMarshallerArguments[]) CreateArguments(INamedTypeSymbol type,
         Compilation compilation)
     {
+        if (type is not {DeclaredAccessibility: Accessibility.Public, ContainingType: null, IsGenericType: false})
+            throw new NotSupportedException("Only public types that are neither nested nor generic are supported");
+
         var attributes = type.GetAttributes();
         var marshallerOptionNamedArguments = attributes
             .Where(x => x.AttributeClass is
@@ -99,7 +120,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                         .FirstOrDefault() is { } entityType1
                         ? entityType1.Value is { Value: INamedTypeSymbol et }
                             ? et
-                            : throw new ArgumentException(
+                            : throw new NotSupportedException(
                                 $"Could not determine type conversion from argument '{entityType1.Key}'.")
                         : type;
 
@@ -116,7 +137,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                             .FirstOrDefault() is { } argumentType
                             ? argumentType.Value is { Value: INamedTypeSymbol namedTypeSymbol }
                                 ? namedTypeSymbol
-                                : throw new ArgumentException(
+                                : throw new NotSupportedException(
                                     $"Could not determine type conversion from argument '{argumentType.Key}'.")
                             : null,
                         propertyName.Value?.ToString()

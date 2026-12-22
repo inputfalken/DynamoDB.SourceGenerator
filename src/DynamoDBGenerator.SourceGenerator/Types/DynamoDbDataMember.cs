@@ -29,7 +29,7 @@ public readonly struct DynamoDbDataMember
             {
                 AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty,
                 ConstructorArguments.Length: > 0
-            } => throw new InvalidOperationException("Unable to extract attributeName constructor argument from DynamoDBAttributes."),
+            } => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is"),
             _ => null
         };
     }
