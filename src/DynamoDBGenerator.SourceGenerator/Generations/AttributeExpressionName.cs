@@ -30,7 +30,6 @@ public static class AttributeExpressionName
     }
 
     private static IEnumerable<string> TypeContent(
-        ITypeSymbol typeSymbol,
         (bool IsUnknown, DynamoDbDataMember DDB, string DbRef, string AttributeReference, string AttributeInterfaceName)[] dataMembers,
         string structName)
     {
@@ -75,7 +74,7 @@ public static class AttributeExpressionName
 
         var yields = dataMembers
             .SelectMany(YieldSelector)
-            .Concat($"if ({self}.IsValueCreated)".CreateScope(@$"yield return new ({self}.Value, ""{typeSymbol.Name}"");"));
+            .DefaultIfEmpty("yield break;");
 
         foreach (var s in
                  $"IEnumerable<KeyValuePair<string, string>> {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}()"
@@ -123,7 +122,7 @@ public static class AttributeExpressionName
 
         var @class =
             $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
-                TypeContent(typeIdentifier.TypeSymbol, dataMembers, structName));
+                TypeContent(dataMembers, structName));
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 
