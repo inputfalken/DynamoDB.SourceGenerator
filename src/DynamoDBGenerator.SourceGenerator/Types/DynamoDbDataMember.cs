@@ -82,22 +82,19 @@ public readonly struct DynamoDbDataMember
 
         var lsi = items
             .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey})
-            .SelectMany(x => GetStringArrayFromConstructor(x.Attribute),
-                (x, y) => new LocalSecondaryIndex(x.DataMember, y!));
+            .SelectMany(x => GetIndexNames(x.Attribute),
+                (x, y) => new LocalSecondaryIndex(x.DataMember, y));
 
         var gsi = items
             .Where(x => x.Attribute.AttributeClass is
             {
                 Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
             })
-            .GroupBy(x => x.Attribute.AttributeClass!.Name switch
-            {
-                Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey
-                    when GetStringArrayFromConstructor(x.Attribute).FirstOrDefault() is { } index => index,
-                Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
-                    when GetStringArrayFromConstructor(x.Attribute).FirstOrDefault() is { } index => index,
-                _ => throw new NotSupportedException(x.DataMember.DataMember.TypeIdentifier.TypeSymbol.ToDisplayString())
-            })
+            .SelectMany(
+                x => GetIndexNames(x.Attribute).DefaultIfEmpty(),
+                (x, y) => (x.DataMember, x.Attribute, IndexName: y ?? throw new NotSupportedException($"The index attribute on '{x.DataMember.DataMember.Name}' has no index name"))
+            )
+            .GroupBy(x => x.IndexName)
             .Select(x =>
             {
                 var gsiPartitionKey = x
@@ -120,19 +117,16 @@ public readonly struct DynamoDbDataMember
 
         return new DynamoDBKeyStructure(partitionKey.Value, rangeKey, lsi, gsi);
 
-        static IEnumerable<string> GetStringArrayFromConstructor(AttributeData attribute)
-        {
-            if (attribute.ConstructorArguments.Select(FilterString).FirstOrDefault(x => x is not null) is { } str)
-                return new[] {str};
-
-            return attribute.ConstructorArguments
-                .Where(y => y.Kind is TypedConstantKind.Array)
-                .Select(y => y.Values
-                        .Select(FilterString)
-                        .Where(x => x is not null) as IEnumerable<string>
+        static IEnumerable<string> GetIndexNames(AttributeData attribute) =>
+            attribute.NamedArguments
+                .Where(x => x.Key is Constants.AWSSDKDynamoDBv2.Attribute.IndexNamesArgument)
+                .Select(x => x.Value)
+                .Concat(attribute.ConstructorArguments)
+                .Select(x => (x is {Kind: TypedConstantKind.Array, IsNull: false} ? x.Values.Select(FilterString) : new[] {FilterString(x)})
+                    .OfType<string>()
+                    .ToArray()
                 )
-                .FirstOrDefault() ?? Enumerable.Empty<string>();
-        }
+                .FirstOrDefault(x => x.Length > 0) ?? Enumerable.Empty<string>();
     }
 
     private static string? FilterString(TypedConstant constant) =>
