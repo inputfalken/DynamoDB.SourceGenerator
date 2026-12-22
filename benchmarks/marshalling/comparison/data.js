@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797953248088,
+  "lastUpdate": 1797953624632,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5328,6 +5328,54 @@ window.BENCHMARK_DATA = {
             "value": 6959.934974161783,
             "unit": "ns",
             "range": "± 32.79295454300143"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "21f5a231bb5394f2c4cc803afc5af961a5fbaf12",
+          "message": "Trim CodeQL workflow (#237)\n\n* Read and write values independently of the current culture\n\n* Enable .NET code analysis for the library and generator\n\n* Build C# in CodeQL so generated code is analyzed\n\n* Fix naming warnings instead of disabling the rules\n\n* Rename EnumConversion.Integer to Number\n\n* Test conversions under other cultures\n\n* Trim CodeQL workflow",
+          "timestamp": "2026-12-22T16:31:31+01:00",
+          "tree_id": "11e17e75123d2f501fd105adeee51dda9336c4a5",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/21f5a231bb5394f2c4cc803afc5af961a5fbaf12"
+        },
+        "date": 1797953624071,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 711.6736207326253,
+            "unit": "ns",
+            "range": "± 11.370139765778207"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 6515.861513264974,
+            "unit": "ns",
+            "range": "± 65.39003383817769"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 664.531371320997,
+            "unit": "ns",
+            "range": "± 8.466723509717655"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 6129.714416503906,
+            "unit": "ns",
+            "range": "± 92.29688248575387"
           }
         ]
       }
