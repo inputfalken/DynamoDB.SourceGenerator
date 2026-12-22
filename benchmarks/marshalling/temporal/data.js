@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797954176374,
+  "lastUpdate": 1797957502330,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -8712,6 +8712,78 @@ window.BENCHMARK_DATA = {
             "value": 40.62791967391968,
             "unit": "ns",
             "range": "± 0.1380527173993837"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "407cfa1b9408924acd060c21a552c77cf9907f9f",
+          "message": "Avoid name clashes in generated code (#232)\n\n* Read and write values independently of the current culture\n\n* Enable .NET code analysis for the library and generator\n\n* Build C# in CodeQL so generated code is analyzed\n\n* Fix naming warnings instead of disabling the rules\n\n* Call generated classes by their full name to avoid name clashes\n\n* Support property names that clash with generated names\n\n* Rename EnumConversion.Integer to Number\n\n* Test conversions under other cultures\n\n* Test property names that clash with generated names\n\n* Make the generator's type cache thread-safe (#233)\n\n* Support more names that clash with generated code\n\n* Support members named MarshallerOptions\n\n* Support members named like the generated trackers\n\n* Rename generated types only when an inherited member clashes\n\n* Avoid hiding warnings when a base type also has a marshaller",
+          "timestamp": "2026-12-22T17:34:26+01:00",
+          "tree_id": "3fd19e720cfbcf918b08089a9456dda46248e50f",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/407cfa1b9408924acd060c21a552c77cf9907f9f"
+        },
+        "date": 1797957501361,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 133.51148947647638,
+            "unit": "ns",
+            "range": "± 0.2984509731815143"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 52.37980574766795,
+            "unit": "ns",
+            "range": "± 0.9801933563784816"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 83.27354650838035,
+            "unit": "ns",
+            "range": "± 0.3424866108492562"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 49.60212295093844,
+            "unit": "ns",
+            "range": "± 1.3866895432178072"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 156.50973888805933,
+            "unit": "ns",
+            "range": "± 0.5333055056734634"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 59.742455557636596,
+            "unit": "ns",
+            "range": "± 1.5770819725087686"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 120.71745262940725,
+            "unit": "ns",
+            "range": "± 0.5678363029277499"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 59.89428057670593,
+            "unit": "ns",
+            "range": "± 1.4426420559967894"
           }
         ]
       }
