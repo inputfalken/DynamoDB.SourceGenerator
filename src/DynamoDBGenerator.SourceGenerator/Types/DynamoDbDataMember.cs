@@ -10,13 +10,14 @@ public readonly struct DynamoDbDataMember
     public DynamoDbDataMember(in DataMember dataMember, IReadOnlyList<AttributeData> attributeData)
     {
         _attributes = attributeData;
+        var symbol = dataMember.BaseSymbol;
         AttributeName = _attributes
-            .Select(AttributeNameSelector)
+            .Select(x => AttributeNameSelector(symbol, x))
             .LastOrDefault(x => string.IsNullOrWhiteSpace(x) is false) ?? dataMember.Name;
         DataMember = dataMember;
     }
 
-    private static string? AttributeNameSelector(AttributeData attributeData)
+    private static string? AttributeNameSelector(ISymbol symbol, AttributeData attributeData)
     {
         var constructorArgument = attributeData switch
         {
@@ -27,7 +28,7 @@ public readonly struct DynamoDbDataMember
             {
                 AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty,
                 ConstructorArguments.Length: > 0
-            } => throw new InvalidOperationException("Unable to extract attributeName constructor argument from DynamoDBAttributes."),
+            } => throw new NotSupportedException($"'{attributeData}' on '{symbol.ToDisplayString()}' is not supported, only a name is"),
             {AttributeConstructor.Parameters: {Length: > 0} parameters} when parameters[0].Name is "attributeName" => FilterString(attributeData.ConstructorArguments[0]),
             _ => null
         };
