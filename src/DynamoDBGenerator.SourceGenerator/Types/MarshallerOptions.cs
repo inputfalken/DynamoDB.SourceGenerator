@@ -121,7 +121,7 @@ public readonly struct MarshallerOptions
     }
     
 
-    // Values of `uint` and `ulong` enums can already be stored as negative numbers, which `long` still reads back correctly.
+    // Not `uint` or `ulong`, which can't read the negative numbers that earlier versions stored for large values.
     private static string EnumNumberType(ITypeSymbol enumType) =>
         enumType is INamedTypeSymbol { EnumUnderlyingType.SpecialType: SpecialType.System_Int64 or SpecialType.System_UInt32 or SpecialType.System_UInt64 }
             ? "long"
