@@ -13,6 +13,15 @@ namespace DynamoDBGenerator.SourceGenerator;
 // ReSharper disable once InconsistentNaming
 public class DynamoDBDMarshaller : IIncrementalGenerator
 {
+    private static readonly DiagnosticDescriptor GenerationFailed = new(
+        "DYNAMODBGEN001",
+        "Marshaller could not be generated",
+        "Could not generate a marshaller for '{0}': {1}",
+        Constants.DynamoDBGenerator.AssemblyName,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true
+    );
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var updateClassDeclarations = context.SyntaxProvider
@@ -37,11 +46,18 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         foreach (var typeSymbol in compilation.GetTypeSymbols(classDeclarationSyntax))
         {
-            var (options, args) = CreateArguments(typeSymbol, compilation);
-            context.AddSource(
-                $"{typeSymbol.ToDisplayString()}.g",
-                string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
-            );
+            try
+            {
+                var (options, args) = CreateArguments(typeSymbol, compilation);
+                context.AddSource(
+                    $"{typeSymbol.ToDisplayString()}.g",
+                    string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
+                );
+            }
+            catch (Exception e)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e.Message));
+            }
         }
     }
 

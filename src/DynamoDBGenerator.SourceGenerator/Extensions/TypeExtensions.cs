@@ -15,9 +15,7 @@ public static class TypeExtensions
     public static string TypeDeclaration(this INamedTypeSymbol type)
     {
         if (type.DeclaredAccessibility is not Accessibility.Public)
-            throw new NotImplementedException(
-                $"Generate accessibility of '{type.DeclaredAccessibility}' on '{type.ToDisplayParts()}' only '{type.DeclaredAccessibility == Accessibility.Public}' is supported."
-            );
+            throw new NotImplementedException("Only public types are supported");
 
         return type switch
         {

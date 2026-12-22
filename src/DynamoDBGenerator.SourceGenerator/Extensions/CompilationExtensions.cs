@@ -25,6 +25,6 @@ public static class CompilationExtensions
             symbols[i] = typeSymbol;
         }
 
-        return new ReadOnlySpan<INamedTypeSymbol>(symbols);
+        return symbols.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).ToArray();
     }
 }
