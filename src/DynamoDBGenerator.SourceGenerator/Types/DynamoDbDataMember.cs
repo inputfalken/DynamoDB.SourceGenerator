@@ -12,7 +12,7 @@ public readonly struct DynamoDbDataMember
         _attributes = attributeData;
         AttributeName = _attributes
             .Select(AttributeNameSelector)
-            .FirstOrDefault(x => string.IsNullOrWhiteSpace(x) is false) ?? dataMember.Name;
+            .LastOrDefault(x => string.IsNullOrWhiteSpace(x) is false) ?? dataMember.Name;
         DataMember = dataMember;
     }
 
