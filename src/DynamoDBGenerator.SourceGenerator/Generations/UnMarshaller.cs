@@ -191,9 +191,7 @@ public static class UnMarshaller
                 .DeclaringSyntaxReferences
                 .Select(x => x.GetSyntax())
                 .OfType<RecordDeclarationSyntax>()
-                .FirstOrDefault() is { } ctor => ctor
-                .DescendantNodes()
-                .OfType<ParameterSyntax>()
+                .FirstOrDefault() is { ParameterList.Parameters: var parameters } => parameters
                 .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text)),
             _ => Array.Empty<(string, string)>()
         };
