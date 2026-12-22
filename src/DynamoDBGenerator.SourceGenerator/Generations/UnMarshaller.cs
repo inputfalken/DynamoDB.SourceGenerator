@@ -12,7 +12,7 @@ public static class UnMarshaller
     private const string Dict = "dict";
     private const string UnMarshallerClass = "___AttributeValueUnmarshaller___";
     private const string Value = "attributeValue";
-    private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall, string Name)[] assignments)
+    private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments)
     {
         const string indent = "    ";
         var type = typeIdentifier.TypeSymbol;
@@ -49,12 +49,12 @@ public static class UnMarshaller
     private static CodeFactory CreateCode(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
     {
         var assignments = fn(typeIdentifier.TypeSymbol)
-            .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, \"{x.AttributeName}\")", $"\"{x.DataMember.Name}\"", options), x.DataMember.Name))
+            .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, \"{x.AttributeName}\")", $"\"{x.DataMember.Name}\"", options)))
             .ToArray();
 
         var blockBody =
             $"if ({Dict} is null)"
-                .CreateScope(typeIdentifier.IsSupposedToBeNull ? "return null;" : $"throw {ExceptionHelper.NullExceptionMethod}({DataMember});").Concat(
+                .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember)).Concat(
                     Assignments(typeIdentifier, assignments)
                         .AllAndLast(x => ObjectAssignmentBlock(x.useParentheses, x.assignments, false), x => ObjectAssignmentBlock(x.useParentheses, x.assignments, true))
                         .SelectMany(x => x)
@@ -72,103 +72,55 @@ public static class UnMarshaller
         MarshallerOptions options)
     {
         if (options.TryReadConversion(typeIdentifier, Value) is {} conversion)
-        {
-            var signature = CreateSignature(typeIdentifier, options);
+            return Method(
+                $"{Value} is null",
+                typeIdentifier.IsSupposedToBeNull ? conversion : $"{conversion} ?? throw {ExceptionHelper.NullExceptionMethod}({DataMember})"
+            ).ToConversion();
 
-            if (typeIdentifier.IsSupposedToBeNull)
-                return signature
-                    .CreateScope(
-                        $"if ({Value} is null)"
-                            .CreateScope("return null;")
-                            .Append($"return {conversion};")
-                    )
-                    .ToConversion();
-
-            return signature
-                .CreateScope(
-                    $"if ({Value} is null)"
-                        .CreateScope($"throw {ExceptionHelper.NullExceptionMethod}({DataMember});")
-                        .Append(
-                            $"return {conversion} ?? throw {ExceptionHelper.NullExceptionMethod}({DataMember});"
-                        )
-                )
-                .ToConversion();
-        }
-        
         return typeIdentifier switch
         {
-            SingleGeneric singleGeneric when CreateSignature(singleGeneric, options) is var signature => singleGeneric.Type switch
+            SingleGeneric x => x.Type switch
             {
-                SingleGeneric.SupportedType.Nullable => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.NULL is true)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {InvokeUnmarshallMethod(singleGeneric.T, Value, DataMember, options)};" )
-                        )
-                    .ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.List or SingleGeneric.SupportedType.ICollection => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.L is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ToList}({Value}.L, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(singleGeneric.T, "a", "d", options, "o")});")
-                        )
-                    .ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.Array or SingleGeneric.SupportedType.IReadOnlyCollection => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.L is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ToArray}({Value}.L, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(singleGeneric.T, "a", "d", options, "o")});")
-                        )
-                    .ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.IEnumerable => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.L is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ToEnumerable}({Value}.L, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(singleGeneric.T, "a", "d", options, "o")});")
-                        )
-                    .ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.Set when singleGeneric.T.TypeSymbol.SpecialType is SpecialType.System_String => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.SS is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ClassName}.{(singleGeneric.T.IsSupposedToBeNull ? $"ToNullableString{typeIdentifier.TypeSymbol.Name}" : $"ToString{typeIdentifier.TypeSymbol.Name}")}({Value}.SS, {DataMember});")
-                        )
-                    .ToConversion(),
-                SingleGeneric.SupportedType.Set when singleGeneric.T.IsNumeric => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.NS is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ClassName}.{(singleGeneric.T.IsSupposedToBeNull ? $"ToNullableNumber{typeIdentifier.TypeSymbol.Name}" : $"ToNumber{typeIdentifier.TypeSymbol.Name}")}<{singleGeneric.T.UnannotatedString}>({Value}.NS, {DataMember});")
-                        )
-                    .ToConversion(singleGeneric),
-                SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", singleGeneric.UncoveredConversionException(nameof(CreateMethod))),
-                _ => throw singleGeneric.UncoveredConversionException(nameof(CreateMethod))
+                SingleGeneric.SupportedType.Nullable =>
+                    Method($"{Value} is null || {Value}.NULL is true", InvokeUnmarshallMethod(x.T, Value, DataMember, options)).ToConversion(x.T),
+                SingleGeneric.SupportedType.List or SingleGeneric.SupportedType.ICollection => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
+                SingleGeneric.SupportedType.Array or SingleGeneric.SupportedType.IReadOnlyCollection => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
+                SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToEnumerable, "L", x.T),
+                SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", "SS", x.T, null),
+                SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", "NS", x.T, $"<{x.T.UnannotatedString}>"),
+                SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", x.UncoveredConversionException(nameof(CreateMethod))),
+                _ => throw x.UncoveredConversionException(nameof(CreateMethod))
             },
-            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} keyValueGeneric => throw new ArgumentException("Only strings are supported for for TKey",
-                keyValueGeneric.UncoveredConversionException(nameof(CreateMethod))),
-            KeyValueGeneric keyValueGeneric when CreateSignature(keyValueGeneric, options) is var signature => keyValueGeneric.Type switch
+            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} x => throw new ArgumentException("Only strings are supported for for TKey",
+                x.UncoveredConversionException(nameof(CreateMethod))),
+            KeyValueGeneric x => x.Type switch
             {
-                KeyValueGeneric.SupportedType.Dictionary => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.M is null)"
-                            .CreateScope(keyValueGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ToDictionary}({Value}.M, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(keyValueGeneric.TValue, "a", "d", options, "o")});")
-                        )
-                    .ToConversion(keyValueGeneric.TValue),
-                KeyValueGeneric.SupportedType.LookUp => signature
-                    .CreateScope(
-                        $"if ({Value} is null || {Value}.M is null)"
-                            .CreateScope(keyValueGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.ToLookup}({Value}.M, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(keyValueGeneric.TValue, "a", "d", options, "o")});")
-                        )
-                    .ToConversion(keyValueGeneric.TValue),
-                _ => throw keyValueGeneric.UncoveredConversionException(nameof(CreateMethod))
-
+                KeyValueGeneric.SupportedType.Dictionary => ToElements(AttributeValueUtilityFactory.ToDictionary, "M", x.TValue),
+                KeyValueGeneric.SupportedType.LookUp => ToElements(AttributeValueUtilityFactory.ToLookup, "M", x.TValue),
+                _ => throw x.UncoveredConversionException(nameof(CreateMethod))
             },
             UnknownType => CreateCode(typeIdentifier, fn, options),
             _ => throw typeIdentifier.UncoveredConversionException(nameof(CreateMethod))
         };
 
+        IEnumerable<string> Method(string isNull, string expression) =>
+            CreateSignature(typeIdentifier, options).CreateScope(
+                $"if ({isNull})"
+                    .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
+                    .Append($"return {expression};")
+            );
+
+        CodeFactory ToElements(string factoryMethod, string attribute, TypeIdentifier element) =>
+            Method(
+                $"{Value} is null || {Value}.{attribute} is null",
+                $"{factoryMethod}({Value}.{attribute}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(element, "a", "d", options, "o")})"
+            ).ToConversion(element);
+
+        CodeFactory ToSet(string elementKind, string attribute, TypeIdentifier element, string? typeArgument) =>
+            Method(
+                $"{Value} is null || {Value}.{attribute} is null",
+                $"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{typeIdentifier.TypeSymbol.Name}{typeArgument}({Value}.{attribute}, {DataMember})"
+            ).ToConversion();
     }
 
     private static string CreateSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
