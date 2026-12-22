@@ -113,7 +113,7 @@ public readonly struct DynamoDbDataMember
                     .FirstOrDefault();
 
                 if (gsiPartitionKey is null)
-                    throw new NotSupportedException($"Index '{x.Key}' has no hash key");
+                    throw new NotSupportedException("Could not determine GSI");
 
                 return new GlobalSecondaryIndex(gsiPartitionKey.Value, gsiRangeKey, x.Key);
             });
