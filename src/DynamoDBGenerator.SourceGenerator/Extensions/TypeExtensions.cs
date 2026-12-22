@@ -29,6 +29,8 @@ public static class TypeExtensions
                 $"public {(type.IsStatic ? "static " : null)}partial class {type.Name}",
             { IsRecord: true, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
                 $"public readonly partial record struct {type.Name}",
+            { IsRecord: true, TypeKind: TypeKind.Struct, IsReadOnly: false } =>
+                $"public partial record struct {type.Name}",
             { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
                 $"public readonly partial struct {type.Name}",
             { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: false } =>
