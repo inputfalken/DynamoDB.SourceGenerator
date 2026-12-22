@@ -19,7 +19,9 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         "Could not generate a marshaller for '{0}': {1}",
         Constants.DynamoDBGenerator.AssemblyName,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true
+        isEnabledByDefault: true,
+        // Otherwise `#pragma warning disable` hides the error.
+        customTags: WellKnownDiagnosticTags.NotConfigurable
     );
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -56,7 +58,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             }
             catch (Exception e)
             {
-                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e.Message));
+                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
             }
         }
     }
@@ -64,6 +66,9 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
     private static (MarshallerOptions, DynamoDBMarshallerArguments[]) CreateArguments(INamedTypeSymbol type,
         Compilation compilation)
     {
+        if (type is not {DeclaredAccessibility: Accessibility.Public, ContainingType: null, IsGenericType: false})
+            throw new NotSupportedException("Only public types that are neither nested nor generic are supported");
+
         var attributes = type.GetAttributes();
         var marshallerOptionNamedArguments = attributes
             .Where(x => x.AttributeClass is
@@ -115,7 +120,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                         .FirstOrDefault() is { } entityType1
                         ? entityType1.Value is { Value: INamedTypeSymbol et }
                             ? et
-                            : throw new ArgumentException(
+                            : throw new NotSupportedException(
                                 $"Could not determine type conversion from argument '{entityType1.Key}'.")
                         : type;
 
@@ -132,7 +137,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                             .FirstOrDefault() is { } argumentType
                             ? argumentType.Value is { Value: INamedTypeSymbol namedTypeSymbol }
                                 ? namedTypeSymbol
-                                : throw new ArgumentException(
+                                : throw new NotSupportedException(
                                     $"Could not determine type conversion from argument '{argumentType.Key}'.")
                             : null,
                         propertyName.Value?.ToString()

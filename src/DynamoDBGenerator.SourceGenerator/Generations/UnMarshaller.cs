@@ -86,10 +86,8 @@ public static class UnMarshaller
                 SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToEnumerable, "L", x.T),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", "SS", x.T, null),
                 SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", "NS", x.T, $"<{x.T.UnannotatedString}>"),
-                SingleGeneric.SupportedType.Set => throw new ArgumentException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, only sets of strings or numbers are"),
                 _ => throw x.UncoveredConversionException()
             },
-            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} x => throw new ArgumentException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, only string keys are"),
             KeyValueGeneric x => x.Type switch
             {
                 KeyValueGeneric.SupportedType.Dictionary => ToElements(AttributeValueUtilityFactory.ToDictionary, "M", x.TValue),

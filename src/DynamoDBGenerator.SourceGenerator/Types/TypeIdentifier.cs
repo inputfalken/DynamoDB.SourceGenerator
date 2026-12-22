@@ -9,7 +9,8 @@ public abstract record TypeIdentifier
     protected TypeIdentifier(ITypeSymbol typeSymbol)
     {
         if (typeSymbol is { IsReferenceType: false, IsValueType: false })
-            throw new ArgumentException($"Could not determine nullability of type '{typeSymbol.ToDisplayString()}'");
+            throw new ArgumentOutOfRangeException(
+                $"Could not determine nullability of type '{typeSymbol.ToDisplayString()}'.");
 
         var isNullableValueType = typeSymbol.OriginalDefinition.SpecialType is SpecialType.System_Nullable_T;
         var displayString = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
