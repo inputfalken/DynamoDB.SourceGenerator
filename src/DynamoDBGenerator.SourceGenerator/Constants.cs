@@ -129,6 +129,7 @@ internal static class Constants
         public static class Attribute
         {
             public const string DynamoDBIgnore = "DynamoDBIgnoreAttribute";
+            public const string IndexNamesArgument = "IndexNames";
             public const string DynamoDBHashKey = "DynamoDBHashKeyAttribute";
             public const string DynamoDBRangeKey = "DynamoDBRangeKeyAttribute";
             public const string DynamoDBProperty = "DynamoDBPropertyAttribute";
