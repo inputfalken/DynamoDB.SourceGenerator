@@ -41,14 +41,13 @@ public static class UnMarshaller
         }
 
     }
-    internal static IEnumerable<string> CreateClass(DynamoDBMarshallerArguments[] arguments,
-        Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    internal static IEnumerable<string> CreateClass(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
-        return $"file static class {UnMarshallerClass}".CreateScope(CreateTypeContents(arguments, getDynamoDbProperties, options));
+        return $"file static class {UnMarshallerClass}".CreateScope(CreateTypeContents(arguments, options));
     }
-    private static CodeFactory CreateCode(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+    private static CodeFactory CreateCode(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var assignments = fn(typeIdentifier.TypeSymbol)
+        var assignments = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, \"{x.AttributeName}\")", $"\"{x.DataMember.Name}\"", options)))
             .ToArray();
 
@@ -68,8 +67,7 @@ public static class UnMarshaller
         return new CodeFactory(method, assignments.Select(x => x.DDB.DataMember.TypeIdentifier));
 
     }
-    private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn,
-        MarshallerOptions options)
+    private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryReadConversion(typeIdentifier, Value) is {} conversion)
             return Method(
@@ -99,7 +97,7 @@ public static class UnMarshaller
                 KeyValueGeneric.SupportedType.LookUp => ToElements(AttributeValueUtilityFactory.ToLookup, "M", x.TValue),
                 _ => throw x.UncoveredConversionException(nameof(CreateMethod))
             },
-            UnknownType => CreateCode(typeIdentifier, fn, options),
+            UnknownType => CreateCode(typeIdentifier, options),
             _ => throw typeIdentifier.UncoveredConversionException(nameof(CreateMethod))
         };
 
@@ -128,14 +126,13 @@ public static class UnMarshaller
         return $"public static {typeIdentifier.AnnotatedString} {typeIdentifier.AnnotatedName}(AttributeValue? {Value}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
     
-    private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments,
-        Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
     {
         var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
         return arguments.SelectMany(x =>
             CodeFactory.Create(
                 x.EntityTypeSymbol,
-                y => CreateMethod(y, getDynamoDbProperties, options),
+                y => CreateMethod(y, options),
                 hashSet
             )
         );

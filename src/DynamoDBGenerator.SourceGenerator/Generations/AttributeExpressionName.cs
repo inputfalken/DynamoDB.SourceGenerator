@@ -13,15 +13,14 @@ public static class AttributeExpressionName
     private const string SetFieldName = "___set___";
     private const string Suffix = "Names"; 
 
-    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments,
-        Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
         // Using _comparer can double classes when there's a None nullable property mixed with a nullable property
         var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         return arguments
             .SelectMany(x =>
-                CodeFactory.Create(x.EntityTypeSymbol, y => CreateStruct(y, getDynamoDbProperties, options), hashSet));
+                CodeFactory.Create(x.EntityTypeSymbol, y => CreateStruct(y, options), hashSet));
     }
 
     private static IEnumerable<string> TypeContent(
@@ -102,10 +101,9 @@ public static class AttributeExpressionName
                 .CreateScope($"yield return {localVariable};");
     }
 
-    private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn,
-        MarshallerOptions options)
+    private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var dataMembers = fn(typeIdentifier.TypeSymbol)
+        var dataMembers = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x => (IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier), DDB: x))
             .ToArray();
 

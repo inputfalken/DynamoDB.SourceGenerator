@@ -33,10 +33,9 @@ internal static partial class Marshaller
             return $"if ({validateReference})".CreateScope(innerContent);
         }
 
-        private static IEnumerable<string> MethodBody(ITypeSymbol typeSymbol,
-            Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+        private static IEnumerable<string> MethodBody(ITypeSymbol typeSymbol, MarshallerOptions options)
         {
-            var keyStructure = DynamoDbDataMember.GetKeyStructure(fn(typeSymbol));
+            var keyStructure = DynamoDbDataMember.GetKeyStructure(options.GetDynamoDbProperties(typeSymbol));
             if (keyStructure is null)
             {
                 yield return @$"throw {ExceptionHelper.NoDynamoDBKeyAttributesExceptionMethod}(""{typeSymbol}"");";
@@ -69,14 +68,13 @@ internal static partial class Marshaller
                 yield return s;
         }
 
-        internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments,
-            Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+        internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
         {
             var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
 
             return arguments
                 .SelectMany(x => CodeFactory.Create(x.EntityTypeSymbol,
-                    y => StaticAttributeValueDictionaryKeys(y, getDynamoDbProperties, options), hashSet));
+                    y => StaticAttributeValueDictionaryKeys(y, options), hashSet));
         }
 
         private static IEnumerable<(string? IndexName, IEnumerable<string> assignments)> GetAssignments(
@@ -144,12 +142,11 @@ internal static partial class Marshaller
                 $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
         }
 
-        private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier,
-            Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+        private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             var code =
                 $"public static Dictionary<string, AttributeValue> {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
-                    .CreateScope(MethodBody(typeIdentifier.TypeSymbol, fn, options));
+                    .CreateScope(MethodBody(typeIdentifier.TypeSymbol, options));
 
             return code.ToConversion();
         }

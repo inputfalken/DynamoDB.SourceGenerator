@@ -11,13 +11,13 @@ internal static partial class Marshaller
     private const string DictionaryReference = "attributeValues";
     private const string ParamReference = "entity";
 
-    internal static IEnumerable<string> CreateClass(DynamoDBMarshallerArguments[] arguments, Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    internal static IEnumerable<string> CreateClass(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
-        return $"file static class {ClassName}".CreateScope(TypeContent(arguments, getDynamoDbProperties, options));
+        return $"file static class {ClassName}".CreateScope(TypeContent(arguments, options));
     }
-    private static CodeFactory CreateDictionaryMethod(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+    private static CodeFactory CreateDictionaryMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var properties = fn(typeIdentifier.TypeSymbol)
+        var properties = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x =>
             {
                 var accessPattern = $"{ParamReference}.{x.DataMember.NameAsIdentifier}";
@@ -51,22 +51,22 @@ internal static partial class Marshaller
 
     }
 
-    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
         var hashset = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
 
         return arguments.SelectMany(x => CodeFactory
                 .Create(
                     x.EntityTypeSymbol,
-                    y => CreateMethod(y, getDynamoDbProperties, options),
+                    y => CreateMethod(y, options),
                     hashset
                 )
-                .Concat(CodeFactory.Create(x.ArgumentType, y => CreateMethod(y, getDynamoDbProperties, options),
+                .Concat(CodeFactory.Create(x.ArgumentType, y => CreateMethod(y, options),
                     hashset))
             )
-            .Concat(KeyMarshaller.CreateKeys(arguments, getDynamoDbProperties, options));
+            .Concat(KeyMarshaller.CreateKeys(arguments, options));
     }
-    private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+    private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryWriteConversion(typeIdentifier.TypeSymbol, ParamReference) is {} conversion)
             return Method(conversion).ToConversion();
@@ -96,7 +96,7 @@ internal static partial class Marshaller
                 KeyValueGeneric.SupportedType.LookUp => FromElements(AttributeValueUtilityFactory.FromLookup, x.TValue),
                 _ => throw x.UncoveredConversionException(nameof(CreateMethod))
             }).ToConversion(x.TValue),
-            UnknownType => CreateDictionaryMethod(typeIdentifier, fn, options),
+            UnknownType => CreateDictionaryMethod(typeIdentifier, options),
             _ => throw typeIdentifier.UncoveredConversionException(nameof(CreateMethod))
         };
 
