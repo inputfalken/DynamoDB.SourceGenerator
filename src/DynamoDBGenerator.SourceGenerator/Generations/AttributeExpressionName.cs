@@ -122,7 +122,7 @@ public static class AttributeExpressionName
         var structName = TypeName(typeIdentifier.TypeSymbol, options);
 
         var @class =
-            $"public {options.NewModifier(structName)}readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
+            $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
                 TypeContent(typeIdentifier.TypeSymbol, dataMembers, structName));
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }

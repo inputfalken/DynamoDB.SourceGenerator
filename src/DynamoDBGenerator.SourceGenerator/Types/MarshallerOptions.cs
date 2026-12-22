@@ -18,7 +18,6 @@ public readonly struct MarshallerOptions
     private readonly string _typeName;
     private readonly INamedTypeSymbol _originalType;
     private readonly HashSet<string> _clashingNames;
-    private readonly HashSet<string> _inheritedNames;
     public Func<ITypeSymbol, DynamoDbDataMember[]> GetDynamoDbProperties { get; }
     public string FullName { get; }
     public string FieldDeclaration { get; }
@@ -35,8 +34,7 @@ public readonly struct MarshallerOptions
         INamedTypeSymbol convertersType,
         IEnumerable<KeyValuePair<string, ITypeSymbol>> converters,
         int enumStrategy,
-        IEnumerable<DynamoDBMarshallerArguments> arguments,
-        Compilation compilation
+        IEnumerable<DynamoDBMarshallerArguments> arguments
     )
     {
         var convertersByType = converters.ToDictionary(x => x.Value, x => x, SymbolEqualityComparer.Default);
@@ -54,12 +52,6 @@ public readonly struct MarshallerOptions
         Converters = convertersByType;
         GetDynamoDbProperties = getDynamoDbProperties;
         _clashingNames = clashingNames;
-        _inheritedNames = new HashSet<string>(
-            BaseTypes(originalType)
-                .SelectMany(x => x.GetMembers())
-                .Where(x => compilation.IsSymbolAccessibleWithin(x, originalType))
-                .Select(x => x.Name)
-        );
         _convertersType = convertersType;
         _enumStrategy = enumStrategy;
         _converterFullPath = _convertersType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -81,8 +73,6 @@ public readonly struct MarshallerOptions
 
         return ToAvailableName(typeName, x => clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x));
     }
-
-    public string? NewModifier(string typeName) => _inheritedNames.Contains(typeName) ? "new " : null;
 
     private static string ToAvailableName(string typeName, Func<string, bool> isTaken) =>
         isTaken(typeName) ? ToAvailableName($"Generated{typeName}", isTaken) : typeName;
@@ -186,7 +176,7 @@ public readonly struct MarshallerOptions
                 .CreateScope($"{ConvertersProperty} = converters;")
                 .Append($"public {_converterFullPath} {ConvertersProperty} {{ get; }}");
 
-            return $"public {NewModifier(_typeName)}sealed class {_typeName}".CreateScope(body);
+            return $"public sealed class {_typeName}".CreateScope(body);
         }
     }
 
@@ -194,8 +184,7 @@ public readonly struct MarshallerOptions
         INamedTypeSymbol orignalType,
         INamedTypeSymbol converterTypeSymbol,
         int enumStrategy,
-        IEnumerable<DynamoDBMarshallerArguments> arguments,
-        Compilation compilation
+        IEnumerable<DynamoDBMarshallerArguments> arguments
     )
     {
         var keyValuePairs = converterTypeSymbol
@@ -204,7 +193,7 @@ public readonly struct MarshallerOptions
             .Where(x => x.HasValue)
             .Select(x => x!.Value);
 
-        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments, compilation);
+        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments);
     }
 
     private static KeyValuePair<string, ITypeSymbol>? ConverterDataMemberOrNull(ISymbol symbol)

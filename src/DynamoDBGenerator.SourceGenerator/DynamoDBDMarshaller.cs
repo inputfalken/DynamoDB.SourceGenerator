@@ -78,7 +78,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         var arguments = Arguments(attributes, type).ToArray();
 
-        return (MarshallerOptions.Create(type, converter, enumStrategy, arguments, compilation), arguments);
+        return (MarshallerOptions.Create(type, converter, enumStrategy, arguments), arguments);
 
         static IEnumerable<DynamoDBMarshallerArguments> Arguments(
             ImmutableArray<AttributeData> attributes,
