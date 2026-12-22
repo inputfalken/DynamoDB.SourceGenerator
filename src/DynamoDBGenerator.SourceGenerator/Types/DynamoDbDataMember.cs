@@ -28,6 +28,7 @@ public readonly struct DynamoDbDataMember
                 AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty,
                 ConstructorArguments.Length: > 0
             } => throw new InvalidOperationException("Unable to extract attributeName constructor argument from DynamoDBAttributes."),
+            {AttributeConstructor.Parameters: {Length: > 0} parameters} when parameters[0].Name is "attributeName" => FilterString(attributeData.ConstructorArguments[0]),
             _ => null
         };
 
