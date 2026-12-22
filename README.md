@@ -45,7 +45,7 @@ dotnet add package DynamoDBGenerator.SourceGenerator
 
 ## Getting started
 
-Mark a top-level `public partial` class, record, struct or `readonly record struct` with `[DynamoDBMarshaller]`
+Mark a top-level `public partial` class, record, struct or `record struct` with `[DynamoDBMarshaller]`
 ([sample](samples/TypeSupport)). Attributes from the AWS SDK describe its members:
 
 ```csharp
