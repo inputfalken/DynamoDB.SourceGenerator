@@ -13,7 +13,7 @@
         <Title>DynamoDBGenerator.SourceGenerator</Title>
         <Authors>Robert Andersson</Authors>
         <Description>C# source generator that writes DynamoDB mapping code at compile time. Requires the DynamoDBGenerator package.</Description>
-        <Copyright>Robert Anderson</Copyright>
+        <Copyright>Robert Andersson</Copyright>
         <PackageProjectUrl>https://github.com/inputfalken/DynamoDB.SourceGenerator</PackageProjectUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <RepositoryUrl>https://github.com/inputfalken/DynamoDB.SourceGenerator</RepositoryUrl>

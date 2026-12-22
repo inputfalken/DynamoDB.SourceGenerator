@@ -8,7 +8,7 @@
         <Title>DynamoDBGenerator</Title>
         <Authors>Robert Andersson</Authors>
         <Description>Generate low-level DynamoDB code for any DTO via source generators.</Description>
-        <Copyright>Robert Anderson</Copyright>
+        <Copyright>Robert Andersson</Copyright>
         <PackageProjectUrl>https://github.com/inputfalken/DynamoDB.SourceGenerator</PackageProjectUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <RepositoryUrl>https://github.com/inputfalken/DynamoDB.SourceGenerator</RepositoryUrl>
