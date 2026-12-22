@@ -207,7 +207,8 @@ public partial record Event([property: DynamoDBHashKey] string Id, DateTime Time
 <summary>Converters with dependencies</summary>
 
 If the converters class has constructor parameters, the marshaller becomes a method that takes the options. Call it once
-and keep the result:
+and keep the result. If your type already has a member named `MarshallerOptions`, the options type is named
+`GeneratedMarshallerOptions`:
 
 ```csharp
 var marshaller = Event.EventMarshaller(new Event.MarshallerOptions(new MyConverters(dependency)));

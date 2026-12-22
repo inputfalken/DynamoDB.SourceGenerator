@@ -1,9 +1,13 @@
 using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace DynamoDBGenerator.SourceGenerator.Extensions;
 
 public static class StringExtensions
 {
+    public static string ToEscapedIdentifier(this string str) =>
+        SyntaxFacts.GetKeywordKind(str) is SyntaxKind.None ? str : $"@{str}";
+
     public static string ToCamelCaseFromPascal(this string str, [CallerMemberName] string? memberName = null)
     {
         var span = str.AsSpan();

@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Generations.Marshalling;
 
 internal static partial class Marshaller
 {
-    private const string ClassName = $"_{Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}_";
+    private const string ClassName = "___AttributeValueMarshaller___";
     private const string DataMember = "dataMember";
     private const string DictionaryReference = "attributeValues";
     private static readonly Func<ITypeSymbol, string> GetSerializationMethodName = TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
@@ -21,14 +21,14 @@ internal static partial class Marshaller
         var properties = fn(typeIdentifier.TypeSymbol)
             .Select(x =>
             {
-                var accessPattern = $"{ParamReference}.{x.DataMember.Name}";
+                var accessPattern = $"{ParamReference}.{x.DataMember.NameAsIdentifier}";
 
                 var marshallerInvocation = InvokeMarshallerMethod(x.DataMember.TypeIdentifier, accessPattern, $"\"{x.DataMember.Name}\"", options);
 
                 var assignment = x.DataMember.TypeIdentifier.IsSupposedToBeNull
-                    ? $"if ({x.DataMember.NameAsCamelCase} is not null)"
-                        .CreateScope($"{DictionaryReference}[\"{x.AttributeName}\"] = {x.DataMember.NameAsCamelCase};")
-                        .Prepend($"var {x.DataMember.NameAsCamelCase} = {marshallerInvocation};")
+                    ? $"if ({x.DataMember.NameAsLocalVariable} is not null)"
+                        .CreateScope($"{DictionaryReference}[\"{x.AttributeName}\"] = {x.DataMember.NameAsLocalVariable};")
+                        .Prepend($"var {x.DataMember.NameAsLocalVariable} = {marshallerInvocation};")
                     : new[] { $"{DictionaryReference}[\"{x.AttributeName}\"] = {marshallerInvocation};" };
                 
                 return (
@@ -189,20 +189,20 @@ internal static partial class Marshaller
 
     internal static string InvokeMarshallerMethod(TypeIdentifier typeIdentifier, string parameterReference, string dataMember, MarshallerOptions options, string optionParam = MarshallerOptions.ParamReference)
     {
-        var invocation = $"{ClassName}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({parameterReference}, {optionParam}, {dataMember})";
+        var invocation = $"{options.QualifyWithNamespace(ClassName)}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({parameterReference}, {optionParam}, {dataMember})";
 
         return options.IsUnknown(typeIdentifier) is false
             ? invocation
             : $"{AttributeValueUtilityFactory.ToAttributeValue}({invocation})";
     }
 
-    internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier)
+    internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
 
         return $"public Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
             .CreateScope(
                 $"ArgumentNullException.ThrowIfNull({ParamReference});",
-                $"return {ClassName}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({ParamReference}, {MarshallerOptions.FieldReference});"
+                $"return {options.QualifyWithNamespace(ClassName)}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({ParamReference}, {MarshallerOptions.FieldReference});"
             );
     }
 
