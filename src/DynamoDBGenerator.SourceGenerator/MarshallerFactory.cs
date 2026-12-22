@@ -20,8 +20,9 @@ public static class MarshallerFactory
                 AttributeExpressionValue.RootSignature(argument.ArgumentType, options);
             var (expressionMethodName, nameTrackerTypeName) =
                 AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options);
+            var implementationName = options.ImplementationName(argument);
             var constructor =
-                $"public {argument.ImplementationName}({options.FullName} {MarshallerOptions.ParamReference})"
+                $"public {implementationName}({options.FullName} {MarshallerOptions.ParamReference})"
                     .CreateScope($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};",
                         $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol, options)};");
 
@@ -33,7 +34,7 @@ public static class MarshallerFactory
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)
                 .Prepend(options.FieldDeclaration)
                 .ScopeTo(
-                    $"file sealed class {argument.ImplementationName}: {Constants.DynamoDBGenerator.Marshaller.Interface}<{argument.EntityTypeSymbol.AnnotatedString}, {argument.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}>");
+                    $"file sealed class {implementationName}: {Constants.DynamoDBGenerator.Marshaller.Interface}<{argument.EntityTypeSymbol.AnnotatedString}, {argument.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}>");
         }
     }
 
@@ -53,9 +54,9 @@ public static class MarshallerFactory
                 return options.TryInstantiate() switch
                 {
                     { } y =>
-                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {x.AccessName} {{ get; }} = new {x.ImplementationName}({y});",
+                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {options.AccessName(x)} {{ get; }} = new {options.ImplementationName(x)}({y});",
                     null =>
-                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {x.AccessName}({options.FullName} options) => new {x.ImplementationName}(options);"
+                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {options.AccessName(x)}({options.FullName} options) => new {options.ImplementationName(x)}(options);"
                 };
             });
     }

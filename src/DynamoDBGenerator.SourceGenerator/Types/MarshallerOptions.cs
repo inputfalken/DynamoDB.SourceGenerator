@@ -59,7 +59,10 @@ public readonly struct MarshallerOptions
             ? getDynamoDbProperties(originalType)
             : Array.Empty<DynamoDbDataMember>();
         var clashingNames = new HashSet<string>(
-            originalType.GetMembers().Select(x => x.Name).Concat(marshalledMembers.Select(x => x.DataMember.Name))
+            originalType.GetMembers().Select(x => x.Name)
+                .Append(originalType.Name)
+                .Concat(marshalledMembers.Select(x => x.DataMember.Name))
+                .Concat(arguments.Select(x => x.AccessName).OfType<string>())
         );
 
         Converters = convertersByType;
@@ -103,6 +106,11 @@ public readonly struct MarshallerOptions
     }
 
     public string QualifyWithOriginalType(string typeName) => $"{_originalTypePrefix}{typeName}";
+
+    public string AccessName(DynamoDBMarshallerArguments argument) =>
+        argument.AccessName ?? ToAvailableName($"{argument.EntityTypeSymbol.TypeSymbol.Name}Marshaller", _clashingNames.Contains);
+
+    public string ImplementationName(DynamoDBMarshallerArguments argument) => $"{AccessName(argument)}Implementation";
 
     public string TrackerTypeName(TypeIdentifier trackedType, string suffix)
     {
