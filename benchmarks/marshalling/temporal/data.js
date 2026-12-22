@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797953808057,
+  "lastUpdate": 1797954176374,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -8640,6 +8640,78 @@ window.BENCHMARK_DATA = {
             "value": 52.72327266136805,
             "unit": "ns",
             "range": "± 1.2580534004562467"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a97a576fd67961fbee5a70f19014f23d470182ac",
+          "message": "Keep the kind of dates when reading (#240)\n\n* Read and write values independently of the current culture\n\n* Enable .NET code analysis for the library and generator\n\n* Build C# in CodeQL so generated code is analyzed\n\n* Fix naming warnings instead of disabling the rules\n\n* Rename EnumConversion.Integer to Number\n\n* Test conversions under other cultures\n\n* Keep the kind of dates when reading",
+          "timestamp": "2026-12-22T16:32:50+01:00",
+          "tree_id": "d69ba03b86a4f6bc9bd49d58d55b1de932493420",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/a97a576fd67961fbee5a70f19014f23d470182ac"
+        },
+        "date": 1797954175341,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 110.21735791365306,
+            "unit": "ns",
+            "range": "± 0.2451019557842096"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 35.59839361508687,
+            "unit": "ns",
+            "range": "± 0.1801719892943657"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 65.16168925762176,
+            "unit": "ns",
+            "range": "± 0.43299364557349185"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 34.251033222675325,
+            "unit": "ns",
+            "range": "± 0.37858623404806424"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 125.57893681526184,
+            "unit": "ns",
+            "range": "± 0.28457256153280486"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 41.31357124022075,
+            "unit": "ns",
+            "range": "± 0.11046100584737135"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 95.13471276760102,
+            "unit": "ns",
+            "range": "± 0.11701471090644985"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 40.62791967391968,
+            "unit": "ns",
+            "range": "± 0.1380527173993837"
           }
         ]
       }
