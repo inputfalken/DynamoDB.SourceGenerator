@@ -66,13 +66,13 @@ public abstract record TypeIdentifier
     {
         var displayString = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         // Having `Annotated` and `None` produce append '?' is fine as long as `AnnotatedName` is giving them different names. Otherwise we could create broken signatures due to duplication.
-        var suffix = typeSymbol.NullableAnnotation is NullableAnnotation.NotAnnotated ? null : "?";
+        var suffix = GetAnnotation(typeSymbol) is NullableAnnotation.NotAnnotated ? null : "?";
 
         return typeSymbol switch
         {
             { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } => displayString,
             IArrayTypeSymbol array => $"{ToAnnotatedString(array.ElementType)}[]{suffix}",
-            INamedTypeSymbol { IsTupleType: true } tuple =>
+            INamedTypeSymbol { IsTupleType: true, TypeArguments.Length: > 1 } tuple =>
                 $"({string.Join(", ", tuple.TupleElements.Select(x => $"{ToAnnotatedString(x.Type)} {x.Name.ToEscapedIdentifier()}"))})",
             INamedTypeSymbol { TypeArguments.Length: > 0 } generic =>
                 $"{displayString.Substring(0, displayString.IndexOf('<'))}<{string.Join(", ", generic.TypeArguments.Select(ToAnnotatedString))}>{suffix}",
@@ -92,13 +92,19 @@ public abstract record TypeIdentifier
             _ => typeSymbol.ToDisplayString(NameFormat).ToAlphaNumericMethodName()
         };
 
-        return typeSymbol.NullableAnnotation switch
+        return GetAnnotation(typeSymbol) switch
         {
             NullableAnnotation.NotAnnotated => $"NN_{name}",
             NullableAnnotation.Annotated => $"N_{name}",
             _ => name
         };
     }
+
+    // An unconstrained `T?` is still annotated when `T` is a value type, although the type is then `T`.
+    private static NullableAnnotation GetAnnotation(ITypeSymbol typeSymbol) =>
+        typeSymbol is { IsValueType: true, OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T }
+            ? NullableAnnotation.NotAnnotated
+            : typeSymbol.NullableAnnotation;
 
     public string ReturnNullOrThrow(string dataMember)
     {
