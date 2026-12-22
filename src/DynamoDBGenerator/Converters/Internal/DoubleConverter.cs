@@ -9,7 +9,7 @@ internal sealed class DoubleConverter : IValueTypeConverter<double>, IStaticSing
 {
     public double? Read(AttributeValue attributeValue)
     {
-        return double.TryParse(attributeValue.N, out var @double) ? @double : null;
+        return double.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @double) ? @double : null;
     }
 
     public AttributeValue Write(double element)

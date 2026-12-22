@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Xml;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
@@ -14,7 +15,7 @@ internal sealed class ISO8601TimeSpanConverter : IValueTypeConverter<TimeSpan>, 
             return null;
 
         if (@string[0] is not 'P')
-            return TimeSpan.TryParse(@string, out var timespan) 
+            return TimeSpan.TryParse(@string, CultureInfo.InvariantCulture, out var timespan) 
                 ? timespan 
                 : null;
         try

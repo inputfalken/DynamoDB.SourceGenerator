@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -68,7 +69,7 @@ public static class MarshallHelper
     {
         var list = CreateSetList(numbers, dataMember);
         foreach (var number in numbers)
-            list.Add(number?.ToString() ?? throw ExceptionHelper.SetContainsNull(dataMember));
+            list.Add(number?.ToString(null, CultureInfo.InvariantCulture) ?? throw ExceptionHelper.SetContainsNull(dataMember));
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
@@ -78,7 +79,7 @@ public static class MarshallHelper
     {
         var list = CreateSetList(numbers, dataMember);
         foreach (var number in numbers)
-            list.Add(number.ToString() ?? throw ExceptionHelper.SetContainsNull(dataMember));
+            list.Add(number.ToString(null, CultureInfo.InvariantCulture));
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
@@ -172,7 +173,7 @@ public static class MarshallHelper
             if (number is null)
                 throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
 
-            set.Add(TNumber.Parse(number, null));
+            set.Add(TNumber.Parse(number, CultureInfo.InvariantCulture));
         }
 
         return set;
@@ -194,7 +195,7 @@ public static class MarshallHelper
             if (number is null)
                 set.Add(null);
             else
-                set.Add(TNumber.Parse(number, null));
+                set.Add(TNumber.Parse(number, CultureInfo.InvariantCulture));
         }
 
         return set;
@@ -283,7 +284,7 @@ public static class MarshallHelper
             if (se is null)
                 throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
 
-            set.Add(TNumber.Parse(se, null));
+            set.Add(TNumber.Parse(se, CultureInfo.InvariantCulture));
         }
 
         return set;
@@ -310,7 +311,7 @@ public static class MarshallHelper
     public static SortedSet<TNumber?> ToNullableNumberSortedSet<TNumber>(List<string?> ns, string? _)
         where TNumber : struct, INumber<TNumber>
     {
-        return new SortedSet<TNumber?>(ns.Select(x => x is null ? (TNumber?)null : TNumber.Parse(x, null)));
+        return new SortedSet<TNumber?>(ns.Select(x => x is null ? (TNumber?)null : TNumber.Parse(x, CultureInfo.InvariantCulture)));
     }
 
     public static ILookup<string, T> ToLookup<T, TArgument>(

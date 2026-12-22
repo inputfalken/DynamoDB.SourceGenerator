@@ -78,7 +78,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using {Constants.AWSSDK_DynamoDBv2.Namespace.ModelFullName};
+using {Constants.AWSSDKDynamoDBv2.Namespace.ModelFullName};
 using {Constants.DynamoDBGenerator.Namespace.Root};
 using {Constants.DynamoDBGenerator.Namespace.AttributesFullName};
 using {Constants.DynamoDBGenerator.Namespace.ExceptionsFullName};

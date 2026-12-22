@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using DynamoDBGenerator.Exceptions;
 namespace DynamoDBGenerator.Internal;
 
@@ -54,7 +55,7 @@ public static class ExceptionHelper
 
     public static Exception ShouldNeverHappen()
     {
-        return new Exception("Should never happen.");
+        return new UnreachableException("Should never happen.");
     }
 
     public static ArgumentOutOfRangeException MissMatchedIndex(string paramName, string value)

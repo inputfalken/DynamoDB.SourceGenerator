@@ -12,7 +12,7 @@ public enum EnumConversion
     ///         Use the underlying <see cref="int" /> value.
     ///     </para>
     /// </summary>
-    Integer = 1,
+    Number = 1,
 
     /// <summary>
     ///     <para>
