@@ -21,21 +21,15 @@ public readonly struct DynamoDbDataMember
         var constructorArgument = attributeData switch
         {
             {AttributeClass: null} => null,
-            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
             {
                 AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty,
-                ConstructorArguments.Length: > 0
-            } => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is"),
+                ConstructorArguments: {Length: > 0} arguments
+            } when arguments.Length > 1 || FilterString(arguments[0]) is null => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is"),
             {AttributeConstructor.Parameters: {Length: > 0} parameters} when parameters[0].Name is "attributeName" => FilterString(attributeData.ConstructorArguments[0]),
             _ => null
         };
 
-        return attributeData.NamedArguments
-            .Where(x => x.Key is Constants.AWSSDKDynamoDBv2.Attribute.AttributeNameArgument)
-            .Select(x => FilterString(x.Value))
-            .FirstOrDefault() ?? constructorArgument;
+        return FilterString(attributeData.NamedArguments.FirstOrDefault(x => x.Key is Constants.AWSSDKDynamoDBv2.Attribute.AttributeNameArgument).Value) ?? constructorArgument;
     }
 
 
