@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797949873874,
+  "lastUpdate": 1797953124094,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling": [
@@ -9744,6 +9744,90 @@ window.BENCHMARK_DATA = {
             "value": 483.37669232913424,
             "unit": "ns",
             "range": "± 3.682870074168225"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "250e4a721c1b075bf57c8fef56e620200f25cf71",
+          "message": "Fix timezone handling in converter tests and example (#239)\n\n* Fix timezone-dependent tests\n\n* Keep dates in UTC in the custom converter example",
+          "timestamp": "2026-12-22T16:21:11+01:00",
+          "tree_id": "559583a89a7d92d78695f997a30ba53ac446d45e",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/250e4a721c1b075bf57c8fef56e620200f25cf71"
+        },
+        "date": 1797953123200,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 206.5564577121001,
+            "unit": "ns",
+            "range": "± 1.5376714856457299"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 331.015594629141,
+            "unit": "ns",
+            "range": "± 1.1974866300283002"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 86.90898906333106,
+            "unit": "ns",
+            "range": "± 0.3278409903226196"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 90.81405475047919,
+            "unit": "ns",
+            "range": "± 0.37290085177488347"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 159.27131993037003,
+            "unit": "ns",
+            "range": "± 0.5972928014581547"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 279.2661565450522,
+            "unit": "ns",
+            "range": "± 0.6618757286506619"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 78.98412660910533,
+            "unit": "ns",
+            "range": "± 0.18083782807526272"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 114.81607357355264,
+            "unit": "ns",
+            "range": "± 0.7613857085045316"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 228.68115888323103,
+            "unit": "ns",
+            "range": "± 1.7210678714786918"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 571.8033359391349,
+            "unit": "ns",
+            "range": "± 2.0502939682840426"
           }
         ]
       }
