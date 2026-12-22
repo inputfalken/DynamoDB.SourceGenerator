@@ -84,8 +84,8 @@ public static class TypeExtensions
                 .Where(x => x.CanBeReferencedByName)
                 .Select(x => x switch
                 {
-                    IPropertySymbol propertySymbol => Create(DataMember.FromProperty(propertySymbol)),
-                    IFieldSymbol fieldSymbol => Create(DataMember.FromField(fieldSymbol)),
+                    IPropertySymbol propertySymbol => Create(DataMember.FromProperty(in propertySymbol)),
+                    IFieldSymbol fieldSymbol => Create(DataMember.FromField(in fieldSymbol)),
                     _ => null
                 })
                 .Where(x => x is not null)

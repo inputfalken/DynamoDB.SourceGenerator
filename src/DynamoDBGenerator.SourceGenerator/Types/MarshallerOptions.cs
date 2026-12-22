@@ -130,7 +130,8 @@ public readonly struct MarshallerOptions
             return _enumStrategy switch
             {
                 ConversionStrategy.Number => $"new AttributeValue {{ N = ((int){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture) }}",
-                ConversionStrategy.Name or ConversionStrategy.NameCI => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
+                ConversionStrategy.Name => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
+                ConversionStrategy.NameCI => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
                 ConversionStrategy.LowerCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
                 ConversionStrategy.UpperCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToUpperInvariant() }}",
                 _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")

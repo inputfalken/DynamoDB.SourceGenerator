@@ -8,22 +8,34 @@ namespace DynamoDBGenerator.SourceGenerator.Types;
 /// </summary>
 public readonly struct DataMember
 {
-    private DataMember(ISymbol symbol, ITypeSymbol type, bool isAssignable)
+    private DataMember(in ISymbol symbol, in string fieldName, in ITypeSymbol type, in bool isAssignable)
     {
-        Name = symbol.Name;
+        Name = fieldName;
         BaseSymbol = symbol;
         IsAssignable = isAssignable;
-        NameAsIdentifier = Name.ToEscapedIdentifier();
-        NameAsPrivateField = Name.ToPrivateFieldFromPascal();
-        NameAsLocalVariable = $"{Name.ToCamelCaseFromPascal()}Value";
+        NameAsIdentifier = fieldName.ToEscapedIdentifier();
+        NameAsPrivateField = fieldName.ToPrivateFieldFromPascal();
+        NameAsLocalVariable = $"{fieldName.ToCamelCaseFromPascal()}Value";
         TypeIdentifier = type.TypeIdentifier();
     }
 
-    public static DataMember FromField(IFieldSymbol fieldSymbol) =>
-        new(fieldSymbol, fieldSymbol.Type, fieldSymbol.IsReadOnly is false);
+    public static DataMember FromField(in IFieldSymbol fieldSymbol)
+    {
+        ISymbol symbol = fieldSymbol;
+        var name = fieldSymbol.Name;
+        var type = fieldSymbol.Type;
 
-    public static DataMember FromProperty(IPropertySymbol property) =>
-        new(property, property.Type, property.SetMethod?.DeclaredAccessibility is Accessibility.Public);
+        return new DataMember(in symbol, in name, in type, fieldSymbol.IsReadOnly is false);
+    }
+
+    public static DataMember FromProperty(in IPropertySymbol property)
+    {
+        ISymbol symbol = property;
+        var name = property.Name;
+        var type = property.Type;
+
+        return new DataMember(in symbol, in name, in type, property.SetMethod?.DeclaredAccessibility is Accessibility.Public);
+    }
 
     /// <summary>
     ///     The <see cref="ISymbol" /> which this instance is based on.
