@@ -121,6 +121,9 @@ If you do not override the conversion behaviour the following rules will be appl
 | `ISet<ulong>`                         | `NS`  |                                                       |
 | `T[]`                                 | `L`   |                                                       |
 
+DynamoDB does not allow an empty set or a set containing `null`, so marshalling either throws a `DynamoDBMarshallingException` naming the data member.
+To store no values, make the set nullable and set it to `null`; the attribute is then left out of the item.
+
 ### Custom types
 
 Types not listed above will be treated as an object by being assigned to the `M` field

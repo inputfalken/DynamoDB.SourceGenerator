@@ -14,16 +14,4 @@ public abstract class NullableElementAsserter<TSet, TElement> : SetAsserter<TSet
         yield return "Tom";
         yield return "Michael";
     }
-
-    [Fact]
-    public void Marshall_NullElement_ShouldNotThrow()
-    {
-        Arguments().Should().AllSatisfy(x =>
-        {
-            var items = x.element.Element.Append(null).ToList();
-            var args = CreateArguments(items);
-            var act = () => MarshallImplementation(args.element);
-            act.Should().NotThrow();
-        });
-    }
 }
