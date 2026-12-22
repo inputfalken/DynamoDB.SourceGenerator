@@ -9,12 +9,14 @@ public readonly struct MarshallerOptions
     private readonly INamedTypeSymbol _convertersType;
     private readonly int _enumStrategy;
     // TODO name needs to take namespace etc into account in order to make it accessible from the outside.
-    private const string TypeName = "MarshallerOptions";
+    private const string DefaultTypeName = "MarshallerOptions";
+    private const string FallbackTypeName = "GeneratedMarshallerOptions";
     public const string FieldReference = "___options___";
     public const string ParamReference = "options";
     private const string ConvertersProperty = "Converters";
     private readonly string _converterFullPath;
     private readonly string _namespacePrefix;
+    private readonly string _typeName;
     public string FullName { get; }
     public string FieldDeclaration { get; }
 
@@ -33,12 +35,19 @@ public readonly struct MarshallerOptions
         _convertersType = convertersType;
         _enumStrategy = enumStrategy;
         _converterFullPath = _convertersType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{TypeName}";
+        _typeName = HasClashingMember(originalType) ? FallbackTypeName : DefaultTypeName;
+        FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{_typeName}";
         _namespacePrefix = originalType.ContainingNamespace.IsGlobalNamespace
             ? "global::"
             : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
     }
+
+    private static bool HasClashingMember(INamedTypeSymbol type) => type
+        .GetMembersToObject()
+        .Where(x => x.Name is DefaultTypeName)
+        .Any(x => SymbolEqualityComparer.Default.Equals(x.ContainingType, type)
+                  || x is (IPropertySymbol or IFieldSymbol) and { IsStatic: false, DeclaredAccessibility: Accessibility.Public });
 
     public string? TryInstantiate()
     {
@@ -101,11 +110,11 @@ public readonly struct MarshallerOptions
     {
         get
         {
-            var body = $"public {TypeName} ({_converterFullPath} converters)"
+            var body = $"public {_typeName} ({_converterFullPath} converters)"
                 .CreateScope($"{ConvertersProperty} = converters;")
                 .Append($"public {_converterFullPath} {ConvertersProperty} {{ get; }}");
 
-            return $"public sealed class {TypeName}".CreateScope(body);
+            return $"public sealed class {_typeName}".CreateScope(body);
         }
     }
 
