@@ -43,7 +43,7 @@ public readonly struct MarshallerOptions
     )
     {
         var convertersByType = converters
-            .GroupBy(x => x.Value, x => x.Key, SymbolEqualityComparer.Default)
+            .GroupBy(x => x.Value, x => x.Key.ToEscapedIdentifier(), SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
                 x => x.Count() is 1 ? x.First() : throw new ArgumentException($"'{x.Key}' has several converters: {string.Join(", ", x)}"),

@@ -50,7 +50,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             {
                 var (options, args) = CreateArguments(typeSymbol, compilation);
                 context.AddSource(
-                    $"{typeSymbol.ToDisplayString()}.g",
+                    $"{typeSymbol.ToDisplayString().Replace("@", null)}.g",
                     string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
                 );
             }
