@@ -38,12 +38,11 @@ public readonly struct CodeFactory
         {
             // We already support the type.
             if (handledTypes.Add(keySelector(type)) is false)
-                yield break;
+                return Enumerable.Empty<string>();
 
             var code = codeSelector(type);
 
-            foreach (var line in code._lines.Concat(code._dependantTypes.SelectMany(CreateCode)))
-                yield return line;
+            return code._lines.Concat(code._dependantTypes.SelectMany(CreateCode));
         }
     }
 }

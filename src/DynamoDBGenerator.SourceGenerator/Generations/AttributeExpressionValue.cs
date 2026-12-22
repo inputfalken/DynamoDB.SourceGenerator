@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
-using Microsoft.CodeAnalysis;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator;
 using Marshaller = DynamoDBGenerator.SourceGenerator.Generations.Marshalling.Marshaller;
 
