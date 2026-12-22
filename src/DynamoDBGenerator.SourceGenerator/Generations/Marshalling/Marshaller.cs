@@ -44,22 +44,20 @@ internal static partial class Marshaller
             .Append($"return {DictionaryReference};");
 
         var code =
-            CreateSignature($"Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>", typeIdentifier, options)
+            CreateSignature(Constants.AWSSDKDynamoDBv2.AttributeValues, typeIdentifier, options)
                 .CreateScope(body);
 
         return new CodeFactory(code, properties.Select(y => y.DataMember.TypeIdentifier));
 
     }
 
-    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
-    {
-        var hashset = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
+    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
+        CodeFactory.Create(
+            arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }),
+            x => x.AnnotatedString,
+            x => CreateMethod(x, options)
+        ).Concat(KeyMarshaller.CreateKeys(arguments, options));
 
-        return arguments
-            .SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType })
-            .SelectMany(x => CodeFactory.Create(x, y => CreateMethod(y, options), hashset))
-            .Concat(KeyMarshaller.CreateKeys(arguments, options));
-    }
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryWriteConversion(typeIdentifier.TypeSymbol, ParamReference) is {} conversion)
@@ -115,18 +113,18 @@ internal static partial class Marshaller
         var capacityCalculation = string.Join(" + ", capacityCalculations);
         if (capacityCalculation is "")
         {
-            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>(0);";
+            yield return $"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(0);";
         }
         else
         {
             yield return $"var capacity = {capacityCalculation};";
-            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>(capacity);";
+            yield return $"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(capacity);";
         }
     }
 
     internal static string InvokeMarshallerMethod(TypeIdentifier typeIdentifier, string parameterReference, string dataMember, MarshallerOptions options, string optionParam = MarshallerOptions.ParamReference)
     {
-        var invocation = $"{options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({parameterReference}, {optionParam}, {dataMember})";
+        var invocation = $"{options.NamespacePrefix}{ClassName}.{typeIdentifier.AnnotatedName}({parameterReference}, {optionParam}, {dataMember})";
 
         return options.IsUnknown(typeIdentifier) is false
             ? invocation
@@ -136,10 +134,10 @@ internal static partial class Marshaller
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
 
-        return $"public Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
+        return $"public {Constants.AWSSDKDynamoDBv2.AttributeValues} {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
             .CreateScope(
-                $"ArgumentNullException.ThrowIfNull({ParamReference});",
-                $"return {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({ParamReference}, {MarshallerOptions.FieldReference});"
+                $"global::System.ArgumentNullException.ThrowIfNull({ParamReference});",
+                $"return {options.NamespacePrefix}{ClassName}.{typeIdentifier.AnnotatedName}({ParamReference}, {MarshallerOptions.FieldReference});"
             );
     }
 }

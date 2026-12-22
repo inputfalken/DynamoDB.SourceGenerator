@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-
 namespace DynamoDBGenerator.SourceGenerator.Types;
 
 public readonly struct CodeFactory
@@ -27,23 +25,24 @@ public readonly struct CodeFactory
     private readonly IEnumerable<TypeIdentifier> _dependantTypes;
 
     public static IEnumerable<string> Create(
-        TypeIdentifier typeSymbol,
-        Func<TypeIdentifier, CodeFactory> codeSelector,
-        ISet<ITypeSymbol> handledTypes
+        IEnumerable<TypeIdentifier> types,
+        Func<TypeIdentifier, string> keySelector,
+        Func<TypeIdentifier, CodeFactory> codeSelector
     )
     {
-        // We already support the type.
-        if (handledTypes.Add(typeSymbol.TypeSymbol) is false)
-            yield break;
+        var handledTypes = new HashSet<string>();
 
-        var code = codeSelector(typeSymbol);
+        return types.SelectMany(CreateCode);
 
-        foreach (var s in code._lines)
-            yield return s;
+        IEnumerable<string> CreateCode(TypeIdentifier type)
+        {
+            // We already support the type.
+            if (handledTypes.Add(keySelector(type)) is false)
+                return Enumerable.Empty<string>();
 
-        foreach (var nestedTypeSymbol in code._dependantTypes)
-        foreach (var nestedCode in Create(nestedTypeSymbol, codeSelector, handledTypes))
-            yield return nestedCode;
+            var code = codeSelector(type);
+
+            return code._lines.Concat(code._dependantTypes.SelectMany(CreateCode));
+        }
     }
-
 }

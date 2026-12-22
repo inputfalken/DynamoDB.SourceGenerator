@@ -43,7 +43,6 @@ internal static class Constants
             public const string Attributes = "Attributes";
             public const string AttributesFullName = $"{AssemblyName}.{Attributes}";
             public const string InternalFullName = $"{AssemblyName}.Internal";
-            public const string ExceptionsFullName = $"{AssemblyName}.Exceptions";
             public const string Converters = "Converters";
             public const string Options = "Options";
         }
@@ -56,14 +55,14 @@ internal static class Constants
 
         public static class Marshaller
         {
-            public const string KeyMarshallerInterface = "IDynamoDBKeyMarshaller";
-            public const string Interface = "IDynamoDBMarshaller";
-            public const string IndexKeyMarshallerInterface = "IDynamoDBIndexKeyMarshaller";
+            public const string KeyMarshallerInterface = $"global::{Namespace.Root}.IDynamoDBKeyMarshaller";
+            public const string Interface = $"global::{Namespace.Root}.IDynamoDBMarshaller";
+            public const string IndexKeyMarshallerInterface = $"global::{Namespace.Root}.IDynamoDBIndexKeyMarshaller";
 
-            public const string AttributeExpressionNameTrackerInterface = "IAttributeExpressionNameTracker";
+            public const string AttributeExpressionNameTrackerInterface = $"global::{Namespace.Root}.IAttributeExpressionNameTracker";
             public const string AttributeExpressionNameTrackerMethodName = "AttributeExpressionNameTracker";
 
-            public const string AttributeExpressionValueTrackerInterface = "IAttributeExpressionValueTracker";
+            public const string AttributeExpressionValueTrackerInterface = $"global::{Namespace.Root}.IAttributeExpressionValueTracker";
             public const string AttributeExpressionValueTrackerMethodName = "AttributeExpressionValueTracker";
 
             public const string AttributeExpressionNameTrackerInterfaceAccessedNames = "AccessedNames";
@@ -74,8 +73,8 @@ internal static class Constants
         }
 
 
-        public const string KeyMarshallerImplementationTypeName = "DynamoDBKeyMarshallerDelegator";
-        public const string IndexKeyMarshallerImplementationTypeName = "IndexDynamoDBMarshallerDelegator";
+        public const string KeyMarshallerImplementationTypeName = $"global::{Namespace.InternalFullName}.DynamoDBKeyMarshallerDelegator";
+        public const string IndexKeyMarshallerImplementationTypeName = $"global::{Namespace.InternalFullName}.IndexDynamoDBMarshallerDelegator";
 
         
         public static class AttributeValueUtilityFactory
@@ -117,7 +116,8 @@ internal static class Constants
 
     public static class AWSSDKDynamoDBv2
     {
-        public const string AttributeValue = "AttributeValue";
+        public const string AttributeValue = $"global::{Namespace.ModelFullName}.AttributeValue";
+        public const string AttributeValues = $"global::System.Collections.Generic.Dictionary<string, {AttributeValue}>";
         public const string AssemblyName = "AWSSDK.DynamoDBv2";
 
         public static class Namespace

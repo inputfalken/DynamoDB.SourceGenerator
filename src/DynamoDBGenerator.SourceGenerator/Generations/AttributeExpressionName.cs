@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
-using Microsoft.CodeAnalysis;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator.Marshaller;
 
 namespace DynamoDBGenerator.SourceGenerator.Generations;
@@ -11,20 +10,14 @@ public static class AttributeExpressionName
     private const string ConstructorAttributeName = "nameRef";
     private const string ConstructorSetName = "set";
     private const string SetFieldName = "___set___";
-    private const string Suffix = "Names"; 
+    internal const string Suffix = "Names";
+    private const string AccessedName = "global::System.Collections.Generic.KeyValuePair<string, string>";
+    private const string AccessedNames = $"global::System.Collections.Generic.HashSet<{AccessedName}>";
 
-    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
-    {
-        // Using SymbolEqualityComparer.IncludeNullability can double classes when there's a None nullable property mixed with a nullable property
-        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
-
-        return arguments
-            .SelectMany(x =>
-                CodeFactory.Create(x.EntityTypeSymbol, y => CreateStruct(y, options), hashSet));
-    }
+    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
+        CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.UnannotatedString, x => CreateStruct(x, options));
 
     private static IEnumerable<string> TypeContent(
-        ITypeSymbol typeSymbol,
         (bool IsUnknown, DynamoDbDataMember DDB)[] dataMembers,
         string structName,
         MarshallerOptions options)
@@ -41,10 +34,10 @@ public static class AttributeExpressionName
             })
             .Append($"{SetFieldName} = {ConstructorSetName};")
             .Append(
-                $@"{self} = new(() => {ConstructorAttributeName} ?? throw new NotImplementedException(""Root element AttributeExpressionName reference.""));");
+                $@"{self} = new(() => {ConstructorAttributeName} ?? throw new global::System.NotImplementedException(""Root element AttributeExpressionName reference.""));");
 
         foreach (var fieldAssignment in
-                 $"public {structName}(string? {ConstructorAttributeName}, HashSet<KeyValuePair<string, string>> {ConstructorSetName})"
+                 $"public {structName}(string? {ConstructorAttributeName}, {AccessedNames} {ConstructorSetName})"
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
@@ -54,20 +47,20 @@ public static class AttributeExpressionName
                 ? options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix)
                 : "string";
             yield return
-                $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
+                $"private readonly global::System.Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
             yield return
                 $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
         }
 
-        yield return $"private readonly Lazy<string> {self};";
-        yield return $"private readonly HashSet<KeyValuePair<string, string>> {SetFieldName};";
+        yield return $"private readonly global::System.Lazy<string> {self};";
+        yield return $"private readonly {AccessedNames} {SetFieldName};";
 
         var yields = dataMembers
             .SelectMany(YieldSelector)
             .DefaultIfEmpty("yield break;");
 
         foreach (var s in
-                 $"IEnumerable<KeyValuePair<string, string>> {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}()"
+                 $"global::System.Collections.Generic.IEnumerable<{AccessedName}> {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}()"
                      .CreateScope(yields))
             yield return s;
 
@@ -81,7 +74,7 @@ public static class AttributeExpressionName
         if (x.IsUnknown)
         {
             var scope =
-                $@"if (new KeyValuePair<string, string>(""#{x.DDB.AttributeName}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
+                $@"if (new {AccessedName}(""#{x.DDB.AttributeName}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
                     .CreateScope($"yield return {localVariable};")
                     .Concat(
                         $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {AttributeExpressionNameTrackerInterface}).{AttributeExpressionNameTrackerInterfaceAccessedNames}())"
@@ -90,7 +83,7 @@ public static class AttributeExpressionName
         }
 
         return
-            $@"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated && new KeyValuePair<string, string>(""#{x.DDB.AttributeName}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
+            $@"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated && new {AccessedName}(""#{x.DDB.AttributeName}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
                 .CreateScope($"yield return {localVariable};");
     }
 
@@ -104,7 +97,7 @@ public static class AttributeExpressionName
 
         var @class =
             $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
-                TypeContent(typeIdentifier.TypeSymbol, dataMembers, structName, options));
+                TypeContent(dataMembers, structName, options));
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 
@@ -116,7 +109,7 @@ public static class AttributeExpressionName
     {
         var typeName = GloballyAccessibleName(typeIdentifier, options);
         return (
-            $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null, new HashSet<KeyValuePair<string ,string>>());",
+            $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null, new {AccessedNames}());",
             typeName);
     }
 }

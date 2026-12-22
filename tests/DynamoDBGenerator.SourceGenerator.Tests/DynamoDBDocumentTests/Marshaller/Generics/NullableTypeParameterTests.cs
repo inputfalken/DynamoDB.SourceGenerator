@@ -7,6 +7,7 @@ public partial class NullableTypeParameterTests
 {
     public Versioned<int> Number { get; set; } = new();
     public Versioned<string> Text { get; set; } = new();
+    public Versioned<int?> OptionalNumber { get; set; } = new();
 
     [Fact]
     public void Marshall_NullableTypeParameter_RoundTrips()
@@ -14,7 +15,8 @@ public partial class NullableTypeParameterTests
         var element = new NullableTypeParameterTests
         {
             Number = new Versioned<int> { Value = 1, Previous = [2, 3] },
-            Text = new Versioned<string> { Value = "4", Previous = ["5", null] }
+            Text = new Versioned<string> { Value = "4", Previous = ["5", null] },
+            OptionalNumber = new Versioned<int?> { Previous = [6, null] }
         };
 
         NullableTypeParameterTestsMarshaller
@@ -27,5 +29,6 @@ public partial class NullableTypeParameterTests
     {
         public T? Value { get; set; }
         public List<T?> Previous { get; set; } = [];
+        public List<T>? Next { get; set; }
     }
 }

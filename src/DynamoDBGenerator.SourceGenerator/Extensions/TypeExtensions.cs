@@ -22,7 +22,7 @@ public static class TypeExtensions
             _ => "class"
         };
 
-        return $"public partial {kind} {type.Name}";
+        return $"public partial {kind} {type.Name.ToEscapedIdentifier()}";
     }
 
     public static Func<ITypeSymbol, T> CacheFactory<T>(IEqualityComparer<ISymbol> comparer,

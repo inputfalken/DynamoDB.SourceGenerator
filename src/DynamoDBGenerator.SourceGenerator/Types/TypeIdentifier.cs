@@ -6,10 +6,6 @@ namespace DynamoDBGenerator.SourceGenerator.Types;
 
 public abstract record TypeIdentifier
 {
-    private static readonly SymbolDisplayFormat NameFormat = new(
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters
-    );
-
     protected TypeIdentifier(ITypeSymbol typeSymbol)
     {
         if (typeSymbol is { IsReferenceType: false, IsValueType: false })
@@ -25,7 +21,7 @@ public abstract record TypeIdentifier
         UnannotatedString = isNullableValueType ? displayString.Substring(0, displayString.Length - 1) : displayString;
         AnnotatedString = ToAnnotatedString(typeSymbol);
         UnannotatedName = typeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).ToAlphaNumericMethodName();
-        AnnotatedName = ToAnnotatedName(typeSymbol);
+        AnnotatedName = $"_{AnnotatedString.ToUniqueIdentifier()}";
     }
 
     /// <summary>
@@ -59,46 +55,25 @@ public abstract record TypeIdentifier
     private static string ToAnnotatedString(ITypeSymbol typeSymbol)
     {
         var displayString = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        // Having `Annotated` and `None` produce append '?' is fine as long as `AnnotatedName` is giving them different names. Otherwise we could create broken signatures due to duplication.
-        var suffix = GetAnnotation(typeSymbol) is NullableAnnotation.NotAnnotated ? null : "?";
+        // An unconstrained `T?` is still annotated when `T` is a value type, although the type is then `T`.
+        var suffix = typeSymbol is { IsValueType: true } or { NullableAnnotation: NullableAnnotation.NotAnnotated } ? null : "?";
 
         return typeSymbol switch
         {
-            { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } => displayString,
+            INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => $"{ToAnnotatedString(nullable.TypeArguments[0])}?",
             IArrayTypeSymbol array => $"{ToAnnotatedString(array.ElementType)}[]{suffix}",
             INamedTypeSymbol { IsTupleType: true, TypeArguments.Length: > 1 } tuple =>
                 $"({string.Join(", ", tuple.TupleElements.Select(x => $"{ToAnnotatedString(x.Type)} {x.Name.ToEscapedIdentifier()}"))})",
+            INamedTypeSymbol { ContainingType: { } container } nested =>
+                $"{ToAnnotatedString(container.WithNullableAnnotation(NullableAnnotation.NotAnnotated))}.{nested.Name.ToEscapedIdentifier()}{TypeArguments(nested)}{suffix}",
             INamedTypeSymbol { TypeArguments.Length: > 0 } generic =>
-                $"{displayString.Substring(0, displayString.IndexOf('<'))}<{string.Join(", ", generic.TypeArguments.Select(ToAnnotatedString))}>{suffix}",
+                $"{displayString.Substring(0, displayString.IndexOf('<'))}{TypeArguments(generic)}{suffix}",
             _ => $"{displayString}{suffix}"
         };
+
+        static string? TypeArguments(INamedTypeSymbol type) =>
+            type.TypeArguments.Length > 0 ? $"<{string.Join(", ", type.TypeArguments.Select(ToAnnotatedString))}>" : null;
     }
-
-    private static string ToAnnotatedName(ITypeSymbol typeSymbol)
-    {
-        var name = typeSymbol switch
-        {
-            IArrayTypeSymbol array => $"{nameof(Array)}_{ToAnnotatedName(array.ElementType)}",
-            INamedTypeSymbol { IsTupleType: true } tuple =>
-                string.Join("_", tuple.TupleElements.Select(x => $"{x.Name}_{ToAnnotatedName(x.Type)}")),
-            INamedTypeSymbol { OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T, TypeArguments.Length: > 0 } generic =>
-                $"{generic.Name}_{string.Join("_", generic.TypeArguments.Select(ToAnnotatedName))}",
-            _ => typeSymbol.ToDisplayString(NameFormat).ToAlphaNumericMethodName()
-        };
-
-        return GetAnnotation(typeSymbol) switch
-        {
-            NullableAnnotation.NotAnnotated => $"NN_{name}",
-            NullableAnnotation.Annotated => $"N_{name}",
-            _ => name
-        };
-    }
-
-    // An unconstrained `T?` is still annotated when `T` is a value type, although the type is then `T`.
-    private static NullableAnnotation GetAnnotation(ITypeSymbol typeSymbol) =>
-        typeSymbol is { IsValueType: true, OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T }
-            ? NullableAnnotation.NotAnnotated
-            : typeSymbol.NullableAnnotation;
 
     public string ReturnNullOrThrow(string dataMember)
     {
@@ -144,10 +119,12 @@ public sealed record KeyValueGeneric : TypeIdentifier
         if (typeSymbol is not INamedTypeSymbol { TypeArguments.Length: 2 } type)
             return null;
 
-        SupportedType? supported = type switch
+        SupportedType? supported = type.OriginalDefinition.ToDisplayString() switch
         {
-            { Name: "ILookup" } => SupportedType.LookUp,
-            { Name: "Dictionary" or "IReadOnlyDictionary" or "IDictionary" } => SupportedType.Dictionary,
+            "System.Linq.ILookup<TKey, TElement>" => SupportedType.LookUp,
+            "System.Collections.Generic.Dictionary<TKey, TValue>"
+                or "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>"
+                or "System.Collections.Generic.IDictionary<TKey, TValue>" => SupportedType.Dictionary,
             _ => null
         };
         return supported is null
@@ -190,7 +167,7 @@ public sealed record SingleGeneric : TypeIdentifier
         {
             { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } => SupportedType.Nullable,
             _ when type.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => SupportedType.List,
-            _ when IsOrImplements(x => x.Name is "ISet" or "IReadOnlySet") => SupportedType.Set,
+            _ when IsOrImplements(x => x.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.ISet<T>" or "System.Collections.Generic.IReadOnlySet<T>") => SupportedType.Set,
             _ when IsOrImplements(x => x.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_ICollection_T) => SupportedType.ICollection,
             _ when IsOrImplements(x => x.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IReadOnlyCollection_T) => SupportedType.IReadOnlyCollection,
             { OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_IEnumerable_T } => SupportedType.IEnumerable,

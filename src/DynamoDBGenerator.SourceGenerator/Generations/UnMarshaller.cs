@@ -62,7 +62,7 @@ public static class UnMarshaller
                         .Prepend(typeIdentifier.TypeSymbol.IsTupleType ? "return" : $"return new {typeIdentifier.AnnotatedString.TrimEnd('?')}")
                 );
 
-        var method = CreateSignature(typeIdentifier, $"Dictionary<string, AttributeValue>? {Dict}", options).CreateScope(blockBody);
+        var method = CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValues}? {Dict}", options).CreateScope(blockBody);
 
         return new CodeFactory(method, assignments.Select(x => x.DDB.DataMember.TypeIdentifier));
 
@@ -99,7 +99,7 @@ public static class UnMarshaller
         };
 
         IEnumerable<string> Method(string isNull, string expression) =>
-            CreateSignature(typeIdentifier, $"AttributeValue? {Value}", options).CreateScope(
+            CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValue}? {Value}", options).CreateScope(
                 $"if ({isNull})"
                     .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
                     .Append($"return {expression};")
@@ -123,17 +123,8 @@ public static class UnMarshaller
         return $"public static {typeIdentifier.AnnotatedString} {typeIdentifier.AnnotatedName}({parameter}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
     
-    private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
-    {
-        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
-        return arguments.SelectMany(x =>
-            CodeFactory.Create(
-                x.EntityTypeSymbol,
-                y => CreateMethod(y, options),
-                hashSet
-            )
-        );
-    }
+    private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options) =>
+        CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.AnnotatedString, x => CreateMethod(x, options));
     
     private static string InvokeUnmarshallMethod(TypeIdentifier typeIdentifier, string paramReference, string dataMember, MarshallerOptions options, string marshallerOptionsReference = MarshallerOptions.ParamReference)
     {
@@ -151,9 +142,9 @@ public static class UnMarshaller
 
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        return $"public {typeIdentifier.AnnotatedString} {Marshaller.UnmarshalMethodName}(Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> entity)".CreateScope(
-            "ArgumentNullException.ThrowIfNull(entity);",
-            $"return {options.QualifyWithNamespace(UnMarshallerClass)}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
+        return $"public {typeIdentifier.AnnotatedString} {Marshaller.UnmarshalMethodName}({Constants.AWSSDKDynamoDBv2.AttributeValues} entity)".CreateScope(
+            "global::System.ArgumentNullException.ThrowIfNull(entity);",
+            $"return {options.NamespacePrefix}{UnMarshallerClass}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
     }
     private static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
     {
@@ -164,7 +155,7 @@ public static class UnMarshaller
         if (namedTypeSymbol.InstanceConstructors.Length is 0)
             return Enumerable.Empty<(string, string )>();
 
-        if (namedTypeSymbol is {Name: "KeyValuePair", ContainingNamespace.Name: nameof(System.Collections.Generic)})
+        if (namedTypeSymbol.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.KeyValuePair<TKey, TValue>")
             return namedTypeSymbol.InstanceConstructors
                 .First(x => x.Parameters.Length is 2)
                 .Parameters
@@ -200,8 +191,8 @@ public static class UnMarshaller
                 .DeclaringSyntaxReferences
                 .Select(x => x.GetSyntax())
                 .OfType<RecordDeclarationSyntax>()
-                .FirstOrDefault() is { } ctor => ctor
-                .DescendantNodes()
+                .FirstOrDefault() is { } record => record
+                .DescendantNodes(x => x == record || x is ParameterListSyntax or ConstructorDeclarationSyntax)
                 .OfType<ParameterSyntax>()
                 .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text)),
             _ => Array.Empty<(string, string)>()

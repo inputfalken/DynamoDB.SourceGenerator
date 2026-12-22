@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
-using Microsoft.CodeAnalysis;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator;
 using Marshaller = DynamoDBGenerator.SourceGenerator.Generations.Marshalling.Marshaller;
 
@@ -9,7 +8,7 @@ namespace DynamoDBGenerator.SourceGenerator.Generations;
 
 public static class AttributeExpressionValue
 {
-    private const string Suffix = "Values";
+    internal const string Suffix = "Values";
 
     private const string ValueProvider = "valueIdProvider";
 
@@ -28,7 +27,7 @@ public static class AttributeExpressionValue
                 : $"{x.DDB.DataMember.NameAsPrivateField} = new ({ValueProvider});")
             .Append($"{self} = new({ValueProvider});")
             .Append($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};");
-        foreach (var fieldAssignment in $"public {structName}(Func<string> {ValueProvider}, {options.FullName} options)"
+        foreach (var fieldAssignment in $"public {structName}(global::System.Func<string> {ValueProvider}, {options.FullName} options)"
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
@@ -39,12 +38,12 @@ public static class AttributeExpressionValue
                 ? options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix)
                 : "string";
             yield return
-                $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
+                $"private readonly global::System.Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
             yield return
                 $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
         }
 
-        yield return $"private readonly Lazy<string> {self};";
+        yield return $"private readonly global::System.Lazy<string> {self};";
 
         const string param = "entity";
 
@@ -66,7 +65,7 @@ public static class AttributeExpressionValue
                 )
             )
             .ScopeTo(
-                $"IEnumerable<KeyValuePair<string, AttributeValue>> {interfaceName}.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({typeIdentifier.AnnotatedString} entity)");
+                $"global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>> {interfaceName}.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({typeIdentifier.AnnotatedString} entity)");
 
 
         foreach (var yield in yields)
@@ -111,15 +110,8 @@ public static class AttributeExpressionValue
             .CreateScope(NotNullIfStatement(x.DDB.DataMember.TypeIdentifier, accessPattern, yields));
     }
 
-    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
-    {
-        // Using SymbolEqualityComparer.IncludeNullability can double classes when there's a None nullable property mixed with a nullable property
-        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
-
-        return arguments
-            .SelectMany(x =>
-                CodeFactory.Create(x.ArgumentType, y => CreateStruct(y, options), hashSet));
-    }
+    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
+        CodeFactory.Create(arguments.Select(x => x.ArgumentType), x => x.UnannotatedString, x => CreateStruct(x, options));
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
@@ -152,7 +144,7 @@ public static class AttributeExpressionValue
         return (
             $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
                 .CreateScope(
-                    "var incrementer = new DynamoExpressionValueIncrementer();",
+                    $"var incrementer = new global::{Namespace.InternalFullName}.DynamoExpressionValueIncrementer();",
                     $"return new {typeName}(incrementer.GetNext, {MarshallerOptions.FieldReference});"
                 ), typeName);
     }
