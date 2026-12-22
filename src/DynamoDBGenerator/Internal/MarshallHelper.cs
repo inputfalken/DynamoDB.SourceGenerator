@@ -63,100 +63,60 @@ public static class MarshallHelper
         return new AttributeValue { M = dict };
     }
 
-    public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? _)
+    public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? dataMember)
         where T : struct, INumber<T>
     {
-        if (numbers.TryGetNonEnumeratedCount(out var count) is false)
-            return new AttributeValue
-            {
-                NS = numbers.Select(number => number?.ToString()).ToList()
-            };
+        var list = CreateSetList(numbers, dataMember);
+        foreach (var number in numbers)
+            list.Add(number?.ToString() ?? throw ExceptionHelper.SetContainsNull(dataMember));
 
-        if (count is 0)
-            return new AttributeValue { NS = [] };
-
-        var list = new List<string?>(count);
-        list.AddRange(numbers.Select(number => number?.ToString()));
-
-        return new AttributeValue { NS = list };
+        return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
 
     public static AttributeValue FromNumberSet<T>(IEnumerable<T> numbers, string? dataMember)
         where T : struct, INumber<T>
     {
-        if (numbers.TryGetNonEnumeratedCount(out var count) is false)
-        {
-            var noCapacity = new List<string>();
-
-            foreach (var number in numbers)
-            {
-                var @string = number.ToString();
-                if (string.IsNullOrEmpty(@string))
-                    throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
-
-                noCapacity.Add(@string);
-            }
-
-            return new AttributeValue { NS = noCapacity };
-        }
-
-        if (count is 0)
-            return new AttributeValue { NS = [] };
-
-        var list = new List<string>(count);
-
+        var list = CreateSetList(numbers, dataMember);
         foreach (var number in numbers)
-        {
-            var @string = number.ToString();
-            if (string.IsNullOrEmpty(@string))
-                throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
+            list.Add(number.ToString() ?? throw ExceptionHelper.SetContainsNull(dataMember));
 
-            list.Add(@string);
-        }
-
-        return new AttributeValue { NS = list };
+        return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
 
-    public static AttributeValue FromNullableStringSet(IEnumerable<string?> strings, string? _)
+    public static AttributeValue FromNullableStringSet(IEnumerable<string?> strings, string? dataMember)
     {
-        if (strings.TryGetNonEnumeratedCount(out var count) is false)
-            return new AttributeValue { SS = strings.ToList() };
+        var list = CreateSetList(strings, dataMember);
+        foreach (var @string in strings)
+            list.Add(@string ?? throw ExceptionHelper.SetContainsNull(dataMember));
 
-        if (count is 0)
-            return new AttributeValue { SS = [] };
-
-        var list = new List<string?>(count);
-        list.AddRange(strings);
-
-        return new AttributeValue { SS = list };
+        return new AttributeValue { SS = EnsureNotEmpty(list, dataMember) };
     }
 
     public static AttributeValue FromStringSet(IEnumerable<string> strings, string? dataMember)
     {
-        if (strings.TryGetNonEnumeratedCount(out var count) is false)
-        {
-            var list = new List<string>();
-            foreach (var @string in strings)
-            {
-                if (@string is null)
-                    throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
-                list.Add(@string);
-            }
+        var list = CreateSetList(strings, dataMember);
+        foreach (var @string in strings)
+            list.Add(@string ?? throw ExceptionHelper.SetContainsNull(dataMember));
 
-            return new AttributeValue { SS = list };
-        }
-        else
-        {
-            if (count is 0)
-                return new AttributeValue { SS = [] };
+        return new AttributeValue { SS = EnsureNotEmpty(list, dataMember) };
+    }
 
-            var list = new List<string>(count);
+    // DynamoDB rejects empty sets and null set elements, so fail here rather than build a request it will reject.
+    private static List<string> CreateSetList<T>(IEnumerable<T> elements, string? dataMember)
+    {
+        if (elements.TryGetNonEnumeratedCount(out var count) is false)
+            return [];
 
-            foreach (var @string in strings)
-                list.Add(@string ?? throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]"));
+        return count is 0
+            ? throw ExceptionHelper.SetIsEmpty(dataMember)
+            : new List<string>(count);
+    }
 
-            return new AttributeValue { SS = list };
-        }
+    private static List<string> EnsureNotEmpty(List<string> list, string? dataMember)
+    {
+        return list.Count is 0
+            ? throw ExceptionHelper.SetIsEmpty(dataMember)
+            : list;
     }
 
     private static TSet ToStringSet<TSet>(
