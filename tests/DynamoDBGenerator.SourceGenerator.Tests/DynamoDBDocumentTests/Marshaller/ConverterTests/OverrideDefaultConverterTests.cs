@@ -11,7 +11,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Marshall
 public partial class OverrideDefaultConverterTests : RecordMarshalAsserter<DateTime>
 {
     public OverrideDefaultConverterTests() :
-        base(new[] { new DateTime(2023, 12, 31), new DateTime(2023, 12, 30) },
+        base(new[] { new DateTime(2023, 12, 31, 0, 0, 0, DateTimeKind.Utc), new DateTime(2023, 12, 30, 0, 0, 0, DateTimeKind.Utc) },
             UnixEpochDateTimeConverter.WriteImplementation)
     {
     }
@@ -39,7 +39,7 @@ public partial class OverrideDefaultConverterTests : RecordMarshalAsserter<DateT
         public DateTime? Read(AttributeValue attributeValue)
         {
             return long.TryParse(attributeValue.N, out var epoch)
-                ? DateTimeOffset.FromUnixTimeSeconds(epoch).DateTime
+                ? DateTimeOffset.FromUnixTimeSeconds(epoch).UtcDateTime
                 : null;
         }
 

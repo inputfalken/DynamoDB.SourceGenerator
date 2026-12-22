@@ -397,11 +397,12 @@ public class UnixEpochDateTimeConverter : IValueTypeConverter<DateTime>
     public DateTime? Read(AttributeValue attributeValue)
     {
         return long.TryParse(attributeValue.N, out var epoch)
-            ? DateTimeOffset.FromUnixTimeSeconds(epoch).DateTime
+            ? DateTimeOffset.FromUnixTimeSeconds(epoch).UtcDateTime
             : null;
     }
 
     // Convert the .NET type into an AttributeValue.
+    // A DateTime with an unspecified kind is treated as local time, so prefer UTC values.
     public AttributeValue Write(DateTime element)
     {
         return new AttributeValue { N = new DateTimeOffset(element).ToUnixTimeSeconds().ToString() };
