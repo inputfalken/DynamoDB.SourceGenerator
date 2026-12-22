@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1794949950384,
+  "lastUpdate": 1797944528772,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -7992,6 +7992,78 @@ window.BENCHMARK_DATA = {
             "value": 93.52308426584516,
             "unit": "ns",
             "range": "± 0.5467236157752214"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "600a8eecc7d2532e8eac08361e9b298ed8199e65",
+          "message": "Drop .NET 8 support and update dependencies (#225)\n\n* Drop .NET 8 support\n\n* Bump AWSSDK.DynamoDBv2 from 4.1.0 to 4.1.100.1\n\n* Bump Microsoft.NET.Test.Sdk from 18.12.0 to 18.13.0\n\n* Bump xunit.runner.visualstudio from 4.0.1 to 4.0.2\n\n* Bump xunit.v3 from 3.2.2 to 4.0.4 and use Microsoft.Testing.Platform",
+          "timestamp": "2026-12-22T13:58:16+01:00",
+          "tree_id": "104e87f7adec1eff45dc96adb365c7b32c561b80",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/600a8eecc7d2532e8eac08361e9b298ed8199e65"
+        },
+        "date": 1797944528234,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 116.96874226629734,
+            "unit": "ns",
+            "range": "± 2.1758841437241943"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 39.60920246559031,
+            "unit": "ns",
+            "range": "± 1.3368140324544409"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 69.38294906218847,
+            "unit": "ns",
+            "range": "± 0.6702307747638254"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 37.477963439796284,
+            "unit": "ns",
+            "range": "± 0.8843991164391002"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 135.395128931318,
+            "unit": "ns",
+            "range": "± 1.6876970986815962"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 47.48897314071655,
+            "unit": "ns",
+            "range": "± 0.49515167320214387"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 102.15222272872924,
+            "unit": "ns",
+            "range": "± 0.488731489592733"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 43.76251626610756,
+            "unit": "ns",
+            "range": "± 0.7530862513427437"
           }
         ]
       }
