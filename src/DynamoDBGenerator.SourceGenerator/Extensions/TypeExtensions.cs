@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
 
@@ -6,9 +5,6 @@ namespace DynamoDBGenerator.SourceGenerator.Extensions;
 
 public static class TypeExtensions
 {
-    private static readonly ConcurrentDictionary<ITypeSymbol, TypeIdentifier> TypeIdentifierDictionary =
-        new(SymbolEqualityComparer.IncludeNullability);
-
     public static IEnumerable<string> NamespaceDeclaration(this INamedTypeSymbol type, IEnumerable<string> content)
     {
         return type.ContainingNamespace.IsGlobalNamespace
@@ -53,18 +49,13 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
-        return TypeIdentifierDictionary.GetOrAdd(type, Create);
+        if (SingleGeneric.CreateInstance(type) is { } singleGeneric)
+            return singleGeneric;
 
-        static TypeIdentifier Create(ITypeSymbol typeSymbol)
-        {
-            if (SingleGeneric.CreateInstance(typeSymbol) is { } singleGeneric)
-                return singleGeneric;
+        if (KeyValueGeneric.CreateInstance(type) is { } keyValueGeneric)
+            return keyValueGeneric;
 
-            if (KeyValueGeneric.CreateInstance(typeSymbol) is { } keyValueGeneric)
-                return keyValueGeneric;
-
-            return new UnknownType(typeSymbol);
-        }
+        return new UnknownType(type);
     }
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)
