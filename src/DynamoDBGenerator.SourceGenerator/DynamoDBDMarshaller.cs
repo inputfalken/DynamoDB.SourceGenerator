@@ -19,7 +19,9 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         "Could not generate a marshaller for '{0}': {1}",
         Constants.DynamoDBGenerator.AssemblyName,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true
+        isEnabledByDefault: true,
+        // Otherwise `#pragma warning disable` hides the error.
+        customTags: WellKnownDiagnosticTags.NotConfigurable
     );
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
