@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797954597132,
+  "lastUpdate": 1797957804499,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Primitive Marshalling": [
@@ -17424,6 +17424,150 @@ window.BENCHMARK_DATA = {
             "value": 119.17124147074563,
             "unit": "ns",
             "range": "± 0.5689824178476968"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "407cfa1b9408924acd060c21a552c77cf9907f9f",
+          "message": "Avoid name clashes in generated code (#232)\n\n* Read and write values independently of the current culture\n\n* Enable .NET code analysis for the library and generator\n\n* Build C# in CodeQL so generated code is analyzed\n\n* Fix naming warnings instead of disabling the rules\n\n* Call generated classes by their full name to avoid name clashes\n\n* Support property names that clash with generated names\n\n* Rename EnumConversion.Integer to Number\n\n* Test conversions under other cultures\n\n* Test property names that clash with generated names\n\n* Make the generator's type cache thread-safe (#233)\n\n* Support more names that clash with generated code\n\n* Support members named MarshallerOptions\n\n* Support members named like the generated trackers\n\n* Rename generated types only when an inherited member clashes\n\n* Avoid hiding warnings when a base type also has a marshaller",
+          "timestamp": "2026-12-22T17:34:26+01:00",
+          "tree_id": "3fd19e720cfbcf918b08089a9456dda46248e50f",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/407cfa1b9408924acd060c21a552c77cf9907f9f"
+        },
+        "date": 1797957802879,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Bool",
+            "value": 12.12059893139771,
+            "unit": "ns",
+            "range": "± 0.2496033496795923"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Bool",
+            "value": 36.73845178261399,
+            "unit": "ns",
+            "range": "± 0.6909642720888932"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Char",
+            "value": 13.659441362023353,
+            "unit": "ns",
+            "range": "± 0.6359047160753194"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Char",
+            "value": 55.062673466546194,
+            "unit": "ns",
+            "range": "± 0.837067720934543"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Int32",
+            "value": 19.82450043303626,
+            "unit": "ns",
+            "range": "± 0.08925336228936578"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Int",
+            "value": 53.57921742541449,
+            "unit": "ns",
+            "range": "± 0.6347109094363307"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Int64",
+            "value": 19.808178307754652,
+            "unit": "ns",
+            "range": "± 0.08701869400436772"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Int64",
+            "value": 55.05153017441432,
+            "unit": "ns",
+            "range": "± 0.784440486586732"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_String",
+            "value": 10.772069626620837,
+            "unit": "ns",
+            "range": "± 0.09551886025587923"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_String",
+            "value": 50.67476949294408,
+            "unit": "ns",
+            "range": "± 0.9772831574161903"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_UInt32",
+            "value": 20.304277284940085,
+            "unit": "ns",
+            "range": "± 0.3227201012857671"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_UInt32",
+            "value": 52.29190051058928,
+            "unit": "ns",
+            "range": "± 0.34394121703077335"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_UInt64",
+            "value": 21.08103554844856,
+            "unit": "ns",
+            "range": "± 0.3108608634283764"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Uint64",
+            "value": 54.97818257808685,
+            "unit": "ns",
+            "range": "± 1.0722916448369058"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Guid",
+            "value": 41.729186360041304,
+            "unit": "ns",
+            "range": "± 0.2967217933915562"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Guid",
+            "value": 62.06080500682195,
+            "unit": "ns",
+            "range": "± 0.740078348568067"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Enum",
+            "value": 18.25443470478058,
+            "unit": "ns",
+            "range": "± 0.08089416585351598"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Enum",
+            "value": 52.8061840075713,
+            "unit": "ns",
+            "range": "± 0.3147559237563376"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Double",
+            "value": 50.065028254191084,
+            "unit": "ns",
+            "range": "± 0.26325099403087315"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Double",
+            "value": 118.67179881731668,
+            "unit": "ns",
+            "range": "± 1.025686804062341"
           }
         ]
       }
