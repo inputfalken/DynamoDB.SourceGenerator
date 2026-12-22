@@ -18,7 +18,7 @@ public readonly struct DynamoDbDataMember
 
     private static string? AttributeNameSelector(AttributeData attributeData)
     {
-        return attributeData switch
+        var constructorArgument = attributeData switch
         {
             {AttributeClass: null} => null,
             {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
@@ -30,6 +30,11 @@ public readonly struct DynamoDbDataMember
             } => throw new InvalidOperationException("Unable to extract attributeName constructor argument from DynamoDBAttributes."),
             _ => null
         };
+
+        return attributeData.NamedArguments
+            .Where(x => x.Key is Constants.AWSSDKDynamoDBv2.Attribute.AttributeNameArgument)
+            .Select(x => FilterString(x.Value))
+            .FirstOrDefault() ?? constructorArgument;
     }
 
 
