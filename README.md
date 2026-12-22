@@ -1,26 +1,33 @@
 # DynamoDB.SourceGenerator
 
-[![DynamoDBGenerator](https://img.shields.io/nuget/v/DynamoDBGenerator.svg?label=DynamoDBGenerator)](https://www.nuget.org/packages/DynamoDBGenerator)
-[![DynamoDBGenerator.SourceGenerator](https://img.shields.io/nuget/v/DynamoDBGenerator.SourceGenerator.svg?label=DynamoDBGenerator.SourceGenerator)](https://www.nuget.org/packages/DynamoDBGenerator.SourceGenerator)
+[![NuGet version](https://img.shields.io/nuget/v/DynamoDBGenerator?label=NuGet)](https://www.nuget.org/packages/DynamoDBGenerator)
+[![NuGet downloads](https://img.shields.io/nuget/dt/DynamoDBGenerator?label=downloads)](https://www.nuget.org/packages/DynamoDBGenerator)
+[![Build status](https://img.shields.io/github/actions/workflow/status/inputfalken/DynamoDB.SourceGenerator/dotnet.yml?branch=main&label=build)](https://github.com/inputfalken/DynamoDB.SourceGenerator/actions/workflows/dotnet.yml)
+[![Benchmarks against the AWS SDK](https://img.shields.io/badge/benchmarks-vs_AWS_SDK-blue)](https://inputfalken.github.io/DynamoDB.SourceGenerator/)
+[![License](https://img.shields.io/github/license/inputfalken/DynamoDB.SourceGenerator)](LICENSE)
 
-**Use the low-level DynamoDB client without writing the mapping code by hand.** Add an attribute to a type, and the C#
-source generator writes the code at compile time.
+**Use the low-level DynamoDB client without writing the mapping code by hand.** Add `[DynamoDBMarshaller]` to a type,
+and a C# source generator writes the code at compile time:
 
-```mermaid
-flowchart LR
-    Type["Your type"] -->|"[DynamoDBMarshaller]"| Marshaller["Generated marshaller"]
-    Marshaller --> Items & Expressions & Keys
-    Items & Expressions & Keys --> Client["DynamoDB client"]
+```csharp
+[DynamoDBMarshaller]
+public partial record Person([property: DynamoDBHashKey] string Id, string Name);
+
+var item = Person.PersonMarshaller.Marshall(new Person("1", "John"));
+// { "Id": { "S": "1" }, "Name": { "S": "John" } }
+
+Person person = Person.PersonMarshaller.Unmarshall(item);
 ```
 
-| You want to                   | You call                                                      |
-|-------------------------------|---------------------------------------------------------------|
-| Turn an object into an item   | [`Marshall`](#write-and-read-items)                           |
-| Turn an item into an object   | [`Unmarshall`](#write-and-read-items)                         |
-| Write conditions and updates  | [`ToAttributeExpression`](#build-expressions)                 |
-| Look up by table or index key | [`PrimaryKeyMarshaller`, `IndexKeyMarshaller`](#marshal-keys) |
+| You want to                  | You use                                               |
+|------------------------------|-------------------------------------------------------|
+| Save and load items          | [`Marshall`, `Unmarshall`](#save-and-load-items)      |
+| Write updates and conditions | [`ToAttributeExpression`](#update-items)              |
+| Query a table or an index    | [`ToAttributeExpression`](#query-items)               |
+| Create keys                  | [`PrimaryKeyMarshaller`, `IndexKeyMarshaller`](#keys) |
+| Change how values are stored | [`DynamoDbMarshallerOptions`](#configuration)         |
 
-The generated code uses no reflection, which makes it [fast](#performance) and a good fit for
+The generated code uses no reflection, so it is [fast](#performance) and works with
 [Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/).
 
 > [!TIP]
@@ -29,7 +36,7 @@ The generated code uses no reflection, which makes it [fast](#performance) and a
 
 ## Installation
 
-Requires .NET 10. Install both packages:
+Requires .NET 10 and version 4 of the AWS SDK for .NET. Install both packages:
 
 ```shell
 dotnet add package DynamoDBGenerator
@@ -38,15 +45,14 @@ dotnet add package DynamoDBGenerator.SourceGenerator
 
 ## Getting started
 
-Mark a `public partial` class, record or struct with `[DynamoDBMarshaller]`. Keys, attribute names and ignored members use
-the attributes from the AWS SDK.
+Mark a top-level `public partial` class, record, struct or `readonly record struct` with `[DynamoDBMarshaller]`
+([sample](samples/TypeSupport)). Attributes from the AWS SDK describe its members:
 
 ```csharp
 using Amazon.DynamoDBv2.DataModel;
 using DynamoDBGenerator.Attributes;
 
 [DynamoDBMarshaller]
-[DynamoDBMarshaller(AccessName = "UpdateEmail", ArgumentType = typeof((string Id, string Email)))]
 public partial record Person(
     [property: DynamoDBHashKey("PK")] string Id,
     string Name,
@@ -54,123 +60,148 @@ public partial record Person(
 );
 ```
 
-Each attribute generates a marshaller as a static property on the type:
+`[DynamoDBHashKey]` and `[DynamoDBRangeKey]` mark the key, `[DynamoDBProperty]` sets the name in the table and
+`[DynamoDBIgnore]` leaves a member out. The examples below use the generated `Person.PersonMarshaller`.
 
-| Option         | Purpose                                                  | Default                     |
-|----------------|----------------------------------------------------------|-----------------------------|
-| `AccessName`   | Name of the generated property                           | Type name + `Marshaller`    |
-| `ArgumentType` | Input to your expressions, such as a named tuple         | The type being marshalled   |
-| `EntityType`   | Type to marshal, when the attribute sits on another type | The type with the attribute |
-
-### Write and read items
+### Save and load items
 
 ```csharp
-var put = new PutItemRequest
-{
-    TableName = "People",
-    Item = Person.PersonMarshaller.Marshall(new Person("1", "John", "john@example.com"))
-};
+using Amazon.DynamoDBv2;
 
-var get = new GetItemRequest
-{
-    TableName = "People",
-    Key = Person.PersonMarshaller.PrimaryKeyMarshaller.PartitionKey("1")
-};
+var client = new AmazonDynamoDBClient();
 
-GetItemResponse response = await client.GetItemAsync(get);
-Person person = Person.PersonMarshaller.Unmarshall(response.Item);
+var john = new Person("1", "John", "john@example.com");
+await client.PutItemAsync("People", Person.PersonMarshaller.Marshall(john));
+
+var key = Person.PersonMarshaller.PrimaryKeyMarshaller.PartitionKey("1");
+var response = await client.GetItemAsync("People", key);
+Person? person = response.IsItemSet ? Person.PersonMarshaller.Unmarshall(response.Item) : null;
 ```
 
-### Build expressions
+### Update items
 
-`ToAttributeExpression` takes the argument followed by one or more expressions. In each, the first parameter refers to
-attributes in the table and the second to values in your argument.
+An update rarely needs the whole object. Add a marshaller to `Person` that takes only an email:
 
 ```csharp
+[DynamoDBMarshaller(AccessName = "WithEmail", ArgumentType = typeof(string))]
+```
+
+`ToAttributeExpression` takes the email and one lambda per expression. Each lambda combines names in the table with
+values from the argument:
+
+```csharp
+using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Extensions;
 
-var expression = Person.UpdateEmail.ToAttributeExpression(
-    ("1", "new@example.com"),
-    (db, arg) => $"{db.Id} = {arg.Id}",
-    (db, arg) => $"SET {db.Email} = {arg.Email}"
+var update = Person.WithEmail.ToAttributeExpression(
+    "new@example.com",
+    (db, email) => $"SET {db.Email} = {email}", // SET #Contact = :p1
+    (db, _) => $"attribute_exists({db.Id})"     // attribute_exists(#PK)
 );
 
-var update = new UpdateItemRequest
+await client.UpdateItemAsync(new UpdateItemRequest
 {
     TableName = "People",
-    Key = Person.UpdateEmail.PrimaryKeyMarshaller.PartitionKey("1"),
-    ConditionExpression = expression.Expressions[0],
-    UpdateExpression = expression.Expressions[1],
-    ExpressionAttributeNames = expression.Names,
-    ExpressionAttributeValues = expression.Values
-};
+    Key = key,
+    UpdateExpression = update.Expressions[0],
+    ConditionExpression = update.Expressions[1],
+    ExpressionAttributeNames = update.Names,
+    ExpressionAttributeValues = update.Values
+});
 ```
 
-### Marshal keys
+Nested members work too: `db.Address.City` becomes `#Address.#City`. When no expression uses a value, leave out
+`ExpressionAttributeValues`, because DynamoDB rejects an empty one.
 
-Use `PrimaryKeyMarshaller` for the table and `IndexKeyMarshaller` for a global or local secondary index:
+### Query items
+
+The same marshaller can query a table or an index:
 
 ```csharp
-[DynamoDBMarshaller]
-public partial record Order(
-    [property: DynamoDBHashKey] string Id,
-    [property: DynamoDBGlobalSecondaryIndexHashKey("ByCustomer")] string CustomerId
+var query = Person.WithEmail.ToAttributeExpression(
+    "new@example.com",
+    (db, email) => $"{db.Email} = {email}" // #Contact = :p1
 );
 
-var tableKey = Order.OrderMarshaller.PrimaryKeyMarshaller.PartitionKey("1");
-var indexKey = Order.OrderMarshaller.IndexKeyMarshaller("ByCustomer").PartitionKey("42");
+var result = await client.QueryAsync(new QueryRequest
+{
+    TableName = "People",
+    IndexName = "ByEmail",
+    KeyConditionExpression = query.Expressions[0],
+    ExpressionAttributeNames = query.Names,
+    ExpressionAttributeValues = query.Values
+});
+
+var people = result.Items.Select(Person.PersonMarshaller.Unmarshall);
 ```
 
-| Method             | Marshals           |
-|--------------------|--------------------|
-| `PartitionKey(pk)` | Only partition key |
-| `RangeKey(rk)`     | Only range key     |
-| `Keys(pk, rk)`     | Both keys          |
+### Keys
 
-A value that does not have the type of the key property throws a `DynamoDBMarshallingException`.
+`PrimaryKeyMarshaller` creates keys for a table, and `IndexKeyMarshaller("ByEmail")` for an index declared with
+attributes such as `[DynamoDBGlobalSecondaryIndexHashKey("ByEmail")]` ([sample](samples/KeyConversion)). Both offer
+`PartitionKey(pk)`, `RangeKey(rk)` and `Keys(pk, rk)`, which throw when a value has the wrong type.
 
 ## Type mapping
 
-| .NET type                                                        | DynamoDB type                   |
-|------------------------------------------------------------------|---------------------------------|
-| `string`, `char`, `Guid`                                         | `S`                             |
-| `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan` | `S` (ISO 8601)                  |
-| Integer types, `decimal`, `double`, `float`                      | `N`                             |
-| Enums                                                            | `N`, or `S` [by choice](#enums) |
-| `bool`                                                           | `BOOL`                          |
-| `MemoryStream`                                                   | `B`                             |
-| Arrays and collections, such as `List<T>` and `IEnumerable<T>`   | `L`                             |
-| Sets of `string`, such as `HashSet<string>`                      | `SS`                            |
-| Sets of numbers, such as `ISet<int>`                             | `NS`                            |
-| Dictionaries and `ILookup<TKey, TElement>` with `string` keys    | `M`                             |
-| Any other type, including tuples                                 | `M`                             |
+| .NET type                                                         | DynamoDB type                            |
+|-------------------------------------------------------------------|------------------------------------------|
+| `string`, `char`, `Guid`                                          | `S`                                      |
+| `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`  | `S` (ISO 8601)                           |
+| Integers up to 64 bits, `decimal`, `double`, `float`              | `N`                                      |
+| Enums                                                             | `N`, or `S` if you [store names](#enums) |
+| `bool`                                                            | `BOOL`                                   |
+| `MemoryStream`                                                    | `B`                                      |
+| Arrays, including `byte[]`, and `List<T>` with its interfaces     | `L`                                      |
+| `HashSet<T>`, `SortedSet<T>`, `ISet<T>`, `IReadOnlySet<T>`        | `SS` for `string`, `NS` for numbers      |
+| `Dictionary<string, T>` with its interfaces, `ILookup<string, T>` | `M`                                      |
+| Your own types and tuples                                         | `M`                                      |
 
-### Nullability
-
-[Nullable reference types](https://learn.microsoft.com/dotnet/csharp/nullable-references) decide what is required:
-
-| Declaration                       | When the value is missing             |
-|-----------------------------------|---------------------------------------|
-| `string`                          | Throws `DynamoDBMarshallingException` |
-| `string?`                         | `null`                                |
-| `string` without nullable enabled | `null`                                |
-
-> [!IMPORTANT]
+> [!NOTE]
 > DynamoDB does not allow empty sets or sets containing `null`, so marshalling one throws. To store no values, make the
 > set nullable and leave it `null`.
 
-### Constructors
+Other .NET types, such as `Uri`, need a [custom converter](#custom-converters).
 
-Items are read through object initializers or record constructors. To use a constructor on a class, mark it with
-`[DynamoDBMarshallerConstructor]`.
+> [!WARNING]
+> Moving from `DynamoDBContext`? By default it stores `bool` as `N`, `byte[]` as `B`, and lists of strings or numbers as
+> sets. To read those items, add [custom converters](#custom-converters). `Converter`, `StoreAsEpoch` and
+> `[DynamoDBVersion]` are not supported.
+
+### Nullability
+
+A member that can't be `null` is required. Without a value, it throws a `DynamoDBMarshallingException`:
+
+| Declaration                                                                                                | Missing when reading | `null` when writing  |
+|------------------------------------------------------------------------------------------------------------|----------------------|----------------------|
+| `string`, `int`                                                                                            | Throws               | Throws               |
+| `string?`, `int?`                                                                                          | `null`               | Left out of the item |
+| `string` without [nullable reference types](https://learn.microsoft.com/dotnet/csharp/nullable-references) | `null`               | Left out of the item |
+
+### Members and constructors
+
+Every public property and field is written. A property without a public `set` or `init` is only read back when the
+constructor sets it.
+
+Records are created with their primary constructor, other types with an object initializer. To use another constructor,
+mark it with `[DynamoDBMarshallerConstructor]` and assign each parameter directly, as in `Id = id;`
+([sample](samples/Initialisation)).
 
 ## Configuration
 
-`[DynamoDbMarshallerOptions]` applies to every marshaller declared on the same type.
+A type can have several `[DynamoDBMarshaller]` attributes. Each generates a static property:
+
+| Option         | Purpose                                                      | Default                     |
+|----------------|--------------------------------------------------------------|-----------------------------|
+| `AccessName`   | Name of the property                                         | `EntityType` + `Marshaller` |
+| `ArgumentType` | Type of the values for your expressions, often a named tuple | `EntityType`                |
+| `EntityType`   | Type to marshal, when it is not the type with the attribute  | The type with the attribute |
+
+`[DynamoDbMarshallerOptions]` on a class or record applies to all its marshallers ([sample](samples/Configuration)).
 
 ### Enums
 
-Enums are stored as numbers by default. Use `EnumConversion` to store names instead:
+Enums are stored as numbers. To store names, set `EnumConversion` to `Name`, `LowerCaseName`, `UpperCaseName` or
+`CaseInsensitiveName`:
 
 ```csharp
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Name)]
@@ -178,59 +209,46 @@ Enums are stored as numbers by default. Use `EnumConversion` to store names inst
 
 ### Custom converters
 
-Replace a default conversion, or add one for your own type, by implementing `IValueTypeConverter<T>` or
-`IReferenceTypeConverter<T>` and exposing it from a converters class:
+To support another type, implement `IReferenceTypeConverter<T>` or `IValueTypeConverter<T>` and add it to a class that
+inherits `AttributeValueConverters`:
 
 ```csharp
-public class UnixEpochDateTimeConverter : IValueTypeConverter<DateTime>
+using Amazon.DynamoDBv2.Model;
+using DynamoDBGenerator.Converters;
+using DynamoDBGenerator.Options;
+
+public class UriConverter : IReferenceTypeConverter<Uri>
 {
     // Return null when the value can't be read.
-    public DateTime? Read(AttributeValue value) => long.TryParse(value.N, out var epoch)
-        ? DateTimeOffset.FromUnixTimeSeconds(epoch).UtcDateTime
-        : null;
+    public Uri? Read(AttributeValue value) =>
+        Uri.TryCreate(value.S, UriKind.Absolute, out var uri) ? uri : null;
 
-    public AttributeValue Write(DateTime value) =>
-        new() { N = new DateTimeOffset(value).ToUnixTimeSeconds().ToString() };
+    public AttributeValue Write(Uri value) => new() { S = value.AbsoluteUri };
 }
 
 public class MyConverters : AttributeValueConverters
 {
-    public MyConverters() => DateTimeConverter = new UnixEpochDateTimeConverter();
+    public UriConverter UriConverter { get; } = new();
 }
 
 [DynamoDbMarshallerOptions(Converters = typeof(MyConverters))]
 [DynamoDBMarshaller]
-public partial record Event([property: DynamoDBHashKey] string Id, DateTime Timestamp);
+public partial record Link([property: DynamoDBHashKey] string Id, Uri Target);
 ```
 
-<details>
-<summary>Converters with dependencies</summary>
+To replace a default instead, assign the inherited property in the constructor, such as `DateTimeConverter` to store
+dates as numbers.
 
-If the converters class has constructor parameters, the marshaller becomes a method that takes the options. Call it once
-and keep the result. If your type already has a member named `MarshallerOptions`, the options type is named
-`GeneratedMarshallerOptions`:
+If `MyConverters` takes constructor parameters, the marshaller becomes a method. Call it once and keep the result:
 
 ```csharp
-var marshaller = Event.EventMarshaller(new Event.MarshallerOptions(new MyConverters(dependency)));
+var marshaller = Link.LinkMarshaller(new Link.MarshallerOptions(new MyConverters(dependency)));
 ```
 
-</details>
+If your type already has a member named `MarshallerOptions`, use `GeneratedMarshallerOptions`.
 
 ## Performance
 
-Compared with the object mapper in the AWS SDK, for a sample `Person` type:
-
-| Operation | This library    | AWS SDK            |
-|-----------|-----------------|--------------------|
-| Read      | 656 ns, 696 B   | 4,929 ns, 10,041 B |
-| Write     | 548 ns, 3,840 B | 4,397 ns, 12,084 B |
-
-See the [benchmarks](tests/DynamoDBGenerator.SourceGenerator.Benchmarks) for the setup and how to run them.
-
-## Samples
-
-* [Requests and responses](samples/RequestAndResponseObjects)
-* [Primary and index keys](samples/KeyConversion)
-* [Constructors and initializers](samples/Initialisation)
-* [Classes, records and structs](samples/TypeSupport)
-* [Converters and enums](samples/Configuration)
+Converting items is about 8 times as fast as with `DynamoDBContext`, the object mapper in the AWS SDK. See the
+[latest results](https://inputfalken.github.io/DynamoDB.SourceGenerator/) and
+[how they are measured](tests/DynamoDBGenerator.SourceGenerator.Benchmarks).
