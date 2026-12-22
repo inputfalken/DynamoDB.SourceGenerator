@@ -109,10 +109,7 @@ public readonly struct DynamoDbDataMember
                     .Cast<DynamoDbDataMember?>()
                     .FirstOrDefault();
 
-                if (gsiPartitionKey is null)
-                    throw new NotSupportedException("Could not determine GSI");
-
-                return new GlobalSecondaryIndex(gsiPartitionKey.Value, gsiRangeKey, x.Key);
+                return new GlobalSecondaryIndex(gsiPartitionKey ?? partitionKey.Value, gsiRangeKey, x.Key);
             });
 
         return new DynamoDBKeyStructure(partitionKey.Value, rangeKey, lsi, gsi);
