@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Attributes;
 using DynamoDBGenerator.Options;
@@ -191,6 +192,90 @@ public partial class DefaultNullableEnumTests : RecordMarshalAsserter<DayOfWeek?
     {
         return ContainerMarshaller.Marshall(element);
     }
+}
+
+[DynamoDBMarshaller(EntityType = typeof(Container<LongEnum>))]
+public partial class LongEnumTests : RecordMarshalAsserter<LongEnum>
+{
+    public LongEnumTests() : base(Enum.GetValues<LongEnum>(), x => new AttributeValue { N = ((long)x).ToString(CultureInfo.InvariantCulture) })
+    {
+    }
+
+    protected override Container<LongEnum> UnmarshallImplementation(Dictionary<string, AttributeValue> attributeValues)
+    {
+        return ContainerMarshaller.Unmarshall(attributeValues);
+    }
+
+    protected override Dictionary<string, AttributeValue> MarshallImplementation(Container<LongEnum> element)
+    {
+        return ContainerMarshaller.Marshall(element);
+    }
+}
+
+[DynamoDBMarshaller(EntityType = typeof(Container<UIntEnum>))]
+public partial class UIntEnumTests : RecordMarshalAsserter<UIntEnum>
+{
+    public UIntEnumTests() : base(Enum.GetValues<UIntEnum>(), x => new AttributeValue { N = ((long)x).ToString() })
+    {
+    }
+
+    [Fact]
+    public void Unmarshall_SavedAsNegativeNumber_ReadsValue()
+    {
+        ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue>
+            {
+                { nameof(Container<UIntEnum>.Element), new AttributeValue { N = "-1" } }
+            })
+            .Should()
+            .BeEquivalentTo(new Container<UIntEnum>(UIntEnum.Max));
+    }
+
+    protected override Container<UIntEnum> UnmarshallImplementation(Dictionary<string, AttributeValue> attributeValues)
+    {
+        return ContainerMarshaller.Unmarshall(attributeValues);
+    }
+
+    protected override Dictionary<string, AttributeValue> MarshallImplementation(Container<UIntEnum> element)
+    {
+        return ContainerMarshaller.Marshall(element);
+    }
+}
+
+[DynamoDBMarshaller(EntityType = typeof(Container<ULongEnum>))]
+public partial class ULongEnumTests : RecordMarshalAsserter<ULongEnum>
+{
+    public ULongEnumTests() : base(Enum.GetValues<ULongEnum>(), x => new AttributeValue { N = ((long)x).ToString(CultureInfo.InvariantCulture) })
+    {
+    }
+
+    protected override Container<ULongEnum> UnmarshallImplementation(Dictionary<string, AttributeValue> attributeValues)
+    {
+        return ContainerMarshaller.Unmarshall(attributeValues);
+    }
+
+    protected override Dictionary<string, AttributeValue> MarshallImplementation(Container<ULongEnum> element)
+    {
+        return ContainerMarshaller.Marshall(element);
+    }
+}
+
+public enum LongEnum : long
+{
+    Min = long.MinValue,
+
+    Max = long.MaxValue
+}
+
+public enum UIntEnum : uint
+{
+    Max = uint.MaxValue
+}
+
+public enum ULongEnum : ulong
+{
+    LongMax = long.MaxValue,
+
+    Max = ulong.MaxValue
 }
 
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.UpperCaseName)]
