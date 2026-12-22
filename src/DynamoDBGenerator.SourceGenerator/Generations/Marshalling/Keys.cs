@@ -13,9 +13,6 @@ internal static partial class Marshaller
         private const string EnforcePkReference = "isPartitionKey";
         private const string EnforceRkReference = "isRangeKey";
 
-        private static readonly Func<ITypeSymbol, string> MethodName =
-            TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
-
         private const string PkReference = "partitionKey";
         private const string RkReference = "rangeKey";
 
@@ -36,10 +33,9 @@ internal static partial class Marshaller
             return $"if ({validateReference})".CreateScope(innerContent);
         }
 
-        private static IEnumerable<string> MethodBody(ITypeSymbol typeSymbol,
-            Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+        private static IEnumerable<string> MethodBody(ITypeSymbol typeSymbol, MarshallerOptions options)
         {
-            var keyStructure = DynamoDbDataMember.GetKeyStructure(fn(typeSymbol));
+            var keyStructure = DynamoDbDataMember.GetKeyStructure(options.GetDynamoDbProperties(typeSymbol));
             if (keyStructure is null)
             {
                 yield return @$"throw {ExceptionHelper.NoDynamoDBKeyAttributesExceptionMethod}(""{typeSymbol}"");";
@@ -72,51 +68,33 @@ internal static partial class Marshaller
                 yield return s;
         }
 
-        internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments,
-            Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+        internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
         {
-            var hashSet = new HashSet<TypeIdentifier>(TypeIdentifier.Nullable);
+            var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
 
             return arguments
                 .SelectMany(x => CodeFactory.Create(x.EntityTypeSymbol,
-                    y => StaticAttributeValueDictionaryKeys(y, getDynamoDbProperties, options), hashSet));
+                    y => StaticAttributeValueDictionaryKeys(y, options), hashSet));
         }
 
         private static IEnumerable<(string? IndexName, IEnumerable<string> assignments)> GetAssignments(
             DynamoDBKeyStructure keyStructure, MarshallerOptions options)
         {
-            yield return keyStructure switch
-            {
-                { PartitionKey: var pk, SortKey: { } sortKey } => (null,
-                    CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                        .Concat(CreateAssignment(EnforceRkReference, RkReference, sortKey, options))),
-                { PartitionKey: var pk, SortKey: null } => (null,
-                    CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                        .Concat(MissingAssigment(EnforceRkReference, RkReference)))
-            };
+            yield return Assignments(null, keyStructure.PartitionKey, keyStructure.SortKey);
 
             foreach (var gsi in keyStructure.GlobalSecondaryIndices)
-            {
-                yield return gsi switch
-                {
-                    { PartitionKey: var pk, SortKey: { } sortKey } => (gsi.Name,
-                        CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                            .Concat(CreateAssignment(EnforceRkReference, RkReference, sortKey, options))),
-                    { PartitionKey: var pk, SortKey: null } => (gsi.Name,
-                        CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                            .Concat(MissingAssigment(EnforceRkReference, RkReference)))
-                };
-            }
+                yield return Assignments(gsi.Name, gsi.PartitionKey, gsi.SortKey);
 
             foreach (var lsi in keyStructure.LocalSecondaryIndices)
-            {
-                yield return (lsi, keyStructure.PartitionKey) switch
-                {
-                    { PartitionKey: var pk, lsi: var sortKey } => (lsi.Name,
-                        CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                            .Concat(CreateAssignment(EnforceRkReference, RkReference, sortKey.SortKey, options)))
-                };
-            }
+                yield return Assignments(lsi.Name, keyStructure.PartitionKey, lsi.SortKey);
+
+            (string?, IEnumerable<string>) Assignments(string? indexName, DynamoDbDataMember partitionKey, DynamoDbDataMember? sortKey) => (
+                indexName,
+                CreateAssignment(EnforcePkReference, PkReference, partitionKey, options)
+                    .Concat(sortKey is { } rangeKey
+                        ? CreateAssignment(EnforceRkReference, RkReference, rangeKey, options)
+                        : MissingAssigment(EnforceRkReference, RkReference))
+            );
         }
 
         private static IEnumerable<string> MissingAssigment(string validateReference, string keyReference)
@@ -126,13 +104,13 @@ internal static partial class Marshaller
                 $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});");
         }
 
-        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(ITypeSymbol typeSymbol, MarshallerOptions options)
+        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             return
                 $"public {Constants.DynamoDBGenerator.Marshaller.IndexKeyMarshallerInterface} IndexKeyMarshaller(string index)"
                     .CreateScope(
                         "ArgumentNullException.ThrowIfNull(index);",
-                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
+                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
                     );
         }
 
@@ -141,18 +119,17 @@ internal static partial class Marshaller
         public const string PrimaryKeyMarshallerDeclaration =
             $"public {Constants.DynamoDBGenerator.Marshaller.KeyMarshallerInterface} {PrimaryKeyMarshallerReference} {{ get; }}";
 
-        internal static string AssignmentRoot(ITypeSymbol typeSymbol, MarshallerOptions options)
+        internal static string AssignmentRoot(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             return
-                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
+                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
         }
 
-        private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier,
-            Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+        private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             var code =
-                $"public static Dictionary<string, AttributeValue> {MethodName(typeIdentifier.TypeSymbol)}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
-                    .CreateScope(MethodBody(typeIdentifier.TypeSymbol, fn, options));
+                $"public static Dictionary<string, AttributeValue> {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
+                    .CreateScope(MethodBody(typeIdentifier.TypeSymbol, options));
 
             return code.ToConversion();
         }

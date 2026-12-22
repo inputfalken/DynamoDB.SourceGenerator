@@ -16,7 +16,7 @@ public readonly struct MarshallerOptions
     private readonly string _converterFullPath;
     private readonly string _namespacePrefix;
     private readonly string _typeName;
-    private readonly INamedTypeSymbol _originalType;
+    private readonly string _originalTypePrefix;
     private readonly HashSet<string> _clashingNames;
     public Func<ITypeSymbol, DynamoDbDataMember[]> GetDynamoDbProperties { get; }
     public string FullName { get; }
@@ -26,7 +26,7 @@ public readonly struct MarshallerOptions
     public bool IsUnknown(TypeIdentifier typeIdentifier) => typeIdentifier is UnknownType && IsConvertable(typeIdentifier) is false;
     public bool IsConvertable(TypeIdentifier typeIdentifier) => IsConvertable(typeIdentifier, Converters);
 
-    private static bool IsConvertable(TypeIdentifier typeIdentifier, Dictionary<ISymbol?, KeyValuePair<string, ITypeSymbol>> converters) =>
+    private static bool IsConvertable(TypeIdentifier typeIdentifier, Dictionary<ISymbol?, string> converters) =>
         typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum || converters.ContainsKey(typeIdentifier.TypeSymbol);
 
     private MarshallerOptions(
@@ -37,7 +37,7 @@ public readonly struct MarshallerOptions
         IEnumerable<DynamoDBMarshallerArguments> arguments
     )
     {
-        var convertersByType = converters.ToDictionary(x => x.Value, x => x, SymbolEqualityComparer.Default);
+        var convertersByType = converters.ToDictionary(x => x.Value, x => x.Key, SymbolEqualityComparer.Default);
         var getDynamoDbProperties = TypeExtensions.CacheFactory(
             SymbolEqualityComparer.IncludeNullability,
             TypeExtensions.GetDynamoDbProperties
@@ -55,23 +55,22 @@ public readonly struct MarshallerOptions
         _convertersType = convertersType;
         _enumStrategy = enumStrategy;
         _converterFullPath = _convertersType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        _originalType = originalType;
+        _originalTypePrefix = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         _typeName = ToAvailableName(DefaultTypeName, clashingNames.Contains);
-        FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{_typeName}";
+        FullName = $"{_originalTypePrefix}{_typeName}";
         _namespacePrefix = originalType.ContainingNamespace.IsGlobalNamespace
             ? "global::"
             : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
     }
 
-    public string QualifyWithOriginalType(string typeName) =>
-        $"{_originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{typeName}";
+    public string QualifyWithOriginalType(string typeName) => $"{_originalTypePrefix}{typeName}";
 
-    public string TrackerTypeName(ITypeSymbol trackedType, string typeName)
+    public string TrackerTypeName(TypeIdentifier trackedType, string suffix)
     {
-        var (clashingNames, members) = (_clashingNames, GetDynamoDbProperties(trackedType));
+        var (clashingNames, members) = (_clashingNames, GetDynamoDbProperties(trackedType.TypeSymbol));
 
-        return ToAvailableName(typeName, x => clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x));
+        return ToAvailableName($"{trackedType.UnannotatedName}{suffix}", x => clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x));
     }
 
     private static string ToAvailableName(string typeName, Func<string, bool> isTaken) =>
@@ -84,7 +83,7 @@ public readonly struct MarshallerOptions
         Func<TypeIdentifier, bool> isConvertable
     )
     {
-        var handledTypes = new HashSet<TypeIdentifier>(Types.TypeIdentifier.Default);
+        var handledTypes = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         return arguments
             .SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType })
@@ -92,7 +91,7 @@ public readonly struct MarshallerOptions
             .Any(x => BaseTypes(x.TypeSymbol).Prepend(x.TypeSymbol).Contains(type, SymbolEqualityComparer.Default));
 
         IEnumerable<TypeIdentifier> WithDependencies(TypeIdentifier typeIdentifier) =>
-            handledTypes.Add(typeIdentifier)
+            handledTypes.Add(typeIdentifier.TypeSymbol)
                 ? Dependencies(typeIdentifier).SelectMany(WithDependencies).Prepend(typeIdentifier)
                 : Enumerable.Empty<TypeIdentifier>();
 
@@ -113,8 +112,7 @@ public readonly struct MarshallerOptions
 
     public string? TryInstantiate()
     {
-        if (_convertersType.InstanceConstructors.Length is 0 ||
-            _convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0))
+        if (_convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0))
             return $"new {FullName}(new {_converterFullPath}())";
 
         return null;
@@ -131,7 +129,7 @@ public readonly struct MarshallerOptions
     {
         // Converters comes first so that you your customized converters are always prioritized.
         if (Converters.TryGetValue(typeSymbol, out var match))
-            return $"{ParamReference}.{ConvertersProperty}.{match.Key}.Write({elementParam})";
+            return $"{ParamReference}.{ConvertersProperty}.{match}.Write({elementParam})";
 
         if (typeSymbol.TypeKind is TypeKind.Enum)
         {
@@ -152,7 +150,7 @@ public readonly struct MarshallerOptions
     {
         // Converters comes first so that you your customized converters are always prioritized.
         if (Converters.TryGetValue(typeIdentifier.TypeSymbol, out var match))
-            return $"{ParamReference}.{ConvertersProperty}.{match.Key}.Read({attributeValueParam})";
+            return $"{ParamReference}.{ConvertersProperty}.{match}.Read({attributeValueParam})";
 
         if (typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum)
         {
@@ -172,7 +170,7 @@ public readonly struct MarshallerOptions
     }
 
 
-    private Dictionary<ISymbol?, KeyValuePair<string, ITypeSymbol>> Converters { get; }
+    private Dictionary<ISymbol?, string> Converters { get; }
 
     public IEnumerable<string> ClassDeclaration
     {

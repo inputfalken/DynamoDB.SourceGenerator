@@ -9,16 +9,15 @@ internal static partial class Marshaller
     private const string ClassName = "___AttributeValueMarshaller___";
     private const string DataMember = "dataMember";
     private const string DictionaryReference = "attributeValues";
-    private static readonly Func<ITypeSymbol, string> GetSerializationMethodName = TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
     private const string ParamReference = "entity";
 
-    internal static IEnumerable<string> CreateClass(DynamoDBMarshallerArguments[] arguments, Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    internal static IEnumerable<string> CreateClass(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
-        return $"file static class {ClassName}".CreateScope(TypeContent(arguments, getDynamoDbProperties, options));
+        return $"file static class {ClassName}".CreateScope(TypeContent(arguments, options));
     }
-    private static CodeFactory CreateDictionaryMethod(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+    private static CodeFactory CreateDictionaryMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var properties = fn(typeIdentifier.TypeSymbol)
+        var properties = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x =>
             {
                 var accessPattern = $"{ParamReference}.{x.DataMember.NameAsIdentifier}";
@@ -33,144 +32,83 @@ internal static partial class Marshaller
                 
                 return (
                     dictionaryAssignment: assignment,
-                    capacityTernary: x.DataMember.TypeIdentifier.IsSupposedToBeNull ? x.DataMember.TypeIdentifier.TypeSymbol.NotNullTernaryExpression(in accessPattern, "1", "0") : "1",
+                    capacityTernary: x.DataMember.TypeIdentifier.IsSupposedToBeNull ? $"({accessPattern} is not null ? 1 : 0)" : "1",
                     x.DataMember
                 );
             })
             .ToArray();
 
-        var enumerable = Enumerable.Empty<string>();
-        if (typeIdentifier.IsSupposedToBeNull)
-            enumerable = $"if ({ParamReference} is null)".CreateScope("return null;");
-        else if (typeIdentifier.TypeSymbol.IsReferenceType)
-            enumerable = $"if ({ParamReference} is null)".CreateScope($"throw {ExceptionHelper.NullExceptionMethod}({DataMember});");
-
-        var body =
-            enumerable.Concat(InitializeDictionary(properties.Select(x => x.capacityTernary))
-                .Concat(properties.SelectMany(x => x.dictionaryAssignment))
-                .Append($"return {DictionaryReference};"));
+        var body = NullGuard(typeIdentifier)
+            .Concat(InitializeDictionary(properties.Select(x => x.capacityTernary)))
+            .Concat(properties.SelectMany(x => x.dictionaryAssignment))
+            .Append($"return {DictionaryReference};");
 
         var code =
-            $"public static Dictionary<string, AttributeValue>{(typeIdentifier.IsSupposedToBeNull ? '?' : null)} {GetSerializationMethodName(typeIdentifier.TypeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)"
+            CreateSignature($"Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>", typeIdentifier, options)
                 .CreateScope(body);
 
         return new CodeFactory(code, properties.Select(y => y.DataMember.TypeIdentifier));
 
     }
 
-    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
+    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
-        var hashset = new HashSet<TypeIdentifier>(TypeIdentifier.Nullable);
+        var hashset = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
 
-        return arguments.SelectMany(x => CodeFactory
-                .Create(
-                    x.EntityTypeSymbol,
-                    y => CreateMethod(y, getDynamoDbProperties, options),
-                    hashset
-                )
-                .Concat(CodeFactory.Create(x.ArgumentType, y => CreateMethod(y, getDynamoDbProperties, options),
-                    hashset))
-            )
-            .Concat(KeyMarshaller.CreateKeys(arguments, getDynamoDbProperties, options));
+        return arguments
+            .SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType })
+            .SelectMany(x => CodeFactory.Create(x, y => CreateMethod(y, options), hashset))
+            .Concat(KeyMarshaller.CreateKeys(arguments, options));
     }
-    private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
+    private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryWriteConversion(typeIdentifier.TypeSymbol, ParamReference) is {} conversion)
-        {
-            var signature = CreateSignature(typeIdentifier, options);
-            return typeIdentifier.CanBeNull is false
-                ? signature.CreateScope($"return {conversion};").ToConversion()
-                : signature.CreateScope($"if ({ParamReference} is null)"
-                        .CreateScope(typeIdentifier.IsSupposedToBeNull
-                            ? "return null;"
-                            : $"throw {ExceptionHelper.NullExceptionMethod}({DataMember});"
-                        )
-                        .Append($"return {conversion};")
-                    )
-                    .ToConversion();
-        }
+            return Method(conversion).ToConversion();
 
         return typeIdentifier switch
         {
-            SingleGeneric singleGeneric when CreateSignature(singleGeneric, options) is var signature => singleGeneric.Type switch
+            SingleGeneric x => Method(x.Type switch
             {
-                SingleGeneric.SupportedType.Nullable => signature
-                    .CreateScope(
-                        $"if ({ParamReference} is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {InvokeMarshallerMethod(singleGeneric.T, $"{ParamReference}.Value", DataMember, options)};")
-                    ).ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.Array => signature
-                    .CreateScope(
-                        $"if ({ParamReference} is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.FromArray}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeMarshallerMethod(singleGeneric.T, "a", "d", options, "o")}{(singleGeneric.T.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)});")
-                    ).ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.List => signature
-                    .CreateScope(
-                        $"if ({ParamReference} is null)"
-                            .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.FromList}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeMarshallerMethod(singleGeneric.T, "a", "d", options, "o")}{(singleGeneric.T.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)});")
-                    ).ToConversion(singleGeneric.T),
+                SingleGeneric.SupportedType.Nullable => InvokeMarshallerMethod(x.T, $"{ParamReference}.Value", DataMember, options),
+                SingleGeneric.SupportedType.Array => FromElements(AttributeValueUtilityFactory.FromArray, x.T),
+                SingleGeneric.SupportedType.List => FromElements(AttributeValueUtilityFactory.FromList, x.T),
                 SingleGeneric.SupportedType.IReadOnlyCollection
                     or SingleGeneric.SupportedType.IEnumerable
-                    or SingleGeneric.SupportedType.ICollection => signature
-                        .CreateScope(
-                            $"if ({ParamReference} is null)"
-                                .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                                .Append($"return {AttributeValueUtilityFactory.FromEnumerable}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeMarshallerMethod(singleGeneric.T, "a", "d", options, "o")}{(singleGeneric.T.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)});")
-                        ).ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.Set when singleGeneric.T.TypeSymbol.SpecialType is SpecialType.System_String
-                    => signature
-                        .CreateScope(
-                            $"if ({ParamReference} is null)"
-                                .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                                .Append($"return {(singleGeneric.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableStringSet : AttributeValueUtilityFactory.FromStringSet)}({ParamReference}, {DataMember});")
-                        )
-                        .ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.Set when singleGeneric.T.IsNumeric
-                    => signature
-                        .CreateScope(
-                            $"if ({ParamReference} is null)"
-                                .CreateScope(singleGeneric.ReturnNullOrThrow(DataMember))
-                                .Append($"return {(singleGeneric.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableNumberSet : AttributeValueUtilityFactory.FromNumberSet)}({ParamReference}, {DataMember});")
-                        )
-                        .ToConversion(singleGeneric.T),
-                SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", UncoveredConversionException(singleGeneric, nameof(CreateMethod))),
-                _ => throw UncoveredConversionException(singleGeneric, nameof(CreateMethod))
-            },
-            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} keyValueGeneric => throw new ArgumentException("Only strings are supported for for TKey",
-                UncoveredConversionException(keyValueGeneric, nameof(CreateMethod))),
-            KeyValueGeneric keyValueGeneric when CreateSignature(keyValueGeneric, options) is var signature => keyValueGeneric.Type switch
+                    or SingleGeneric.SupportedType.ICollection => FromElements(AttributeValueUtilityFactory.FromEnumerable, x.T),
+                SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String
+                    => $"{(x.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableStringSet : AttributeValueUtilityFactory.FromStringSet)}({ParamReference}, {DataMember})",
+                SingleGeneric.SupportedType.Set when x.T.IsNumeric
+                    => $"{(x.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableNumberSet : AttributeValueUtilityFactory.FromNumberSet)}({ParamReference}, {DataMember})",
+                SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", x.UncoveredConversionException()),
+                _ => throw x.UncoveredConversionException()
+            }).ToConversion(x.T),
+            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} x => throw new ArgumentException("Only strings are supported for for TKey",
+                x.UncoveredConversionException()),
+            KeyValueGeneric x => Method(x.Type switch
             {
-                KeyValueGeneric.SupportedType.Dictionary => signature
-                    .CreateScope(
-                        $"if ({ParamReference} is null)"
-                            .CreateScope(keyValueGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.FromDictionary}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeMarshallerMethod(keyValueGeneric.TValue, "a", "d", options, "o")}{(keyValueGeneric.TValue.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)});")
-                    )
-                    .ToConversion(keyValueGeneric.TValue),
-                KeyValueGeneric.SupportedType.LookUp => signature
-                    .CreateScope(
-                        $"if ({ParamReference} is null)"
-                            .CreateScope(keyValueGeneric.ReturnNullOrThrow(DataMember))
-                            .Append($"return {AttributeValueUtilityFactory.FromLookup}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeMarshallerMethod(keyValueGeneric.TValue, "a", "d", options, "o")}{(keyValueGeneric.TValue.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)});")
-                    )
-                    .ToConversion(keyValueGeneric.TValue),
-                _ => throw UncoveredConversionException(keyValueGeneric, nameof(CreateMethod))
-            },
-            UnknownType unknownType => CreateDictionaryMethod(unknownType, fn, options),
-            _ => throw UncoveredConversionException(typeIdentifier, nameof(CreateMethod))
-
+                KeyValueGeneric.SupportedType.Dictionary => FromElements(AttributeValueUtilityFactory.FromDictionary, x.TValue),
+                KeyValueGeneric.SupportedType.LookUp => FromElements(AttributeValueUtilityFactory.FromLookup, x.TValue),
+                _ => throw x.UncoveredConversionException()
+            }).ToConversion(x.TValue),
+            UnknownType => CreateDictionaryMethod(typeIdentifier, options),
+            _ => throw typeIdentifier.UncoveredConversionException()
         };
 
+        IEnumerable<string> Method(string expression) =>
+            CreateSignature(Constants.AWSSDKDynamoDBv2.AttributeValue, typeIdentifier, options).CreateScope(NullGuard(typeIdentifier).Append($"return {expression};"));
+
+        string FromElements(string factoryMethod, TypeIdentifier element) =>
+            $"{factoryMethod}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeMarshallerMethod(element, "a", "d", options, "o")}{(element.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)})";
     }
-    private static string CreateSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
+
+    private static IEnumerable<string> NullGuard(TypeIdentifier typeIdentifier) =>
+        typeIdentifier.CanBeNull
+            ? $"if ({ParamReference} is null)".CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
+            : Enumerable.Empty<string>();
+
+    private static string CreateSignature(string returnType, TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var typeSymbol = typeIdentifier.TypeSymbol;
-        return typeIdentifier.IsSupposedToBeNull 
-            ? $"public static {Constants.AWSSDKDynamoDBv2.AttributeValue}? {GetSerializationMethodName(typeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)"
-            : $"public static {Constants.AWSSDKDynamoDBv2.AttributeValue} {GetSerializationMethodName(typeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
+        return $"public static {returnType}{(typeIdentifier.IsSupposedToBeNull ? '?' : null)} {typeIdentifier.AnnotatedName}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
 
     private static IEnumerable<string> InitializeDictionary(IEnumerable<string> capacityCalculations)
@@ -189,7 +127,7 @@ internal static partial class Marshaller
 
     internal static string InvokeMarshallerMethod(TypeIdentifier typeIdentifier, string parameterReference, string dataMember, MarshallerOptions options, string optionParam = MarshallerOptions.ParamReference)
     {
-        var invocation = $"{options.QualifyWithNamespace(ClassName)}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({parameterReference}, {optionParam}, {dataMember})";
+        var invocation = $"{options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({parameterReference}, {optionParam}, {dataMember})";
 
         return options.IsUnknown(typeIdentifier) is false
             ? invocation
@@ -202,12 +140,7 @@ internal static partial class Marshaller
         return $"public Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
             .CreateScope(
                 $"ArgumentNullException.ThrowIfNull({ParamReference});",
-                $"return {options.QualifyWithNamespace(ClassName)}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({ParamReference}, {MarshallerOptions.FieldReference});"
+                $"return {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({ParamReference}, {MarshallerOptions.FieldReference});"
             );
-    }
-
-    private static ArgumentException UncoveredConversionException(TypeIdentifier typeIdentifier, string method)
-    {
-        return new ArgumentException($"The '{typeIdentifier.GetType().FullName}' with backing type '{typeIdentifier.TypeSymbol.ToDisplayString()}' has not been covered in method '{method}'.");
     }
 }

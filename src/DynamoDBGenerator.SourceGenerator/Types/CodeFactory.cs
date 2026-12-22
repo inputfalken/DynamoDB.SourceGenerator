@@ -1,4 +1,3 @@
-using DynamoDBGenerator.SourceGenerator.Extensions;
 using Microsoft.CodeAnalysis;
 
 namespace DynamoDBGenerator.SourceGenerator.Types;
@@ -30,11 +29,11 @@ public readonly struct CodeFactory
     public static IEnumerable<string> Create(
         TypeIdentifier typeSymbol,
         Func<TypeIdentifier, CodeFactory> codeSelector,
-        ISet<TypeIdentifier> handledTypes
+        ISet<ITypeSymbol> handledTypes
     )
     {
         // We already support the type.
-        if (handledTypes.Add(typeSymbol) is false)
+        if (handledTypes.Add(typeSymbol.TypeSymbol) is false)
             yield break;
 
         var code = codeSelector(typeSymbol);
