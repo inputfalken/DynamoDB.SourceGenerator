@@ -3,7 +3,7 @@ name: .NET Build, Test, and Publish Nuget Package
 on:
   push:
     branches:
-      - "**"
+      - main
     tags: 
       - "v[0-9]+.[0-9]+.[0-9]+"
   pull_request:
@@ -14,22 +14,22 @@ permissions:
 env:
   VERSION: 0.0.0
 
-defaults:
-  run:
-    working-directory: ./
-    
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Set Version Variable
-      if: ${{ github.ref_type == 'tag' }}
+      if: github.ref_type == 'tag'
       env:
         TAG: ${{ github.ref_name }}
       run: echo "VERSION=${TAG#v}" >> $GITHUB_ENV
     - name: Setup .NET
-      uses: actions/setup-dotnet@v2
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
           10.0.x
