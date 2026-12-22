@@ -62,7 +62,7 @@ public static class UnMarshaller
                         .Prepend(typeIdentifier.TypeSymbol.IsTupleType ? "return" : $"return new {typeIdentifier.AnnotatedString.TrimEnd('?')}")
                 );
 
-        var method = $"public static {typeIdentifier.AnnotatedString} {typeIdentifier.AnnotatedName}(Dictionary<string, AttributeValue>? {Dict}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)".CreateScope(blockBody);
+        var method = CreateSignature(typeIdentifier, $"Dictionary<string, AttributeValue>? {Dict}", options).CreateScope(blockBody);
 
         return new CodeFactory(method, assignments.Select(x => x.DDB.DataMember.TypeIdentifier));
 
@@ -86,23 +86,23 @@ public static class UnMarshaller
                 SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToEnumerable, "L", x.T),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", "SS", x.T, null),
                 SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", "NS", x.T, $"<{x.T.UnannotatedString}>"),
-                SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", x.UncoveredConversionException(nameof(CreateMethod))),
-                _ => throw x.UncoveredConversionException(nameof(CreateMethod))
+                SingleGeneric.SupportedType.Set => throw new ArgumentException("Only string and integers are supported for sets", x.UncoveredConversionException()),
+                _ => throw x.UncoveredConversionException()
             },
             KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} x => throw new ArgumentException("Only strings are supported for for TKey",
-                x.UncoveredConversionException(nameof(CreateMethod))),
+                x.UncoveredConversionException()),
             KeyValueGeneric x => x.Type switch
             {
                 KeyValueGeneric.SupportedType.Dictionary => ToElements(AttributeValueUtilityFactory.ToDictionary, "M", x.TValue),
                 KeyValueGeneric.SupportedType.LookUp => ToElements(AttributeValueUtilityFactory.ToLookup, "M", x.TValue),
-                _ => throw x.UncoveredConversionException(nameof(CreateMethod))
+                _ => throw x.UncoveredConversionException()
             },
             UnknownType => CreateCode(typeIdentifier, options),
-            _ => throw typeIdentifier.UncoveredConversionException(nameof(CreateMethod))
+            _ => throw typeIdentifier.UncoveredConversionException()
         };
 
         IEnumerable<string> Method(string isNull, string expression) =>
-            CreateSignature(typeIdentifier, options).CreateScope(
+            CreateSignature(typeIdentifier, $"AttributeValue? {Value}", options).CreateScope(
                 $"if ({isNull})"
                     .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
                     .Append($"return {expression};")
@@ -121,9 +121,9 @@ public static class UnMarshaller
             ).ToConversion();
     }
 
-    private static string CreateSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
+    private static string CreateSignature(TypeIdentifier typeIdentifier, string parameter, MarshallerOptions options)
     {
-        return $"public static {typeIdentifier.AnnotatedString} {typeIdentifier.AnnotatedName}(AttributeValue? {Value}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
+        return $"public static {typeIdentifier.AnnotatedString} {typeIdentifier.AnnotatedName}({parameter}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
     
     private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
@@ -140,43 +140,17 @@ public static class UnMarshaller
     
     private static string InvokeUnmarshallMethod(TypeIdentifier typeIdentifier, string paramReference, string dataMember, MarshallerOptions options, string marshallerOptionsReference = MarshallerOptions.ParamReference)
     {
-        if (options.IsUnknown(typeIdentifier) is false) 
-            return $"{typeIdentifier.AnnotatedName}({paramReference}, {marshallerOptionsReference}, {dataMember})";
-
-        return
-            $"{typeIdentifier.AnnotatedName}({paramReference}?.M, {marshallerOptionsReference}, {dataMember})";
-
+        return $"{typeIdentifier.AnnotatedName}({paramReference}{(options.IsUnknown(typeIdentifier) ? "?.M" : null)}, {marshallerOptionsReference}, {dataMember})";
     }
     private static IEnumerable<string> ObjectAssignmentBlock(bool useParentheses, IEnumerable<string> assignments, bool applySemiColon)
     {
-        if (useParentheses)
-        {
-            yield return "(";
+        var (open, close) = useParentheses ? ("(", ")") : ("{", "}");
 
-            foreach (var assignment in assignments.AllButLast(s => $"{s},"))
-                yield return assignment;
-
-            if (applySemiColon)
-                yield return ");";
-            else
-                yield return ")";
-        }
-        else
-        {
-            yield return "{";
-
-            foreach (var assignment in assignments.AllButLast(s => $"{s},"))
-                yield return assignment;
-
-            if (applySemiColon)
-                yield return "};";
-            else
-                yield return "}";
-
-        }
-
+        return assignments
+            .AllButLast(s => $"{s},")
+            .Prepend(open)
+            .Append(applySemiColon ? $"{close};" : close);
     }
-
 
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {

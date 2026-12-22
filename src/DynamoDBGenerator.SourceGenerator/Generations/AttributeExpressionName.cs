@@ -15,7 +15,7 @@ public static class AttributeExpressionName
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
-        // Using _comparer can double classes when there's a None nullable property mixed with a nullable property
+        // Using SymbolEqualityComparer.IncludeNullability can double classes when there's a None nullable property mixed with a nullable property
         var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         return arguments
@@ -50,20 +50,13 @@ public static class AttributeExpressionName
 
         foreach (var fieldDeclaration in dataMembers)
         {
-            if (fieldDeclaration.IsUnknown)
-            {
-                var typeName = options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix);
-                yield return
-                    $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
-                yield return
-                    $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
-            }
-            else
-            {
-                yield return $"private readonly Lazy<string> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
-                yield return
-                    $"public string {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
-            }
+            var typeName = fieldDeclaration.IsUnknown
+                ? options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix)
+                : "string";
+            yield return
+                $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
+            yield return
+                $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
         }
 
         yield return $"private readonly Lazy<string> {self};";

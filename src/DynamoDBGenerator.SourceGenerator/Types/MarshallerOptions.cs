@@ -112,8 +112,7 @@ public readonly struct MarshallerOptions
 
     public string? TryInstantiate()
     {
-        if (_convertersType.InstanceConstructors.Length is 0 ||
-            _convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0))
+        if (_convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0))
             return $"new {FullName}(new {_converterFullPath}())";
 
         return null;
@@ -131,8 +130,7 @@ public readonly struct MarshallerOptions
             return _enumStrategy switch
             {
                 ConversionStrategy.Number => $"new AttributeValue {{ N = ((int){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture) }}",
-                ConversionStrategy.Name => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
-                ConversionStrategy.NameCI => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
+                ConversionStrategy.Name or ConversionStrategy.NameCI => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
                 ConversionStrategy.LowerCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
                 ConversionStrategy.UpperCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToUpperInvariant() }}",
                 _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")

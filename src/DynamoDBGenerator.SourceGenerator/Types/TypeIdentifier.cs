@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using Microsoft.CodeAnalysis;
 
@@ -106,7 +107,7 @@ public abstract record TypeIdentifier
             : $"throw {Constants.DynamoDBGenerator.ExceptionHelper.NullExceptionMethod}({dataMember});";
     }
 
-    public ArgumentException UncoveredConversionException(string method)
+    public ArgumentException UncoveredConversionException([CallerMemberName] string? method = null)
     {
         return new ArgumentException($"The '{GetType().FullName}' with backing type '{TypeSymbol.ToDisplayString()}' has not been covered in method '{method}'.");
     }
@@ -140,10 +141,7 @@ public sealed record KeyValueGeneric : TypeIdentifier
 
     public static KeyValueGeneric? CreateInstance(ITypeSymbol typeSymbol)
     {
-        if (typeSymbol is not INamedTypeSymbol type)
-            return null;
-
-        if (type is not { IsGenericType: true, TypeArguments.Length: 2 })
+        if (typeSymbol is not INamedTypeSymbol { TypeArguments.Length: 2 } type)
             return null;
 
         SupportedType? supported = type switch
@@ -185,10 +183,7 @@ public sealed record SingleGeneric : TypeIdentifier
         if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
             return new SingleGeneric(typeSymbol, arrayTypeSymbol.ElementType, SupportedType.Array);
 
-        if (typeSymbol is not INamedTypeSymbol type)
-            return null;
-
-        if (type is not { IsGenericType: true, TypeArguments.Length: 1 })
+        if (typeSymbol is not INamedTypeSymbol { TypeArguments.Length: 1 } type)
             return null;
 
         SupportedType? supported = type switch

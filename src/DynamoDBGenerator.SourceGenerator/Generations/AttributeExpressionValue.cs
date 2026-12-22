@@ -35,20 +35,13 @@ public static class AttributeExpressionValue
         yield return options.FieldDeclaration;
         foreach (var fieldDeclaration in dataMembers)
         {
-            if (fieldDeclaration.IsUnknown)
-            {
-                var typeName = options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix);
-                yield return
-                    $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
-                yield return
-                    $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
-            }
-            else
-            {
-                yield return $"private readonly Lazy<string> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
-                yield return
-                    $"public string {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
-            }
+            var typeName = fieldDeclaration.IsUnknown
+                ? options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix)
+                : "string";
+            yield return
+                $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
+            yield return
+                $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
         }
 
         yield return $"private readonly Lazy<string> {self};";
@@ -88,36 +81,39 @@ public static class AttributeExpressionValue
     private static string? HandeNullability(TypeIdentifier typeSymbol) =>
         typeSymbol.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null;
 
+    private static IEnumerable<string> NotNullIfStatement(TypeIdentifier typeIdentifier, string accessPattern, IEnumerable<string> truthy)
+    {
+        if (typeIdentifier.CanBeNull is false)
+            return truthy;
+
+        var ifClause = $"if ({accessPattern} is not null)".CreateScope(truthy);
+
+        return typeIdentifier.IsSupposedToBeNull
+            ? ifClause
+            : ifClause.Concat("else".CreateScope(typeIdentifier.ReturnNullOrThrow($"nameof({accessPattern})")));
+    }
+
     private static IEnumerable<string> YieldSelector(
         (bool IsUnknown, DynamoDbDataMember DDB) x,
         MarshallerOptions options)
     {
         var accessPattern = $"entity.{x.DDB.DataMember.NameAsIdentifier}";
 
-        if (x.IsUnknown)
-        {
-            return x.DDB.DataMember.TypeIdentifier.NotNullIfStatement(
-                    accessPattern,
-                    $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {InterfaceName(x.DDB.DataMember.TypeIdentifier)}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
-                        .CreateScope("yield return x;")
-                )
-                .ScopeTo($"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)");
-        }
+        var yields = x.IsUnknown
+            ? $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {InterfaceName(x.DDB.DataMember.TypeIdentifier)}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
+                .CreateScope("yield return x;")
+            : new[]
+            {
+                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, accessPattern, $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
+            };
 
-
-        return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(
-            x.DDB.DataMember.TypeIdentifier.NotNullIfStatement(
-                accessPattern,
-                new[]
-                {
-                    $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, accessPattern, $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
-                }
-            ));
+        return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)"
+            .CreateScope(NotNullIfStatement(x.DDB.DataMember.TypeIdentifier, accessPattern, yields));
     }
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
     {
-        // Using _comparer can double classes when there's a None nullable property mixed with a nullable property
+        // Using SymbolEqualityComparer.IncludeNullability can double classes when there's a None nullable property mixed with a nullable property
         var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         return arguments

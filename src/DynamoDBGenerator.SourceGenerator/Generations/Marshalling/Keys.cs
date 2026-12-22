@@ -80,38 +80,21 @@ internal static partial class Marshaller
         private static IEnumerable<(string? IndexName, IEnumerable<string> assignments)> GetAssignments(
             DynamoDBKeyStructure keyStructure, MarshallerOptions options)
         {
-            yield return keyStructure switch
-            {
-                { PartitionKey: var pk, SortKey: { } sortKey } => (null,
-                    CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                        .Concat(CreateAssignment(EnforceRkReference, RkReference, sortKey, options))),
-                { PartitionKey: var pk, SortKey: null } => (null,
-                    CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                        .Concat(MissingAssigment(EnforceRkReference, RkReference)))
-            };
+            yield return Assignments(null, keyStructure.PartitionKey, keyStructure.SortKey);
 
             foreach (var gsi in keyStructure.GlobalSecondaryIndices)
-            {
-                yield return gsi switch
-                {
-                    { PartitionKey: var pk, SortKey: { } sortKey } => (gsi.Name,
-                        CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                            .Concat(CreateAssignment(EnforceRkReference, RkReference, sortKey, options))),
-                    { PartitionKey: var pk, SortKey: null } => (gsi.Name,
-                        CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                            .Concat(MissingAssigment(EnforceRkReference, RkReference)))
-                };
-            }
+                yield return Assignments(gsi.Name, gsi.PartitionKey, gsi.SortKey);
 
             foreach (var lsi in keyStructure.LocalSecondaryIndices)
-            {
-                yield return (lsi, keyStructure.PartitionKey) switch
-                {
-                    { PartitionKey: var pk, lsi: var sortKey } => (lsi.Name,
-                        CreateAssignment(EnforcePkReference, PkReference, pk, options)
-                            .Concat(CreateAssignment(EnforceRkReference, RkReference, sortKey.SortKey, options)))
-                };
-            }
+                yield return Assignments(lsi.Name, keyStructure.PartitionKey, lsi.SortKey);
+
+            (string?, IEnumerable<string>) Assignments(string? indexName, DynamoDbDataMember partitionKey, DynamoDbDataMember? sortKey) => (
+                indexName,
+                CreateAssignment(EnforcePkReference, PkReference, partitionKey, options)
+                    .Concat(sortKey is { } rangeKey
+                        ? CreateAssignment(EnforceRkReference, RkReference, rangeKey, options)
+                        : MissingAssigment(EnforceRkReference, RkReference))
+            );
         }
 
         private static IEnumerable<string> MissingAssigment(string validateReference, string keyReference)

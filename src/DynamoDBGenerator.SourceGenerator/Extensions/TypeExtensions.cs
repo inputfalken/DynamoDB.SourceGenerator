@@ -26,19 +26,19 @@ public static class TypeExtensions
         return type switch
         {
             { IsRecord: true, TypeKind: TypeKind.Class, IsSealed: true } =>
-                $"public {(type.IsStatic ? "static " : null)}sealed partial record {type.Name}",
+                $"public sealed partial record {type.Name}",
             { IsRecord: true, TypeKind: TypeKind.Class, IsSealed: false } =>
-                $"public {(type.IsStatic ? "static " : null)}partial record {type.Name}",
+                $"public partial record {type.Name}",
             { IsRecord: false, TypeKind: TypeKind.Class, IsSealed: true } =>
-                $"public {(type.IsStatic ? "static " : null)}sealed partial class {type.Name}",
+                $"public sealed partial class {type.Name}",
             { IsRecord: false, TypeKind: TypeKind.Class, IsSealed: false } =>
                 $"public {(type.IsStatic ? "static " : null)}partial class {type.Name}",
             { IsRecord: true, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
-                $"public {(type.IsStatic ? "static " : null)}readonly partial record struct {type.Name}",
+                $"public readonly partial record struct {type.Name}",
             { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
-                $"public {(type.IsStatic ? "static " : null)}readonly partial struct {type.Name}",
+                $"public readonly partial struct {type.Name}",
             { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: false } =>
-                $"public {(type.IsStatic ? "static " : null)}partial struct {type.Name}",
+                $"public partial struct {type.Name}",
             _ => throw new NotImplementedException("Could not determine whether the type is a struct, class or record.")
         };
     }
