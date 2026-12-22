@@ -245,7 +245,8 @@ If `MyConverters` takes constructor parameters, the marshaller becomes a method.
 var marshaller = Link.LinkMarshaller(new Link.MarshallerOptions(new MyConverters(dependency)));
 ```
 
-If your type already has a member named `MarshallerOptions`, use `GeneratedMarshallerOptions`.
+If your type already has a member named `MarshallerOptions`, use `GeneratedMarshallerOptions`. Other generated names that
+are taken get the same prefix, such as `GeneratedLinkMarshaller`.
 
 ## Performance
 
