@@ -23,7 +23,7 @@ internal static class Constants
                 
                 public static class ConversionStrategy
                 {
-                    public const int Integer = 1;
+                    public const int Number = 1;
                     public const int Name = 2;
                     public const int NameCI = 3;
                     public const int LowerCase = 4;

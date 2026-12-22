@@ -64,7 +64,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             .Where(x => x.Value.Kind is TypedConstantKind.Enum)
             .Select(x => x.Value.Value)
             .OfType<int?>()
-            .FirstOrDefault(x => x is not null) ?? ConversionStrategy.Integer;
+            .FirstOrDefault(x => x is not null) ?? ConversionStrategy.Number;
 
         var converter = marshallerOptionNamedArguments
                             .Where(x => x.Key is Converters)
