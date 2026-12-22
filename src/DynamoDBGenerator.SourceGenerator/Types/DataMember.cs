@@ -34,7 +34,11 @@ public readonly struct DataMember
         var name = property.Name;
         var type = property.Type;
 
-        return new DataMember(in symbol, in name, in type, property.SetMethod?.DeclaredAccessibility is Accessibility.Public);
+        return new DataMember(in symbol, in name, in type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public);
+
+        // An override can leave out the setter and still be assignable.
+        static IMethodSymbol? SetMethod(IPropertySymbol property) =>
+            property.SetMethod ?? (property.OverriddenProperty is { } overridden ? SetMethod(overridden) : null);
     }
 
     /// <summary>

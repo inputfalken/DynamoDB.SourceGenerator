@@ -185,6 +185,8 @@ public static class TypeExtensions
                 .Where(x => x.DeclaredAccessibility == Accessibility.Public)
                 .Where(x => x.Kind is SymbolKind.Field or SymbolKind.Property)
                 .Where(x => x.CanBeReferencedByName)
+                // Members come from the most derived type first, which is the one that is accessible.
+                .GroupBy(x => x.Name, (_, x) => x.First())
                 .Select(x => x switch
                 {
                     IPropertySymbol propertySymbol => Create(DataMember.FromProperty(in propertySymbol)),
