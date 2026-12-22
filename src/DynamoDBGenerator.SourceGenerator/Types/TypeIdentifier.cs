@@ -65,14 +65,19 @@ public abstract record TypeIdentifier
 
         return typeSymbol switch
         {
-            { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } => displayString,
+            INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => $"{ToAnnotatedString(nullable.TypeArguments[0])}?",
             IArrayTypeSymbol array => $"{ToAnnotatedString(array.ElementType)}[]{suffix}",
             INamedTypeSymbol { IsTupleType: true, TypeArguments.Length: > 1 } tuple =>
                 $"({string.Join(", ", tuple.TupleElements.Select(x => $"{ToAnnotatedString(x.Type)} {x.Name.ToEscapedIdentifier()}"))})",
+            INamedTypeSymbol { ContainingType: { } container } nested =>
+                $"{ToAnnotatedString(container.WithNullableAnnotation(NullableAnnotation.NotAnnotated))}.{nested.Name.ToEscapedIdentifier()}{TypeArguments(nested)}{suffix}",
             INamedTypeSymbol { TypeArguments.Length: > 0 } generic =>
-                $"{displayString.Substring(0, displayString.IndexOf('<'))}<{string.Join(", ", generic.TypeArguments.Select(ToAnnotatedString))}>{suffix}",
+                $"{displayString.Substring(0, displayString.IndexOf('<'))}{TypeArguments(generic)}{suffix}",
             _ => $"{displayString}{suffix}"
         };
+
+        static string? TypeArguments(INamedTypeSymbol type) =>
+            type.TypeArguments.Length > 0 ? $"<{string.Join(", ", type.TypeArguments.Select(ToAnnotatedString))}>" : null;
     }
 
     public string ReturnNullOrThrow(string dataMember)
