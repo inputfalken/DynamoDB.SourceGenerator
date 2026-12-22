@@ -19,6 +19,7 @@ public sealed class MarshallerOptions
     private readonly string _typeName;
     private readonly string _originalTypePrefix;
     private readonly HashSet<string> _clashingNames;
+    private readonly HashSet<string> _clashingAccessNames;
     private readonly HashSet<string> _sharedTrackerNames;
     public Func<ITypeSymbol, DynamoDbDataMember[]> GetDynamoDbProperties { get; }
     public string FullName { get; }
@@ -53,12 +54,7 @@ public sealed class MarshallerOptions
         var marshalledMembers = isMarshalled
             ? GetDynamoDbProperties(originalType)
             : Array.Empty<DynamoDbDataMember>();
-        _clashingNames = new HashSet<string>(
-            originalType.GetMembers().Select(x => x.Name)
-                .Append(originalType.Name)
-                .Concat(marshalledMembers.Select(x => x.DataMember.Name))
-                .Concat(arguments.Select(x => x.AccessName).OfType<string>())
-        );
+        _clashingNames = ClashingNames(originalType.GetMembers());
 
         _sharedTrackerNames = new HashSet<string>(
             TrackerNames(arguments.Select(x => x.EntityTypeSymbol), AttributeExpressionName.Suffix)
@@ -77,6 +73,17 @@ public sealed class MarshallerOptions
             ? "global::"
             : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
+        _clashingAccessNames = TryInstantiate() is null
+            // The marshaller is a method, so the type can have overloads of it.
+            ? ClashingNames(originalType.GetMembers().Where(x => x is not IMethodSymbol))
+            : _clashingNames;
+
+        HashSet<string> ClashingNames(IEnumerable<ISymbol> typeMembers) => new(
+            typeMembers.Select(x => x.Name)
+                .Append(originalType.Name)
+                .Concat(marshalledMembers.Select(x => x.DataMember.Name))
+                .Concat(arguments.Select(x => x.AccessName).OfType<string>())
+        );
 
         IEnumerable<TypeIdentifier> Dependencies(TypeIdentifier type) => type switch
         {
@@ -100,7 +107,7 @@ public sealed class MarshallerOptions
     public string QualifyWithOriginalType(string typeName) => $"{_originalTypePrefix}{typeName}";
 
     public string AccessName(DynamoDBMarshallerArguments argument) =>
-        argument.AccessName ?? ToAvailableName($"{argument.EntityTypeSymbol.TypeSymbol.Name}Marshaller", _clashingNames.Contains);
+        argument.AccessName ?? ToAvailableName($"{argument.EntityTypeSymbol.TypeSymbol.Name}Marshaller", _clashingAccessNames.Contains);
 
     public string ImplementationName(DynamoDBMarshallerArguments argument) => $"___{AccessName(argument)}Implementation___";
 
