@@ -155,7 +155,7 @@ public static class UnMarshaller
         if (namedTypeSymbol.InstanceConstructors.Length is 0)
             return Enumerable.Empty<(string, string )>();
 
-        if (namedTypeSymbol is {Name: "KeyValuePair", ContainingNamespace.Name: nameof(System.Collections.Generic)})
+        if (namedTypeSymbol.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.KeyValuePair<TKey, TValue>")
             return namedTypeSymbol.InstanceConstructors
                 .First(x => x.Parameters.Length is 2)
                 .Parameters

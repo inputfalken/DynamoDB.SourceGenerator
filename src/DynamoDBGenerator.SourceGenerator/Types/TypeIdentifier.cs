@@ -125,10 +125,12 @@ public sealed record KeyValueGeneric : TypeIdentifier
         if (typeSymbol is not INamedTypeSymbol { TypeArguments.Length: 2 } type)
             return null;
 
-        SupportedType? supported = type switch
+        SupportedType? supported = type.OriginalDefinition.ToDisplayString() switch
         {
-            { Name: "ILookup" } => SupportedType.LookUp,
-            { Name: "Dictionary" or "IReadOnlyDictionary" or "IDictionary" } => SupportedType.Dictionary,
+            "System.Linq.ILookup<TKey, TElement>" => SupportedType.LookUp,
+            "System.Collections.Generic.Dictionary<TKey, TValue>"
+                or "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>"
+                or "System.Collections.Generic.IDictionary<TKey, TValue>" => SupportedType.Dictionary,
             _ => null
         };
         return supported is null
@@ -171,7 +173,7 @@ public sealed record SingleGeneric : TypeIdentifier
         {
             { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } => SupportedType.Nullable,
             _ when type.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => SupportedType.List,
-            _ when IsOrImplements(x => x.Name is "ISet" or "IReadOnlySet") => SupportedType.Set,
+            _ when IsOrImplements(x => x.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.ISet<T>" or "System.Collections.Generic.IReadOnlySet<T>") => SupportedType.Set,
             _ when IsOrImplements(x => x.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_ICollection_T) => SupportedType.ICollection,
             _ when IsOrImplements(x => x.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IReadOnlyCollection_T) => SupportedType.IReadOnlyCollection,
             { OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_IEnumerable_T } => SupportedType.IEnumerable,
