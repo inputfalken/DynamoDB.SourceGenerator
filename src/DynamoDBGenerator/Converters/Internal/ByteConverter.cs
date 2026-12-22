@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
 
@@ -7,11 +8,11 @@ internal sealed class ByteConverter : IValueTypeConverter<byte>, IStaticSingleto
 {
     public byte? Read(AttributeValue attributeValue)
     {
-        return byte.TryParse(attributeValue.N, out var @byte) ? @byte : null;
+        return byte.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @byte) ? @byte : null;
     }
 
     public AttributeValue Write(byte element)
     {
-        return new AttributeValue { N = element.ToString() };
+        return new AttributeValue { N = element.ToString(CultureInfo.InvariantCulture) };
     }
 }

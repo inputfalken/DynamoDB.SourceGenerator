@@ -8,7 +8,7 @@ internal sealed class DecimalConverter : IValueTypeConverter<decimal>, IStaticSi
 {
     public decimal? Read(AttributeValue attributeValue)
     {
-        return decimal.TryParse(attributeValue.N, out var @decimal) ? @decimal : null;
+        return decimal.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @decimal) ? @decimal : null;
     }
 
     public AttributeValue Write(decimal element)

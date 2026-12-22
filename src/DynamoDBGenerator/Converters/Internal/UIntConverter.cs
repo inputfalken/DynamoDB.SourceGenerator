@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
 
@@ -7,11 +8,11 @@ internal sealed class UIntConverter : IValueTypeConverter<uint>, IStaticSingleto
 {
     public uint? Read(AttributeValue attributeValue)
     {
-        return uint.TryParse(attributeValue.N, out var @uint) ? @uint : null;
+        return uint.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @uint) ? @uint : null;
     }
 
     public AttributeValue Write(uint element)
     {
-        return new AttributeValue { N = element.ToString() };
+        return new AttributeValue { N = element.ToString(CultureInfo.InvariantCulture) };
     }
 }
