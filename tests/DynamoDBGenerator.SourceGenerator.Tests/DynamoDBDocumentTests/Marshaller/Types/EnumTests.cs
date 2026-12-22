@@ -115,7 +115,7 @@ public partial class NullableStringCIEnumTests : RecordMarshalAsserter<DayOfWeek
     }
 }
 
-[DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Integer)]
+[DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Number)]
 [DynamoDBMarshaller(EntityType = typeof(Container<DayOfWeek>))]
 public partial class IntEnumTests : RecordMarshalAsserter<DayOfWeek>
 {
@@ -134,7 +134,7 @@ public partial class IntEnumTests : RecordMarshalAsserter<DayOfWeek>
     }
 }
 
-[DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Integer)]
+[DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Number)]
 [DynamoDBMarshaller(EntityType = typeof(Container<DayOfWeek?>))]
 public partial class NullableIntEnumTests : RecordMarshalAsserter<DayOfWeek?>
 {

@@ -21,11 +21,11 @@ public readonly struct DynamoDbDataMember
         return attributeData switch
         {
             {AttributeClass: null} => null,
-            {AttributeClass.Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBHashKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {AttributeClass.Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBRangeKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {AttributeClass.Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBProperty, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
+            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
+            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
+            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
             {
-                AttributeClass.Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBProperty,
+                AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty,
                 ConstructorArguments.Length: > 0
             } => throw new InvalidOperationException("Unable to extract attributeName constructor argument from DynamoDBAttributes."),
             _ => null
@@ -51,12 +51,12 @@ public readonly struct DynamoDbDataMember
     {
         return symbol
             .GetAttributes()
-            .Where(x => x.AttributeClass is {ContainingAssembly.Name: Constants.AWSSDK_DynamoDBv2.AssemblyName})
+            .Where(x => x.AttributeClass is {ContainingAssembly.Name: Constants.AWSSDKDynamoDBv2.AssemblyName})
             .ToArray();
     }
     public static bool IsIgnored(AttributeData[] attributes)
     {
-        return attributes.Length is not 0 && attributes.Any(x => x.AttributeClass is {Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBIgnore});
+        return attributes.Length is not 0 && attributes.Any(x => x.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBIgnore});
     }
 
     public static DynamoDBKeyStructure? GetKeyStructure(IEnumerable<DynamoDbDataMember> members)
@@ -66,7 +66,7 @@ public readonly struct DynamoDbDataMember
             .ToArray();
 
         var partitionKey = items
-            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBHashKey})
+            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey})
             .Select(x => x.DataMember)
             .Cast<DynamoDbDataMember?>()
             .FirstOrDefault();
@@ -75,39 +75,39 @@ public readonly struct DynamoDbDataMember
             return null;
 
         var rangeKey = items
-            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBRangeKey})
+            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey})
             .Select(x => x.DataMember)
             .Cast<DynamoDbDataMember?>()
             .FirstOrDefault();
 
         var lsi = items
-            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey})
+            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey})
             .SelectMany(x => GetStringArrayFromConstructor(x.Attribute),
                 (x, y) => new LocalSecondaryIndex(x.DataMember, y!));
 
         var gsi = items
             .Where(x => x.Attribute.AttributeClass is
             {
-                Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey or Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
+                Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
             })
             .GroupBy(x => x.Attribute.AttributeClass!.Name switch
             {
-                Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey
+                Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey
                     when GetStringArrayFromConstructor(x.Attribute).FirstOrDefault() is { } index => index,
-                Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
+                Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
                     when GetStringArrayFromConstructor(x.Attribute).FirstOrDefault() is { } index => index,
                 _ => throw new NotSupportedException(x.DataMember.DataMember.TypeIdentifier.TypeSymbol.ToDisplayString())
             })
             .Select(x =>
             {
                 var gsiPartitionKey = x
-                    .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey})
+                    .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey})
                     .Select(y => y.DataMember)
                     .Cast<DynamoDbDataMember?>()
                     .FirstOrDefault();
 
                 var gsiRangeKey = x
-                    .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDK_DynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey})
+                    .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey})
                     .Select(y => y.DataMember)
                     .Cast<DynamoDbDataMember?>()
                     .FirstOrDefault();

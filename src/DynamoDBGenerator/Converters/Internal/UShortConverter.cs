@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection.Metadata;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
@@ -8,11 +9,11 @@ internal sealed class UShortConverter : IValueTypeConverter<ushort>, IStaticSing
 {
     public ushort? Read(AttributeValue attributeValue)
     {
-        return ushort.TryParse(attributeValue.N, out var @ushort) ? @ushort : null;
+        return ushort.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @ushort) ? @ushort : null;
     }
 
     public AttributeValue Write(ushort element)
     {
-        return new AttributeValue { N = element.ToString() };
+        return new AttributeValue { N = element.ToString(CultureInfo.InvariantCulture) };
     }
 }

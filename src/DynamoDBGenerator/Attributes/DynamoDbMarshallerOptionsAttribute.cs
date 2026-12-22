@@ -29,7 +29,7 @@ public class DynamoDbMarshallerOptionsAttribute : Attribute
     ///         Sets the conversion strategy will be used for all <see cref="Enum" />.
     ///     </para>
     ///     <para>
-    ///         The default strategy is <see cref="EnumConversion.Integer" />.
+    ///         The default strategy is <see cref="EnumConversion.Number" />.
     ///     </para>
     /// </summary>
     public EnumConversion EnumConversion { get; set; }

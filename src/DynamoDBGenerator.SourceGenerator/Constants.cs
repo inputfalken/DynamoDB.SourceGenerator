@@ -1,6 +1,6 @@
 namespace DynamoDBGenerator.SourceGenerator;
 
-public static class Constants
+internal static class Constants
 {
     public static class DynamoDBGenerator
     {
@@ -23,7 +23,7 @@ public static class Constants
                 
                 public static class ConversionStrategy
                 {
-                    public const int Integer = 1;
+                    public const int Number = 1;
                     public const int Name = 2;
                     public const int NameCI = 3;
                     public const int LowerCase = 4;
@@ -115,9 +115,7 @@ public static class Constants
 
     }
 
-    // ReSharper disable once IdentifierTypo
-    // ReSharper disable once InconsistentNaming
-    public static class AWSSDK_DynamoDBv2
+    public static class AWSSDKDynamoDBv2
     {
         public const string AttributeValue = "AttributeValue";
         public const string AssemblyName = "AWSSDK.DynamoDBv2";

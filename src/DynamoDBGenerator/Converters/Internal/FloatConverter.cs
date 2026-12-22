@@ -8,7 +8,7 @@ internal sealed class FloatConverter : IValueTypeConverter<float>, IStaticSingle
 {
     public float? Read(AttributeValue attributeValue)
     {
-        return float.TryParse(attributeValue.N, out var @float) ? @float : null;
+        return float.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @float) ? @float : null;
     }
 
     public AttributeValue Write(float element)

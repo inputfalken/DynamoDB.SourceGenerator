@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
 
@@ -7,11 +8,11 @@ internal sealed class ULongConverter : IValueTypeConverter<ulong>, IStaticSingle
 {
     public ulong? Read(AttributeValue attributeValue)
     {
-        return ulong.TryParse(attributeValue.N, out var @ulong) ? @ulong : null;
+        return ulong.TryParse(attributeValue.N, CultureInfo.InvariantCulture, out var @ulong) ? @ulong : null;
     }
 
     public AttributeValue Write(ulong element)
     {
-        return new AttributeValue { N = element.ToString() };
+        return new AttributeValue { N = element.ToString(CultureInfo.InvariantCulture) };
     }
 }
