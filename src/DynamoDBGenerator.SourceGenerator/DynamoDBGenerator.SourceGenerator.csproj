@@ -6,7 +6,8 @@
         <Nullable>enable</Nullable>
         <LangVersion>10</LangVersion>
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
         <IsPackable>true</IsPackable>
         <PackageVersion>0.0.0</PackageVersion>
         <Title>DynamoDBGenerator.SourceGenerator</Title>
@@ -26,7 +27,7 @@
 
     <ItemGroup>
         <!-- Is required in order to pack the analyzer correctly with NuGet -->
-        <None Include="$(OutputPath)\*.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+        <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
     </ItemGroup>
 
 
