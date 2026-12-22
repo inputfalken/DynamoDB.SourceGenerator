@@ -30,6 +30,7 @@ public static class AttributeExpressionName
     }
 
     private static IEnumerable<string> TypeContent(
+        ITypeSymbol typeSymbol,
         (bool IsUnknown, DynamoDbDataMember DDB, string DbRef, string AttributeReference, string AttributeInterfaceName)[] dataMembers,
         string structName)
     {
@@ -122,7 +123,7 @@ public static class AttributeExpressionName
 
         var @class =
             $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
-                TypeContent(dataMembers, structName));
+                TypeContent(typeIdentifier.TypeSymbol, dataMembers, structName));
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 
