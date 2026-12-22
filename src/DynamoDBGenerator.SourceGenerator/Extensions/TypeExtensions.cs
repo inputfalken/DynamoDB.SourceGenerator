@@ -9,10 +9,6 @@ public static class TypeExtensions
     private static readonly ConcurrentDictionary<ITypeSymbol, TypeIdentifier> TypeIdentifierDictionary =
         new(SymbolEqualityComparer.IncludeNullability);
 
-    private static readonly SymbolDisplayFormat DisplayFormat = new(
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters
-    );
-
     public static IEnumerable<string> NamespaceDeclaration(this INamedTypeSymbol type, IEnumerable<string> content)
     {
         return type.ContainingNamespace.IsGlobalNamespace
@@ -71,86 +67,6 @@ public static class TypeExtensions
         }
     }
 
-    public static Func<ITypeSymbol, string> SuffixedTypeSymbolNameFactory(string? suffix,
-        IEqualityComparer<ISymbol?> comparer)
-    {
-        var dict = new ConcurrentDictionary<ITypeSymbol, string>(comparer);
-
-        if (Equals(comparer, SymbolEqualityComparer.IncludeNullability))
-            if (suffix is null)
-                return x => dict.GetOrAdd(x, NullableAnnotation);
-            else
-                return x => dict.GetOrAdd(x, y => $"{NullableAnnotation(y)}{suffix}");
-
-        if (suffix is null)
-            return x => dict.GetOrAdd(x,
-                y => y is IArrayTypeSymbol
-                    ? $"{y.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}_{y.BaseType!.ToDisplayString()}"
-                    : y.ToDisplayString(
-                        DisplayFormat).ToAlphaNumericMethodName());
-
-        return x => dict.GetOrAdd(x,
-            y => y is IArrayTypeSymbol
-                ? $"{y.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}_{y.BaseType!.ToDisplayString()}{suffix}"
-                : $"{y.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).ToAlphaNumericMethodName()}{suffix}"
-        );
-
-        static string NullableAnnotation(ITypeSymbol x)
-        {
-            return x switch
-            {
-                // Could cause a NullReference exception but very unlikely since all IArrayTypeSymbol should inherit from Array.
-                IArrayTypeSymbol
-                    {
-                        NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated
-                    } array => $"NN_{array.BaseType!.Name}_{NullableAnnotation(array.ElementType)}",
-                IArrayTypeSymbol { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } array =>
-                    $"{array.BaseType!.Name}_{NullableAnnotation(array.ElementType)}",
-                IArrayTypeSymbol { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } array
-                    => $"N_{array.BaseType!.Name}_{NullableAnnotation(array.ElementType)}",
-                INamedTypeSymbol
-                    {
-                        OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T,
-                        TypeArguments.Length : > 0, IsTupleType: false
-                    } namedTypeSymbol
-                    when string.Join("_", namedTypeSymbol.TypeArguments.Select(NullableAnnotation)) is var a
-                    => namedTypeSymbol switch
-                    {
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated } =>
-                            $"NN_{namedTypeSymbol.Name}_{a}",
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } =>
-                            $"{namedTypeSymbol.Name}_{a}",
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } =>
-                            $"N_{namedTypeSymbol.Name}_{a}",
-                        _ => throw new NotImplementedException(ExceptionMessage(namedTypeSymbol))
-                    },
-                INamedTypeSymbol { IsTupleType: true } single when string.Join("_",
-                        single.TupleElements.Select(y => $"{y.Name}_{NullableAnnotation(y.Type)}")) is var tuple =>
-                    single switch
-                    {
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } => tuple,
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } => $"N_{tuple}",
-                        {
-                                NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated
-                            } => $"NN_{tuple}",
-                        _ => throw new NotImplementedException(ExceptionMessage(single))
-                    },
-                { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated } =>
-                    $"NN_{x.ToDisplayString(DisplayFormat).ToAlphaNumericMethodName()}",
-                { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } =>
-                    $"{x.ToDisplayString(DisplayFormat).ToAlphaNumericMethodName()}",
-                { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } =>
-                    $"N_{x.ToDisplayString(DisplayFormat).ToAlphaNumericMethodName()}",
-                _ => throw new NotImplementedException(ExceptionMessage(x))
-            };
-
-            static string ExceptionMessage(ITypeSymbol typeSymbol)
-            {
-                return $"Could not apply naming suffix on type: {typeSymbol.ToDisplayString()}";
-            }
-        }
-    }
-
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)
     {
         return new CodeFactory(enumerable);
@@ -159,16 +75,6 @@ public static class TypeExtensions
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable, TypeIdentifier typeIdentifier)
     {
         return new CodeFactory(enumerable, new[] { typeIdentifier });
-    }
-
-    public static INamedTypeSymbol? TryGetNullableValueType(this ITypeSymbol type)
-    {
-        return type.IsValueType && type is INamedTypeSymbol
-        {
-            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
-        } symbol
-            ? symbol
-            : null;
     }
 
     public static DynamoDbDataMember[] GetDynamoDbProperties(this ITypeSymbol symbol)
@@ -187,8 +93,8 @@ public static class TypeExtensions
                 .Where(x => x.CanBeReferencedByName)
                 .Select(x => x switch
                 {
-                    IPropertySymbol propertySymbol => Create(DataMember.FromProperty(in propertySymbol)),
-                    IFieldSymbol fieldSymbol => Create(DataMember.FromField(in fieldSymbol)),
+                    IPropertySymbol propertySymbol => Create(DataMember.FromProperty(propertySymbol)),
+                    IFieldSymbol fieldSymbol => Create(DataMember.FromField(fieldSymbol)),
                     _ => null
                 })
                 .Where(x => x is not null)

@@ -13,9 +13,6 @@ internal static partial class Marshaller
         private const string EnforcePkReference = "isPartitionKey";
         private const string EnforceRkReference = "isRangeKey";
 
-        private static readonly Func<ITypeSymbol, string> MethodName =
-            TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
-
         private const string PkReference = "partitionKey";
         private const string RkReference = "rangeKey";
 
@@ -75,7 +72,7 @@ internal static partial class Marshaller
         internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments,
             Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
         {
-            var hashSet = new HashSet<TypeIdentifier>(TypeIdentifier.Nullable);
+            var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
 
             return arguments
                 .SelectMany(x => CodeFactory.Create(x.EntityTypeSymbol,
@@ -126,13 +123,13 @@ internal static partial class Marshaller
                 $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});");
         }
 
-        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(ITypeSymbol typeSymbol, MarshallerOptions options)
+        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             return
                 $"public {Constants.DynamoDBGenerator.Marshaller.IndexKeyMarshallerInterface} IndexKeyMarshaller(string index)"
                     .CreateScope(
                         "ArgumentNullException.ThrowIfNull(index);",
-                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
+                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
                     );
         }
 
@@ -141,17 +138,17 @@ internal static partial class Marshaller
         public const string PrimaryKeyMarshallerDeclaration =
             $"public {Constants.DynamoDBGenerator.Marshaller.KeyMarshallerInterface} {PrimaryKeyMarshallerReference} {{ get; }}";
 
-        internal static string AssignmentRoot(ITypeSymbol typeSymbol, MarshallerOptions options)
+        internal static string AssignmentRoot(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             return
-                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{MethodName(typeSymbol)}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
+                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
         }
 
         private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier,
             Func<ITypeSymbol, DynamoDbDataMember[]> fn, MarshallerOptions options)
         {
             var code =
-                $"public static Dictionary<string, AttributeValue> {MethodName(typeIdentifier.TypeSymbol)}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
+                $"public static Dictionary<string, AttributeValue> {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
                     .CreateScope(MethodBody(typeIdentifier.TypeSymbol, fn, options));
 
             return code.ToConversion();

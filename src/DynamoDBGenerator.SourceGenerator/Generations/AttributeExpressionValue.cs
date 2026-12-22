@@ -11,18 +11,11 @@ public static class AttributeExpressionValue
 {
     private const string Suffix = "Values";
 
-    private static readonly Func<ITypeSymbol, string> DefaultTypeName =
-        TypeExtensions.SuffixedTypeSymbolNameFactory(Suffix, SymbolEqualityComparer.Default);
-
-    private static string TypeName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
-        options.TrackerTypeName(typeSymbol, DefaultTypeName(typeSymbol));
-
     private const string ValueProvider = "valueIdProvider";
 
     private static IEnumerable<string> TypeContents(
         TypeIdentifier typeIdentifier,
-        (bool IsUnknown, DynamoDbDataMember DDB, string AttributeReference, string AttributeInterfaceName)[]
-            dataMembers,
+        (bool IsUnknown, DynamoDbDataMember DDB)[] dataMembers,
         string structName,
         string interfaceName,
         MarshallerOptions options
@@ -44,10 +37,11 @@ public static class AttributeExpressionValue
         {
             if (fieldDeclaration.IsUnknown)
             {
+                var typeName = options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix);
                 yield return
-                    $"private readonly Lazy<{fieldDeclaration.AttributeReference}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
+                    $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
                 yield return
-                    $"public {fieldDeclaration.AttributeReference} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
+                    $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
             }
             else
             {
@@ -88,20 +82,23 @@ public static class AttributeExpressionValue
         yield return $"public override string ToString() => {self}.Value;";
     }
 
+    private static string InterfaceName(TypeIdentifier typeIdentifier) =>
+        $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.AnnotatedString}>";
+
     private static string? HandeNullability(TypeIdentifier typeSymbol) =>
         typeSymbol.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null;
 
     private static IEnumerable<string> YieldSelector(
-        (bool IsUnknown, DynamoDbDataMember DDB, string AttributeReference, string AttributeInterfaceName) x,
+        (bool IsUnknown, DynamoDbDataMember DDB) x,
         MarshallerOptions options)
     {
         var accessPattern = $"entity.{x.DDB.DataMember.NameAsIdentifier}";
 
         if (x.IsUnknown)
         {
-            return x.DDB.DataMember.TypeIdentifier.TypeSymbol.NotNullIfStatement(
+            return x.DDB.DataMember.TypeIdentifier.NotNullIfStatement(
                     accessPattern,
-                    $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {x.AttributeInterfaceName}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
+                    $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {InterfaceName(x.DDB.DataMember.TypeIdentifier)}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
                         .CreateScope("yield return x;")
                 )
                 .ScopeTo($"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)");
@@ -109,9 +106,12 @@ public static class AttributeExpressionValue
 
 
         return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(
-            x.DDB.DataMember.TypeIdentifier.TypeSymbol.NotNullIfStatement(
+            x.DDB.DataMember.TypeIdentifier.NotNullIfStatement(
                 accessPattern,
-                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, $"entity.{x.DDB.DataMember.NameAsIdentifier}", $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
+                new[]
+                {
+                    $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, accessPattern, $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
+                }
             ));
     }
 
@@ -119,7 +119,7 @@ public static class AttributeExpressionValue
         Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
     {
         // Using _comparer can double classes when there's a None nullable property mixed with a nullable property
-        var hashSet = new HashSet<TypeIdentifier>(TypeIdentifier.Default);
+        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         return arguments
             .SelectMany(x =>
@@ -130,20 +130,13 @@ public static class AttributeExpressionValue
         MarshallerOptions options)
     {
         var dataMembers = options.IsConvertable(typeIdentifier)
-            ? Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB, string AttributeReference, string AttributeInterfaceName)>()
+            ? Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB)>()
             : fn(typeIdentifier.TypeSymbol)
-                .Select(x => (
-                    IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier),
-                    DDB: x,
-                    AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol, options),
-                    AttributeInterfaceName:
-                    $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{x.DataMember.TypeIdentifier.AnnotatedString}>"
-                ))
+                .Select(x => (IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier), DDB: x))
                 .ToArray();
 
-        var structName = TypeName(typeIdentifier.TypeSymbol, options);
-        var interfaceName =
-            $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.AnnotatedString}>";
+        var structName = options.TrackerTypeName(typeIdentifier, Suffix);
+        var interfaceName = InterfaceName(typeIdentifier);
 
         var @struct =
             $"public readonly struct {structName} : {interfaceName}".CreateScope(TypeContents(typeIdentifier,
@@ -155,13 +148,13 @@ public static class AttributeExpressionValue
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string GloballyAccessibleName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
-        options.QualifyWithOriginalType(TypeName(typeSymbol, options));
+    internal static string GloballyAccessibleName(TypeIdentifier typeIdentifier, MarshallerOptions options) =>
+        options.QualifyWithOriginalType(options.TrackerTypeName(typeIdentifier, Suffix));
 
-    internal static (IEnumerable<string> method, string typeName) RootSignature(ITypeSymbol typeSymbol,
+    internal static (IEnumerable<string> method, string typeName) RootSignature(TypeIdentifier typeIdentifier,
         MarshallerOptions options)
     {
-        var typeName = GloballyAccessibleName(typeSymbol, options);
+        var typeName = GloballyAccessibleName(typeIdentifier, options);
         return (
             $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
                 .CreateScope(

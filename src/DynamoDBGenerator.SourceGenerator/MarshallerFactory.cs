@@ -17,17 +17,17 @@ public static class MarshallerFactory
         IEnumerable<string> CollectionSelector(DynamoDBMarshallerArguments argument)
         {
             var (expressionValueMethod, valueTrackerTypeName) =
-                AttributeExpressionValue.RootSignature(argument.ArgumentType.TypeSymbol, options);
+                AttributeExpressionValue.RootSignature(argument.ArgumentType, options);
             var (expressionMethodName, nameTrackerTypeName) =
-                AttributeExpressionName.RootSignature(argument.EntityTypeSymbol.TypeSymbol, options);
+                AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options);
             var constructor =
                 $"public {argument.ImplementationName}({options.FullName} {MarshallerOptions.ParamReference})"
                     .CreateScope($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};",
-                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol.TypeSymbol, options)};");
+                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol, options)};");
 
             return constructor.Concat(Marshaller.RootSignature(argument.EntityTypeSymbol, options))
                 .Concat(UnMarshaller.RootSignature(argument.EntityTypeSymbol, options))
-                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol.TypeSymbol, options))
+                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol, options))
                 .Concat(expressionValueMethod)
                 .Append(expressionMethodName)
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)
@@ -46,9 +46,9 @@ public static class MarshallerFactory
             .Select(x =>
             {
                 var valueTrackerTypeName =
-                    AttributeExpressionValue.GloballyAccessibleName(x.ArgumentType.TypeSymbol, options);
+                    AttributeExpressionValue.GloballyAccessibleName(x.ArgumentType, options);
                 var nameTrackerTypeName =
-                    AttributeExpressionName.GloballyAccessibleName(x.EntityTypeSymbol.TypeSymbol, options);
+                    AttributeExpressionName.GloballyAccessibleName(x.EntityTypeSymbol, options);
 
                 return options.TryInstantiate() switch
                 {
