@@ -5,6 +5,7 @@
         <AnalysisLevel>10.0-Recommended</AnalysisLevel>
         <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
         <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+        <PackageTags>dynamodb;aws;source-generator;mapper</PackageTags>
     </PropertyGroup>
 
     <ItemGroup>
