@@ -49,6 +49,7 @@ public class DynamoDBMarshallerAttribute : Attribute
     /// <remarks>
     /// <para> 
     ///   The default value will be dependant on the <see cref="EntityType"/> by having the naming format of `{Type.Name}Marshaller` but without the reflection.
+    ///   If that name is taken, for example by a member of your type, the default is `Generated{Type.Name}Marshaller`.
     /// </para>
     /// <para>
     ///   By default it the marshaller can be accessed as a property, but can be transformed into a method if you add constructor dependencies to <see cref="DynamoDbMarshallerOptionsAttribute.Converters" />
