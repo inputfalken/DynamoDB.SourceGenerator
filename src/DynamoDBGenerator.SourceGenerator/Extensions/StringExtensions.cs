@@ -5,7 +5,7 @@ namespace DynamoDBGenerator.SourceGenerator.Extensions;
 public static class StringExtensions
 {
     public static string ToEscapedIdentifier(this string str) =>
-        SyntaxFacts.GetKeywordKind(str) is SyntaxKind.None ? str : $"@{str}";
+        SyntaxFacts.GetKeywordKind(str) is SyntaxKind.None && SyntaxFacts.GetContextualKeywordKind(str) is SyntaxKind.None ? str : $"@{str}";
 
     public static IEnumerable<string> ScopeTo(this IEnumerable<string> content, string header) =>
         CreateScope(header, content);
