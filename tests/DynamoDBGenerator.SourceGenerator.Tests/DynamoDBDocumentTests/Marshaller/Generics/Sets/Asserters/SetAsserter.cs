@@ -16,7 +16,8 @@ public abstract class SetAsserter<TSet, TElement>(
     protected override IEnumerable<(Container<TSet> element, Dictionary<string, AttributeValue> attributeValues)>
         Arguments()
     {
-        yield return CreateArguments(seed);
+        // DynamoDB does not allow null elements in a set, see Marshall_NullElement_ShouldThrow.
+        yield return CreateArguments(seed.Where(x => x is not null));
     }
 
     protected (Container<TSet> element, Dictionary<string, AttributeValue> attributeValues) CreateArguments(
@@ -42,10 +43,27 @@ public abstract class SetAsserter<TSet, TElement>(
     }
 
     [Fact]
-    public void Marshall_Empty()
+    public void Marshall_Empty_ShouldThrow()
     {
-        var (text, attributeValues) = CreateArguments(Enumerable.Empty<TElement>());
-        MarshallImplementation(text).Should().BeEquivalentTo(attributeValues);
+        var (element, _) = CreateArguments(Enumerable.Empty<TElement>());
+        var act = () => MarshallImplementation(element);
+
+        act.Should().Throw<DynamoDBMarshallingException>()
+            .WithMessage("*empty*nullable*")
+            .Which.MemberName.Should().Be(nameof(Container<TSet>.Element));
+    }
+
+    [Fact]
+    public void Marshall_NullElement_ShouldThrow()
+    {
+        Assert.SkipWhen(default(TElement) is not null, $"A set of '{typeof(TElement).Name}' can not contain null.");
+
+        var (element, _) = CreateArguments(seed.Where(x => x is not null).Append(default!));
+        var act = () => MarshallImplementation(element);
+
+        act.Should().Throw<DynamoDBMarshallingException>()
+            .WithMessage("*null*")
+            .Which.MemberName.Should().Be($"{nameof(Container<TSet>.Element)}[UNKNOWN]");
     }
 
     [Fact]
