@@ -21,6 +21,17 @@ public partial class DateTimeTests : RecordMarshalAsserter<DateTime>
     {
         return ContainerMarshaller.Marshall(element);
     }
+
+    [Fact]
+    public void Unmarshall_UtcDateTime_KeepsUtcKind()
+    {
+        var utc = new DateTime(2023, 12, 31, 10, 0, 0, DateTimeKind.Utc);
+
+        var result = ContainerMarshaller.Unmarshall(ContainerMarshaller.Marshall(new Container<DateTime>(utc))).Element;
+
+        result.Should().Be(utc);
+        result.Kind.Should().Be(DateTimeKind.Utc);
+    }
 }
 
 [DynamoDBMarshaller(EntityType = typeof(Container<DateTime?>))]

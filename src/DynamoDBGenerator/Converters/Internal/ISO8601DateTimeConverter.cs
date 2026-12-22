@@ -9,7 +9,7 @@ internal sealed class ISO8601DateTimeConverter : IValueTypeConverter<DateTime>, 
 {
     public DateTime? Read(AttributeValue attributeValue)
     {
-        return DateTime.TryParse(attributeValue.S, CultureInfo.InvariantCulture, out var dateTime) ? dateTime : null;
+        return DateTime.TryParse(attributeValue.S, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dateTime) ? dateTime : null;
     }
 
     public AttributeValue Write(DateTime element)
