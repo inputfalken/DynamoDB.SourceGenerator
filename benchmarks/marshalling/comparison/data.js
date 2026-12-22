@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797945037233,
+  "lastUpdate": 1797949737726,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5184,6 +5184,54 @@ window.BENCHMARK_DATA = {
             "value": 6062.50520324707,
             "unit": "ns",
             "range": "± 114.5320077237529"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "stuart.b.lang@gmail.com",
+            "name": "Stuart Lang",
+            "username": "slang25"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "03f76c3101c90c2805c5e0d76b23d9a605f032eb",
+          "message": "Throw when marshalling an empty set or a set containing null (#223)\n\n* Add failing tests for sets DynamoDB rejects\n\nDynamoDB rejects an empty set and a set containing null, so marshalling\neither should throw a DynamoDBMarshallingException naming the member\nrather than build a request that will fail. This covers set members,\nsets inside lists and dictionaries, and expression values.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Throw when marshalling an empty set or a set containing null\n\nDynamoDB rejects both, so throw a DynamoDBMarshallingException naming\nthe member instead of sending a request that will fail. Every set goes\nthrough the From*Set helpers, so this covers set members, sets inside\nlists and dictionaries, and expression values. The empty-set message\npoints at a nullable set holding null as the way to store no values.\n\nUnmarshalling is unchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T15:26:49+01:00",
+          "tree_id": "7007a60886ec5593f6d0a29b89211b3a33e8e106",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/03f76c3101c90c2805c5e0d76b23d9a605f032eb"
+        },
+        "date": 1797949736893,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 645.4128972462246,
+            "unit": "ns",
+            "range": "± 5.089489135881869"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 6028.85710550944,
+            "unit": "ns",
+            "range": "± 58.94405081232518"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 606.3260747790337,
+            "unit": "ns",
+            "range": "± 11.453006445592232"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 6042.6018414704695,
+            "unit": "ns",
+            "range": "± 131.91176460282267"
           }
         ]
       }
