@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797954098424,
+  "lastUpdate": 1797957392518,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5472,6 +5472,54 @@ window.BENCHMARK_DATA = {
             "value": 8781.800201416016,
             "unit": "ns",
             "range": "± 37.1696457150989"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "407cfa1b9408924acd060c21a552c77cf9907f9f",
+          "message": "Avoid name clashes in generated code (#232)\n\n* Read and write values independently of the current culture\n\n* Enable .NET code analysis for the library and generator\n\n* Build C# in CodeQL so generated code is analyzed\n\n* Fix naming warnings instead of disabling the rules\n\n* Call generated classes by their full name to avoid name clashes\n\n* Support property names that clash with generated names\n\n* Rename EnumConversion.Integer to Number\n\n* Test conversions under other cultures\n\n* Test property names that clash with generated names\n\n* Make the generator's type cache thread-safe (#233)\n\n* Support more names that clash with generated code\n\n* Support members named MarshallerOptions\n\n* Support members named like the generated trackers\n\n* Rename generated types only when an inherited member clashes\n\n* Avoid hiding warnings when a base type also has a marshaller",
+          "timestamp": "2026-12-22T17:34:26+01:00",
+          "tree_id": "3fd19e720cfbcf918b08089a9456dda46248e50f",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/407cfa1b9408924acd060c21a552c77cf9907f9f"
+        },
+        "date": 1797957391931,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 1413.3737578758826,
+            "unit": "ns",
+            "range": "± 2.891478001875891"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 12161.875723031852,
+            "unit": "ns",
+            "range": "± 31.76311650727417"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 1210.5182589213052,
+            "unit": "ns",
+            "range": "± 17.107642485318628"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 10710.880457196918,
+            "unit": "ns",
+            "range": "± 98.31868266662933"
           }
         ]
       }
