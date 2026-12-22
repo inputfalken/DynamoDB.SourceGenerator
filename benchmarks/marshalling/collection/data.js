@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797953359751,
+  "lastUpdate": 1797953731149,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling": [
@@ -9912,6 +9912,90 @@ window.BENCHMARK_DATA = {
             "value": 386.23981450733385,
             "unit": "ns",
             "range": "± 8.567323603915064"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "21f5a231bb5394f2c4cc803afc5af961a5fbaf12",
+          "message": "Trim CodeQL workflow (#237)\n\n* Read and write values independently of the current culture\n\n* Enable .NET code analysis for the library and generator\n\n* Build C# in CodeQL so generated code is analyzed\n\n* Fix naming warnings instead of disabling the rules\n\n* Rename EnumConversion.Integer to Number\n\n* Test conversions under other cultures\n\n* Trim CodeQL workflow",
+          "timestamp": "2026-12-22T16:31:31+01:00",
+          "tree_id": "11e17e75123d2f501fd105adeee51dda9336c4a5",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/21f5a231bb5394f2c4cc803afc5af961a5fbaf12"
+        },
+        "date": 1797953730573,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 149.61676178659712,
+            "unit": "ns",
+            "range": "± 0.8406288127744342"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 222.49555282933372,
+            "unit": "ns",
+            "range": "± 1.4305130899797733"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 66.83417005198342,
+            "unit": "ns",
+            "range": "± 0.26041656977067507"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 60.16470386981964,
+            "unit": "ns",
+            "range": "± 0.8767230704007846"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 132.96209144592285,
+            "unit": "ns",
+            "range": "± 0.8348685899509182"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 265.3226490020752,
+            "unit": "ns",
+            "range": "± 1.7544556829199758"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 57.31856852311354,
+            "unit": "ns",
+            "range": "± 0.16906066232113173"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 79.9094233473142,
+            "unit": "ns",
+            "range": "± 1.4755645873259147"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 190.69503637949626,
+            "unit": "ns",
+            "range": "± 0.7320962035776114"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 450.97543791362216,
+            "unit": "ns",
+            "range": "± 3.5875053439399305"
           }
         ]
       }
