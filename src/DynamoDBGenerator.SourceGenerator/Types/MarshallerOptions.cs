@@ -9,30 +9,106 @@ public readonly struct MarshallerOptions
     private readonly INamedTypeSymbol _convertersType;
     private readonly int _enumStrategy;
     // TODO name needs to take namespace etc into account in order to make it accessible from the outside.
-    private const string TypeName = "MarshallerOptions";
-    public const string FieldReference = "_options";
+    private const string DefaultTypeName = "MarshallerOptions";
+    public const string FieldReference = "___options___";
     public const string ParamReference = "options";
     private const string ConvertersProperty = "Converters";
     private readonly string _converterFullPath;
+    private readonly string _namespacePrefix;
+    private readonly string _typeName;
+    private readonly INamedTypeSymbol _originalType;
+    private readonly HashSet<string> _clashingNames;
+    public Func<ITypeSymbol, DynamoDbDataMember[]> GetDynamoDbProperties { get; }
     public string FullName { get; }
     public string FieldDeclaration { get; }
 
+    public string QualifyWithNamespace(string typeName) => $"{_namespacePrefix}{typeName}";
     public bool IsUnknown(TypeIdentifier typeIdentifier) => typeIdentifier is UnknownType && IsConvertable(typeIdentifier) is false;
-    public bool IsConvertable(TypeIdentifier typeIdentifier) => typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum || Converters.ContainsKey(typeIdentifier.TypeSymbol);
+    public bool IsConvertable(TypeIdentifier typeIdentifier) => IsConvertable(typeIdentifier, Converters);
+
+    private static bool IsConvertable(TypeIdentifier typeIdentifier, Dictionary<ISymbol?, KeyValuePair<string, ITypeSymbol>> converters) =>
+        typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum || converters.ContainsKey(typeIdentifier.TypeSymbol);
 
     private MarshallerOptions(
         INamedTypeSymbol originalType,
         INamedTypeSymbol convertersType,
         IEnumerable<KeyValuePair<string, ITypeSymbol>> converters,
-        int enumStrategy
+        int enumStrategy,
+        IEnumerable<DynamoDBMarshallerArguments> arguments
     )
     {
-        Converters = converters.ToDictionary(x => x.Value, x => x, SymbolEqualityComparer.Default);
+        var convertersByType = converters.ToDictionary(x => x.Value, x => x, SymbolEqualityComparer.Default);
+        var getDynamoDbProperties = TypeExtensions.CacheFactory(
+            SymbolEqualityComparer.IncludeNullability,
+            TypeExtensions.GetDynamoDbProperties
+        );
+        var marshalledMembers = IsMarshalled(originalType, arguments, getDynamoDbProperties, x => IsConvertable(x, convertersByType))
+            ? getDynamoDbProperties(originalType)
+            : Array.Empty<DynamoDbDataMember>();
+        var clashingNames = new HashSet<string>(
+            originalType.GetMembers().Select(x => x.Name).Concat(marshalledMembers.Select(x => x.DataMember.Name))
+        );
+
+        Converters = convertersByType;
+        GetDynamoDbProperties = getDynamoDbProperties;
+        _clashingNames = clashingNames;
         _convertersType = convertersType;
         _enumStrategy = enumStrategy;
         _converterFullPath = _convertersType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{TypeName}";
+        _originalType = originalType;
+        _typeName = ToAvailableName(DefaultTypeName, clashingNames.Contains);
+        FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{_typeName}";
+        _namespacePrefix = originalType.ContainingNamespace.IsGlobalNamespace
+            ? "global::"
+            : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
+    }
+
+    public string QualifyWithOriginalType(string typeName) =>
+        $"{_originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{typeName}";
+
+    public string TrackerTypeName(ITypeSymbol trackedType, string typeName)
+    {
+        var (clashingNames, members) = (_clashingNames, GetDynamoDbProperties(trackedType));
+
+        return ToAvailableName(typeName, x => clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x));
+    }
+
+    private static string ToAvailableName(string typeName, Func<string, bool> isTaken) =>
+        isTaken(typeName) ? ToAvailableName($"Generated{typeName}", isTaken) : typeName;
+
+    private static bool IsMarshalled(
+        INamedTypeSymbol type,
+        IEnumerable<DynamoDBMarshallerArguments> arguments,
+        Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties,
+        Func<TypeIdentifier, bool> isConvertable
+    )
+    {
+        var handledTypes = new HashSet<TypeIdentifier>(Types.TypeIdentifier.Default);
+
+        return arguments
+            .SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType })
+            .SelectMany(WithDependencies)
+            .Any(x => BaseTypes(x.TypeSymbol).Prepend(x.TypeSymbol).Contains(type, SymbolEqualityComparer.Default));
+
+        IEnumerable<TypeIdentifier> WithDependencies(TypeIdentifier typeIdentifier) =>
+            handledTypes.Add(typeIdentifier)
+                ? Dependencies(typeIdentifier).SelectMany(WithDependencies).Prepend(typeIdentifier)
+                : Enumerable.Empty<TypeIdentifier>();
+
+        IEnumerable<TypeIdentifier> Dependencies(TypeIdentifier typeIdentifier) => typeIdentifier switch
+        {
+            _ when isConvertable(typeIdentifier) => Enumerable.Empty<TypeIdentifier>(),
+            SingleGeneric x => new[] { x.T },
+            KeyValueGeneric x => new[] { x.TValue },
+            _ => getDynamoDbProperties(typeIdentifier.TypeSymbol).Select(x => x.DataMember.TypeIdentifier)
+        };
+    }
+
+    private static IEnumerable<ITypeSymbol> BaseTypes(ITypeSymbol type)
+    {
+        for (var baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)
+            yield return baseType;
     }
 
     public string? TryInstantiate()
@@ -96,15 +172,20 @@ public readonly struct MarshallerOptions
     {
         get
         {
-            var body = $"public {TypeName} ({_converterFullPath} converters)"
+            var body = $"public {_typeName} ({_converterFullPath} converters)"
                 .CreateScope($"{ConvertersProperty} = converters;")
                 .Append($"public {_converterFullPath} {ConvertersProperty} {{ get; }}");
 
-            return $"public sealed class {TypeName}".CreateScope(body);
+            return $"public sealed class {_typeName}".CreateScope(body);
         }
     }
 
-    public static MarshallerOptions Create(INamedTypeSymbol orignalType,INamedTypeSymbol converterTypeSymbol, int enumStrategy)
+    public static MarshallerOptions Create(
+        INamedTypeSymbol orignalType,
+        INamedTypeSymbol converterTypeSymbol,
+        int enumStrategy,
+        IEnumerable<DynamoDBMarshallerArguments> arguments
+    )
     {
         var keyValuePairs = converterTypeSymbol
             .GetMembersToObject()
@@ -112,7 +193,7 @@ public readonly struct MarshallerOptions
             .Where(x => x.HasValue)
             .Select(x => x!.Value);
 
-        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy);
+        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments);
     }
 
     private static KeyValuePair<string, ITypeSymbol>? ConverterDataMemberOrNull(ISymbol symbol)

@@ -415,6 +415,7 @@ public class MyCustomConverters : AttributeValueConverters
 {
     // If you take constructor parameters, the source generator will recongnize it and change the way you access it into an method.
     // It's recommended to call the method once and save it into a class member.
+    // The method takes the generated MarshallerOptions, named GeneratedMarshallerOptions if your type already has a member called MarshallerOptions.
     public MyCustomConverters()
     {
         // Override the default behaviour.

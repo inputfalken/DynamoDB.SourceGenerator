@@ -11,11 +11,11 @@ public static class AttributeExpressionValue
 {
     private const string Suffix = "Values";
 
-    private static readonly Func<ITypeSymbol, string> TypeName =
+    private static readonly Func<ITypeSymbol, string> DefaultTypeName =
         TypeExtensions.SuffixedTypeSymbolNameFactory(Suffix, SymbolEqualityComparer.Default);
 
-    private static readonly Func<ITypeSymbol, ITypeSymbol, string> GlobalTypeName =
-        TypeExtensions.SuffixedFullyQualifiedTypeName(Suffix, SymbolEqualityComparer.Default);
+    private static string TypeName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
+        options.TrackerTypeName(typeSymbol, DefaultTypeName(typeSymbol));
 
     private const string ValueProvider = "valueIdProvider";
 
@@ -28,7 +28,7 @@ public static class AttributeExpressionValue
         MarshallerOptions options
     )
     {
-        const string self = "_this";
+        const string self = "___this___";
         var constructorFieldAssignments = dataMembers
             .Select(x => x.IsUnknown
                 ? $"{x.DDB.DataMember.NameAsPrivateField} = new (() => new ({ValueProvider}, {MarshallerOptions.ParamReference}));"
@@ -47,13 +47,13 @@ public static class AttributeExpressionValue
                 yield return
                     $"private readonly Lazy<{fieldDeclaration.AttributeReference}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
                 yield return
-                    $"public {fieldDeclaration.AttributeReference} {fieldDeclaration.DDB.DataMember.Name} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
+                    $"public {fieldDeclaration.AttributeReference} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
             }
             else
             {
                 yield return $"private readonly Lazy<string> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
                 yield return
-                    $"public string {fieldDeclaration.DDB.DataMember.Name} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
+                    $"public string {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
             }
         }
 
@@ -95,13 +95,13 @@ public static class AttributeExpressionValue
         (bool IsUnknown, DynamoDbDataMember DDB, string AttributeReference, string AttributeInterfaceName) x,
         MarshallerOptions options)
     {
-        var accessPattern = $"entity.{x.DDB.DataMember.Name}";
+        var accessPattern = $"entity.{x.DDB.DataMember.NameAsIdentifier}";
 
         if (x.IsUnknown)
         {
             return x.DDB.DataMember.TypeIdentifier.TypeSymbol.NotNullIfStatement(
                     accessPattern,
-                    $"foreach (var x in ({x.DDB.DataMember.Name} as {x.AttributeInterfaceName}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
+                    $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {x.AttributeInterfaceName}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
                         .CreateScope("yield return x;")
                 )
                 .ScopeTo($"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)");
@@ -111,7 +111,7 @@ public static class AttributeExpressionValue
         return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(
             x.DDB.DataMember.TypeIdentifier.TypeSymbol.NotNullIfStatement(
                 accessPattern,
-                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, $"entity.{x.DDB.DataMember.Name}", $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
+                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, $"entity.{x.DDB.DataMember.NameAsIdentifier}", $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
             ));
     }
 
@@ -135,13 +135,13 @@ public static class AttributeExpressionValue
                 .Select(x => (
                     IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier),
                     DDB: x,
-                    AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol),
+                    AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol, options),
                     AttributeInterfaceName:
                     $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{x.DataMember.TypeIdentifier.AnnotatedString}>"
                 ))
                 .ToArray();
 
-        var structName = TypeName(typeIdentifier.TypeSymbol);
+        var structName = TypeName(typeIdentifier.TypeSymbol, options);
         var interfaceName =
             $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.AnnotatedString}>";
 
@@ -155,13 +155,13 @@ public static class AttributeExpressionValue
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string GloballyAccessibleName(ITypeSymbol parentClass, ITypeSymbol nestedClass) =>
-        GlobalTypeName(parentClass, nestedClass);
+    internal static string GloballyAccessibleName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
+        options.QualifyWithOriginalType(TypeName(typeSymbol, options));
 
-    internal static (IEnumerable<string> method, string typeName) RootSignature(ITypeSymbol parentClass,
-        ITypeSymbol nestedClass)
+    internal static (IEnumerable<string> method, string typeName) RootSignature(ITypeSymbol typeSymbol,
+        MarshallerOptions options)
     {
-        var typeName = GlobalTypeName(parentClass, nestedClass);
+        var typeName = GloballyAccessibleName(typeSymbol, options);
         return (
             $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
                 .CreateScope(

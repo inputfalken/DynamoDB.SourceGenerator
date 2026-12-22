@@ -80,7 +80,7 @@ internal static class Constants
         
         public static class AttributeValueUtilityFactory
         {
-            public const string ClassName = "MarshallHelper";
+            public const string ClassName = $"global::{Namespace.InternalFullName}.MarshallHelper";
             public const string ToAttributeValue = $"{ClassName}.ToAttributeValue";
             public const string Null = $"{ClassName}.Null";
             public const string ToList = $"{ClassName}.ToList";
@@ -101,7 +101,7 @@ internal static class Constants
         }
         public static class ExceptionHelper
         {
-            private const string ExceptionHelperClass = "ExceptionHelper";
+            private const string ExceptionHelperClass = $"global::{Namespace.InternalFullName}.ExceptionHelper";
             public const string NullExceptionMethod = $"{ExceptionHelperClass}.NotNull";
             public const string KeysArgumentNullExceptionMethod = $"{ExceptionHelperClass}.KeysArgumentNotNull";
             public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";

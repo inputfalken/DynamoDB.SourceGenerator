@@ -93,7 +93,7 @@ public abstract record TypeIdentifier
             {
                 var tupleElements = namedTypeSymbol.TupleElements
                     .Select(y =>
-                        $"{ToString(y.Type, $"{y.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}")} {y.Name}");
+                        $"{ToString(y.Type, $"{y.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}")} {y.Name.ToEscapedIdentifier()}");
                 return $"({string.Join(", ", tupleElements)})";
             }
 
