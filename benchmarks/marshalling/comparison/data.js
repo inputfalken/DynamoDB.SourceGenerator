@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797944624114,
+  "lastUpdate": 1797944870538,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5088,6 +5088,54 @@ window.BENCHMARK_DATA = {
             "value": 10937.335806274414,
             "unit": "ns",
             "range": "± 177.2164550906279"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9116d87c086ccd18f08f37ae378d28d192c35bce",
+          "message": "Ship only the generator in the package (#227)",
+          "timestamp": "2026-12-22T14:05:36+01:00",
+          "tree_id": "2e396ba83d6170e9b84ec4677f2a4f2962e3df66",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/9116d87c086ccd18f08f37ae378d28d192c35bce"
+        },
+        "date": 1797944869797,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 1454.899329321725,
+            "unit": "ns",
+            "range": "± 5.692748529551307"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 12352.132303873697,
+            "unit": "ns",
+            "range": "± 186.14445055068614"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 1172.9923824310304,
+            "unit": "ns",
+            "range": "± 13.267246936286323"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 10288.899863688152,
+            "unit": "ns",
+            "range": "± 77.97563721911546"
           }
         ]
       }
