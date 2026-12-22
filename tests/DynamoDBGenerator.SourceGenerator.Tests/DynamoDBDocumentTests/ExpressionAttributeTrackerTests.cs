@@ -118,6 +118,25 @@ public partial class ExpressionAttributeTrackerTests
         field4.Should().Be("#Person2.#Address.#Street.#Name");
     }
 
+    [Fact]
+    public void AttributeExpressionNameTracker_WholeNestedObjects_TracksAttributeNames()
+    {
+        var nameTracker = DuplicatedNavigationPropertiesMarshaller.AttributeExpressionNameTracker();
+
+        nameTracker.Person1.ToString().Should().Be("#Person1");
+        nameTracker.Person2.Address.ToString().Should().Be("#Person2.#Address");
+
+        (nameTracker as IAttributeExpressionNameTracker)
+            .AccessedNames()
+            .Should()
+            .BeEquivalentTo(new[]
+            {
+                new KeyValuePair<string, string>("#Person1", "Person1"),
+                new KeyValuePair<string, string>("#Person2", "Person2"),
+                new KeyValuePair<string, string>("#Address", "Address")
+            });
+    }
+
     [Theory]
     [InlineData(5)]
     [InlineData(10)]

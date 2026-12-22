@@ -75,7 +75,7 @@ public static class AttributeExpressionName
 
         var yields = dataMembers
             .SelectMany(YieldSelector)
-            .Concat($"if ({self}.IsValueCreated)".CreateScope(@$"yield return new ({self}.Value, ""{typeSymbol.Name}"");"));
+            .DefaultIfEmpty("yield break;");
 
         foreach (var s in
                  $"IEnumerable<KeyValuePair<string, string>> {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}()"
