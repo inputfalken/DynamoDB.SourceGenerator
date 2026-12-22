@@ -14,9 +14,6 @@ public static class TypeExtensions
 
     public static string TypeDeclaration(this INamedTypeSymbol type)
     {
-        if (type.DeclaredAccessibility is not Accessibility.Public)
-            throw new NotImplementedException("Only public types are supported");
-
         var kind = type switch
         {
             { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",

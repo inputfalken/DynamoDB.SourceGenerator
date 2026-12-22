@@ -66,6 +66,9 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
     private static (MarshallerOptions, DynamoDBMarshallerArguments[]) CreateArguments(INamedTypeSymbol type,
         Compilation compilation)
     {
+        if (type is not {DeclaredAccessibility: Accessibility.Public, ContainingType: null, IsGenericType: false})
+            throw new NotSupportedException("Only public types that are neither nested nor generic are supported");
+
         var attributes = type.GetAttributes();
         var marshallerOptionNamedArguments = attributes
             .Where(x => x.AttributeClass is
