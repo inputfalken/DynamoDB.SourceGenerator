@@ -58,7 +58,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             }
             catch (Exception e)
             {
-                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e.Message));
+                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
             }
         }
     }
@@ -117,7 +117,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                         .FirstOrDefault() is { } entityType1
                         ? entityType1.Value is { Value: INamedTypeSymbol et }
                             ? et
-                            : throw new ArgumentException(
+                            : throw new NotSupportedException(
                                 $"Could not determine type conversion from argument '{entityType1.Key}'.")
                         : type;
 
@@ -134,7 +134,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                             .FirstOrDefault() is { } argumentType
                             ? argumentType.Value is { Value: INamedTypeSymbol namedTypeSymbol }
                                 ? namedTypeSymbol
-                                : throw new ArgumentException(
+                                : throw new NotSupportedException(
                                     $"Could not determine type conversion from argument '{argumentType.Key}'.")
                             : null,
                         propertyName.Value?.ToString()

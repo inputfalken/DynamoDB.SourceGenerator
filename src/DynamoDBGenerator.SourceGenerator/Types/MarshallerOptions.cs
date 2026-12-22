@@ -41,7 +41,7 @@ public readonly struct MarshallerOptions
             .GroupBy(x => x.Value, x => x.Key, SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
-                x => x.Count() is 1 ? x.First() : throw new ArgumentException($"'{x.Key}' has several converters: {string.Join(", ", x)}"),
+                x => x.Count() is 1 ? x.First() : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x)}"),
                 SymbolEqualityComparer.Default
             );
         var getDynamoDbProperties = TypeExtensions.CacheFactory(
