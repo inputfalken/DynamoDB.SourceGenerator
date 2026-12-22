@@ -33,7 +33,7 @@ public static class AttributeExpressionName
         (bool IsUnknown, DynamoDbDataMember DDB, string DbRef, string AttributeReference, string AttributeInterfaceName)[] dataMembers,
         string structName)
     {
-        const string self = "_this";
+        const string self = "___this___";
         var constructorFieldAssignments = dataMembers
             .Select(x =>
             {
@@ -88,12 +88,12 @@ public static class AttributeExpressionName
         (bool IsUnknown, DynamoDbDataMember DDB, string DbRef, string AttributeReference, string AttributeInterfaceName)
             x)
     {
-        var camelCase = x.DDB.DataMember.NameAsCamelCase;
+        var localVariable = x.DDB.DataMember.NameAsLocalVariable;
         if (x.IsUnknown)
         {
             var scope =
-                $@"if (new KeyValuePair<string, string>(""{x.DbRef}"", ""{x.DDB.AttributeName}"") is var {camelCase} && {SetFieldName}.Add({camelCase}))"
-                    .CreateScope($"yield return {camelCase};")
+                $@"if (new KeyValuePair<string, string>(""{x.DbRef}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
+                    .CreateScope($"yield return {localVariable};")
                     .Concat(
                         $"foreach (var x in ({x.DDB.DataMember.Name} as {x.AttributeInterfaceName}).{AttributeExpressionNameTrackerInterfaceAccessedNames}())"
                             .CreateScope("yield return x;"));
@@ -101,8 +101,8 @@ public static class AttributeExpressionName
         }
 
         return
-            $@"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated && new KeyValuePair<string, string>(""{x.DbRef}"", ""{x.DDB.AttributeName}"") is var {camelCase} && {SetFieldName}.Add({camelCase}))"
-                .CreateScope($"yield return {camelCase};");
+            $@"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated && new KeyValuePair<string, string>(""{x.DbRef}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
+                .CreateScope($"yield return {localVariable};");
     }
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, Func<ITypeSymbol, DynamoDbDataMember[]> fn,

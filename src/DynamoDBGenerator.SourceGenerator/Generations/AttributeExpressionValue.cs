@@ -28,7 +28,7 @@ public static class AttributeExpressionValue
         MarshallerOptions options
     )
     {
-        const string self = "_this";
+        const string self = "___this___";
         var constructorFieldAssignments = dataMembers
             .Select(x => x.IsUnknown
                 ? $"{x.DDB.DataMember.NameAsPrivateField} = new (() => new ({ValueProvider}, {MarshallerOptions.ParamReference}));"

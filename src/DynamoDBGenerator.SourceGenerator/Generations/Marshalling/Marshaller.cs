@@ -26,9 +26,9 @@ internal static partial class Marshaller
                 var marshallerInvocation = InvokeMarshallerMethod(x.DataMember.TypeIdentifier, accessPattern, $"\"{x.DataMember.Name}\"", options);
 
                 var assignment = x.DataMember.TypeIdentifier.IsSupposedToBeNull
-                    ? $"if ({x.DataMember.NameAsCamelCase} is not null)"
-                        .CreateScope($"{DictionaryReference}[\"{x.AttributeName}\"] = {x.DataMember.NameAsCamelCase};")
-                        .Prepend($"var {x.DataMember.NameAsCamelCase} = {marshallerInvocation};")
+                    ? $"if ({x.DataMember.NameAsLocalVariable} is not null)"
+                        .CreateScope($"{DictionaryReference}[\"{x.AttributeName}\"] = {x.DataMember.NameAsLocalVariable};")
+                        .Prepend($"var {x.DataMember.NameAsLocalVariable} = {marshallerInvocation};")
                     : new[] { $"{DictionaryReference}[\"{x.AttributeName}\"] = {marshallerInvocation};" };
                 
                 return (

@@ -14,7 +14,7 @@ public readonly struct DataMember
         BaseSymbol = symbol;
         IsAssignable = isAssignable;
         NameAsPrivateField = fieldName.ToPrivateFieldFromPascal();
-        NameAsCamelCase = fieldName.ToCamelCaseFromPascal();
+        NameAsLocalVariable = $"{fieldName.ToCamelCaseFromPascal()}Value";
         TypeIdentifier = type.TypeIdentifier();
     }
 
@@ -48,6 +48,6 @@ public readonly struct DataMember
 
     public TypeIdentifier TypeIdentifier { get; }
     public string NameAsPrivateField { get; }
-    public string NameAsCamelCase { get; }
+    public string NameAsLocalVariable { get; }
     public bool IsAssignable { get; }
 }

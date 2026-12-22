@@ -10,7 +10,7 @@ public readonly struct MarshallerOptions
     private readonly int _enumStrategy;
     // TODO name needs to take namespace etc into account in order to make it accessible from the outside.
     private const string TypeName = "MarshallerOptions";
-    public const string FieldReference = "_options";
+    public const string FieldReference = "___options___";
     public const string ParamReference = "options";
     private const string ConvertersProperty = "Converters";
     private readonly string _converterFullPath;
