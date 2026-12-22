@@ -11,11 +11,11 @@ public static class AttributeExpressionValue
 {
     private const string Suffix = "Values";
 
-    private static readonly Func<ITypeSymbol, string> TypeName =
+    private static readonly Func<ITypeSymbol, string> DefaultTypeName =
         TypeExtensions.SuffixedTypeSymbolNameFactory(Suffix, SymbolEqualityComparer.Default);
 
-    private static readonly Func<ITypeSymbol, ITypeSymbol, string> GlobalTypeName =
-        TypeExtensions.SuffixedFullyQualifiedTypeName(Suffix, SymbolEqualityComparer.Default);
+    private static string TypeName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
+        options.TrackerTypeName(typeSymbol, DefaultTypeName(typeSymbol));
 
     private const string ValueProvider = "valueIdProvider";
 
@@ -135,13 +135,13 @@ public static class AttributeExpressionValue
                 .Select(x => (
                     IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier),
                     DDB: x,
-                    AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol),
+                    AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol, options),
                     AttributeInterfaceName:
                     $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{x.DataMember.TypeIdentifier.AnnotatedString}>"
                 ))
                 .ToArray();
 
-        var structName = TypeName(typeIdentifier.TypeSymbol);
+        var structName = TypeName(typeIdentifier.TypeSymbol, options);
         var interfaceName =
             $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.AnnotatedString}>";
 
@@ -155,13 +155,13 @@ public static class AttributeExpressionValue
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string GloballyAccessibleName(ITypeSymbol parentClass, ITypeSymbol nestedClass) =>
-        GlobalTypeName(parentClass, nestedClass);
+    internal static string GloballyAccessibleName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
+        options.QualifyWithOriginalType(TypeName(typeSymbol, options));
 
-    internal static (IEnumerable<string> method, string typeName) RootSignature(ITypeSymbol parentClass,
-        ITypeSymbol nestedClass)
+    internal static (IEnumerable<string> method, string typeName) RootSignature(ITypeSymbol typeSymbol,
+        MarshallerOptions options)
     {
-        var typeName = GlobalTypeName(parentClass, nestedClass);
+        var typeName = GloballyAccessibleName(typeSymbol, options);
         return (
             $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
                 .CreateScope(

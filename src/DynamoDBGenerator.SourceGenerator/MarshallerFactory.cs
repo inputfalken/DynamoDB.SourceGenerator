@@ -9,7 +9,6 @@ namespace DynamoDBGenerator.SourceGenerator;
 public static class MarshallerFactory
 {
     private static IEnumerable<string> CreateImplementations(
-        ITypeSymbol parentType,
         DynamoDBMarshallerArguments[] arguments,
         MarshallerOptions options)
     {
@@ -18,9 +17,9 @@ public static class MarshallerFactory
         IEnumerable<string> CollectionSelector(DynamoDBMarshallerArguments argument)
         {
             var (expressionValueMethod, valueTrackerTypeName) =
-                AttributeExpressionValue.RootSignature(parentType, argument.ArgumentType.TypeSymbol);
+                AttributeExpressionValue.RootSignature(argument.ArgumentType.TypeSymbol, options);
             var (expressionMethodName, nameTrackerTypeName) =
-                AttributeExpressionName.RootSignature(parentType, argument.EntityTypeSymbol.TypeSymbol);
+                AttributeExpressionName.RootSignature(argument.EntityTypeSymbol.TypeSymbol, options);
             var constructor =
                 $"public {argument.ImplementationName}({options.FullName} {MarshallerOptions.ParamReference})"
                     .CreateScope($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};",
@@ -39,7 +38,6 @@ public static class MarshallerFactory
     }
 
     private static IEnumerable<string> PublicAccessibility(
-        ITypeSymbol parentType,
         DynamoDBMarshallerArguments[] arguments,
         MarshallerOptions options
     )
@@ -48,9 +46,9 @@ public static class MarshallerFactory
             .Select(x =>
             {
                 var valueTrackerTypeName =
-                    AttributeExpressionValue.GloballyAccessibleName(parentType, x.ArgumentType.TypeSymbol);
+                    AttributeExpressionValue.GloballyAccessibleName(x.ArgumentType.TypeSymbol, options);
                 var nameTrackerTypeName =
-                    AttributeExpressionName.GloballyAccessibleName(parentType, x.EntityTypeSymbol.TypeSymbol);
+                    AttributeExpressionName.GloballyAccessibleName(x.EntityTypeSymbol.TypeSymbol, options);
 
                 return options.TryInstantiate() switch
                 {
@@ -89,12 +87,12 @@ using {Constants.DynamoDBGenerator.Namespace.InternalFullName};";
                 originatingType
                     .TypeDeclaration()
                     .CreateScope(
-                        PublicAccessibility(originatingType, arguments, options)
+                        PublicAccessibility(arguments, options)
                             .Concat(options.ClassDeclaration)
                             .Concat(AttributeExpressionName.CreateClasses(arguments, dynamoDbProperties, options))
                             .Concat(AttributeExpressionValue.CreateClasses(arguments, dynamoDbProperties, options))
                     )
-                    .Concat(CreateImplementations(originatingType, arguments, options))
+                    .Concat(CreateImplementations(arguments, options))
                     .Concat(Marshaller.CreateClass(arguments, dynamoDbProperties, options))
                     .Concat(UnMarshaller.CreateClass(arguments, dynamoDbProperties, options))
             )

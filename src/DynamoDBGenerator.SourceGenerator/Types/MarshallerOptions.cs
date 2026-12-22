@@ -10,13 +10,13 @@ public readonly struct MarshallerOptions
     private readonly int _enumStrategy;
     // TODO name needs to take namespace etc into account in order to make it accessible from the outside.
     private const string DefaultTypeName = "MarshallerOptions";
-    private const string FallbackTypeName = "GeneratedMarshallerOptions";
     public const string FieldReference = "___options___";
     public const string ParamReference = "options";
     private const string ConvertersProperty = "Converters";
     private readonly string _converterFullPath;
     private readonly string _namespacePrefix;
     private readonly string _typeName;
+    private readonly INamedTypeSymbol _originalType;
     public string FullName { get; }
     public string FieldDeclaration { get; }
 
@@ -35,7 +35,8 @@ public readonly struct MarshallerOptions
         _convertersType = convertersType;
         _enumStrategy = enumStrategy;
         _converterFullPath = _convertersType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        _typeName = HasClashingMember(originalType) ? FallbackTypeName : DefaultTypeName;
+        _originalType = originalType;
+        _typeName = HasClashingMember(originalType, DefaultTypeName) ? ToFallbackName(DefaultTypeName) : DefaultTypeName;
         FullName = $"{originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{_typeName}";
         _namespacePrefix = originalType.ContainingNamespace.IsGlobalNamespace
             ? "global::"
@@ -43,11 +44,24 @@ public readonly struct MarshallerOptions
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
     }
 
-    private static bool HasClashingMember(INamedTypeSymbol type) => type
+    public string QualifyWithOriginalType(string typeName) =>
+        $"{_originalType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{typeName}";
+
+    public string TrackerTypeName(ITypeSymbol trackedType, string typeName) =>
+        HasClashingMember(_originalType, typeName) || HasMarshalledMember(trackedType, typeName)
+            ? ToFallbackName(typeName)
+            : typeName;
+
+    private static string ToFallbackName(string typeName) => $"Generated{typeName}";
+
+    private static bool HasClashingMember(INamedTypeSymbol type, string name) =>
+        type.GetMembers(name).Length > 0 || HasMarshalledMember(type, name);
+
+    private static bool HasMarshalledMember(ITypeSymbol type, string name) => type
         .GetMembersToObject()
-        .Where(x => x.Name is DefaultTypeName)
-        .Any(x => SymbolEqualityComparer.Default.Equals(x.ContainingType, type)
-                  || x is (IPropertySymbol or IFieldSymbol) and { IsStatic: false, DeclaredAccessibility: Accessibility.Public });
+        .Where(x => x.Name == name)
+        .Where(x => x is (IPropertySymbol or IFieldSymbol) and { IsStatic: false, DeclaredAccessibility: Accessibility.Public })
+        .Any(x => DynamoDbDataMember.IsIgnored(DynamoDbDataMember.GetDynamoDbAttributes(x)) is false);
 
     public string? TryInstantiate()
     {

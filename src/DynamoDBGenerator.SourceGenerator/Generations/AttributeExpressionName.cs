@@ -13,9 +13,10 @@ public static class AttributeExpressionName
     private const string SetFieldName = "___set___";
     private const string Suffix = "Names"; 
 
-    private static readonly Func<ITypeSymbol, string> TypeName = TypeExtensions.SuffixedTypeSymbolNameFactory(Suffix, SymbolEqualityComparer.Default);
+    private static readonly Func<ITypeSymbol, string> DefaultTypeName = TypeExtensions.SuffixedTypeSymbolNameFactory(Suffix, SymbolEqualityComparer.Default);
 
-    private static readonly Func<ITypeSymbol, ITypeSymbol, string> FullyQualifiedTypeName = TypeExtensions.SuffixedFullyQualifiedTypeName(Suffix, SymbolEqualityComparer.Default);
+    private static string TypeName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
+        options.TrackerTypeName(typeSymbol, DefaultTypeName(typeSymbol));
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments,
         Func<ITypeSymbol, DynamoDbDataMember[]> getDynamoDbProperties, MarshallerOptions options)
@@ -113,12 +114,12 @@ public static class AttributeExpressionName
                 IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier),
                 DDB: x,
                 DbRef: $"#{x.AttributeName}",
-                AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol),
+                AttributeReference: TypeName(x.DataMember.TypeIdentifier.TypeSymbol, options),
                 AttributeInterfaceName: AttributeExpressionNameTrackerInterface
             ))
             .ToArray();
 
-        var structName = TypeName(typeIdentifier.TypeSymbol);
+        var structName = TypeName(typeIdentifier.TypeSymbol, options);
 
         var @class =
             $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
@@ -127,12 +128,12 @@ public static class AttributeExpressionName
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string GloballyAccessibleName(ITypeSymbol parentClass, ITypeSymbol nestedClass) =>
-        FullyQualifiedTypeName(parentClass, nestedClass);
+    internal static string GloballyAccessibleName(ITypeSymbol typeSymbol, MarshallerOptions options) =>
+        options.QualifyWithOriginalType(TypeName(typeSymbol, options));
 
-    internal static (string method, string typeName) RootSignature(ITypeSymbol parentClass, ITypeSymbol nestedClass)
+    internal static (string method, string typeName) RootSignature(ITypeSymbol typeSymbol, MarshallerOptions options)
     {
-        var typeName = FullyQualifiedTypeName(parentClass, nestedClass);
+        var typeName = GloballyAccessibleName(typeSymbol, options);
         return (
             $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null, new HashSet<KeyValuePair<string ,string>>());",
             typeName);
