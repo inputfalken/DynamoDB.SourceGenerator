@@ -4,7 +4,6 @@
         <EnableNETAnalyzers>true</EnableNETAnalyzers>
         <AnalysisLevel>10.0-Recommended</AnalysisLevel>
         <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
-        <NoWarn>$(NoWarn);CA1707;CA1711;CA1716;CA1720</NoWarn>
     </PropertyGroup>
 
 </Project>

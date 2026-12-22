@@ -169,8 +169,8 @@ internal static partial class Marshaller
     {
         var typeSymbol = typeIdentifier.TypeSymbol;
         return typeIdentifier.IsSupposedToBeNull 
-            ? $"public static {Constants.AWSSDK_DynamoDBv2.AttributeValue}? {GetSerializationMethodName(typeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)"
-            : $"public static {Constants.AWSSDK_DynamoDBv2.AttributeValue} {GetSerializationMethodName(typeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
+            ? $"public static {Constants.AWSSDKDynamoDBv2.AttributeValue}? {GetSerializationMethodName(typeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)"
+            : $"public static {Constants.AWSSDKDynamoDBv2.AttributeValue} {GetSerializationMethodName(typeSymbol)}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
 
     private static IEnumerable<string> InitializeDictionary(IEnumerable<string> capacityCalculations)
@@ -178,12 +178,12 @@ internal static partial class Marshaller
         var capacityCalculation = string.Join(" + ", capacityCalculations);
         if (capacityCalculation is "")
         {
-            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDK_DynamoDBv2.AttributeValue}>(0);";
+            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>(0);";
         }
         else
         {
             yield return $"var capacity = {capacityCalculation};";
-            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDK_DynamoDBv2.AttributeValue}>(capacity);";
+            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>(capacity);";
         }
     }
 
@@ -199,7 +199,7 @@ internal static partial class Marshaller
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier)
     {
 
-        return $"public Dictionary<{nameof(String)}, {Constants.AWSSDK_DynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
+        return $"public Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
             .CreateScope(
                 $"ArgumentNullException.ThrowIfNull({ParamReference});",
                 $"return {ClassName}.{GetSerializationMethodName(typeIdentifier.TypeSymbol)}({ParamReference}, {MarshallerOptions.FieldReference});"

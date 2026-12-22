@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace DynamoDBGenerator.Options;
 
@@ -12,6 +13,7 @@ public enum EnumConversion
     ///         Use the underlying <see cref="int" /> value.
     ///     </para>
     /// </summary>
+    [SuppressMessage("Naming", "CA1720:Identifier contains type name", Justification = "Renaming breaks consumers.")]
     Integer = 1,
 
     /// <summary>
