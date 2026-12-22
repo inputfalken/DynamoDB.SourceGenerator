@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1794949896796,
+  "lastUpdate": 1797944478144,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -4992,6 +4992,54 @@ window.BENCHMARK_DATA = {
             "value": 7044.83540562221,
             "unit": "ns",
             "range": "± 20.214674297853136"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "600a8eecc7d2532e8eac08361e9b298ed8199e65",
+          "message": "Drop .NET 8 support and update dependencies (#225)\n\n* Drop .NET 8 support\n\n* Bump AWSSDK.DynamoDBv2 from 4.1.0 to 4.1.100.1\n\n* Bump Microsoft.NET.Test.Sdk from 18.12.0 to 18.13.0\n\n* Bump xunit.runner.visualstudio from 4.0.1 to 4.0.2\n\n* Bump xunit.v3 from 3.2.2 to 4.0.4 and use Microsoft.Testing.Platform",
+          "timestamp": "2026-12-22T13:58:16+01:00",
+          "tree_id": "104e87f7adec1eff45dc96adb365c7b32c561b80",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/600a8eecc7d2532e8eac08361e9b298ed8199e65"
+        },
+        "date": 1797944477191,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 689.009022585551,
+            "unit": "ns",
+            "range": "± 9.436604130105936"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 6601.640725708008,
+            "unit": "ns",
+            "range": "± 99.12607347610145"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 630.7429888495084,
+            "unit": "ns",
+            "range": "± 17.980012350149206"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 5731.9110978289345,
+            "unit": "ns",
+            "range": "± 303.44967733577255"
           }
         ]
       }
