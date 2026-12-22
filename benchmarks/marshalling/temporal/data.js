@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797944528772,
+  "lastUpdate": 1797944677270,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -8064,6 +8064,78 @@ window.BENCHMARK_DATA = {
             "value": 43.76251626610756,
             "unit": "ns",
             "range": "± 0.7530862513427437"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "06c5506083e731f768c37c95d587309f26dc3839",
+          "message": "Remove timestamp from generated code (#228)",
+          "timestamp": "2026-12-22T14:00:53+01:00",
+          "tree_id": "c19c54e629ce8b9fbb0ef015a96a67e9d9cdd7e3",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/06c5506083e731f768c37c95d587309f26dc3839"
+        },
+        "date": 1797944676529,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 154.10860934624304,
+            "unit": "ns",
+            "range": "± 0.18904489052376125"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 52.17670789957047,
+            "unit": "ns",
+            "range": "± 0.5385952212411738"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 106.7655858030686,
+            "unit": "ns",
+            "range": "± 0.4764990230713613"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 49.60882598956426,
+            "unit": "ns",
+            "range": "± 0.7735416891522663"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 181.97754513300382,
+            "unit": "ns",
+            "range": "± 0.6144579070979509"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 62.59011877907647,
+            "unit": "ns",
+            "range": "± 1.3803599554647825"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 140.1727521589824,
+            "unit": "ns",
+            "range": "± 0.17416374084851638"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 57.672758349350524,
+            "unit": "ns",
+            "range": "± 0.24297489462160587"
           }
         ]
       }
