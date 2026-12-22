@@ -13,8 +13,10 @@ public partial class PropertyNameClashTests
     public string? Entity { get; set; }
     public string? DataMember { get; set; }
     public string? AttributeValues { get; set; }
-    public string? AttributeValueMarshaller { get; set; }
-    public string? AttributeValueUnmarshaller { get; set; }
+    public string? ___AttributeValueMarshaller___ { get; set; }
+    public string? ___AttributeValueUnmarshaller___ { get; set; }
+    public string ExceptionHelper { get; set; } = string.Empty;
+    public string? MarshallHelper { get; set; }
 
     private static readonly PropertyNameClashTests Element = new()
     {
@@ -26,8 +28,10 @@ public partial class PropertyNameClashTests
         Entity = "6",
         DataMember = "7",
         AttributeValues = "8",
-        AttributeValueMarshaller = "9",
-        AttributeValueUnmarshaller = "10"
+        ___AttributeValueMarshaller___ = "9",
+        ___AttributeValueUnmarshaller___ = "10",
+        ExceptionHelper = "11",
+        MarshallHelper = "12"
     };
 
     [Fact]
@@ -59,7 +63,10 @@ public partial class PropertyNameClashTests
     {
         var tracker = PropertyNameClashTestsMarshaller.AttributeExpressionValueTracker();
 
-        string[] accessed = [tracker.Options, tracker.This, tracker.Set, tracker.Event];
+        string[] accessed =
+        [
+            tracker.Options, tracker.This, tracker.Set, tracker.Event, tracker.ExceptionHelper, tracker.MarshallHelper
+        ];
 
         ((IAttributeExpressionValueTracker<PropertyNameClashTests>)tracker).AccessedValues(Element)
             .ToDictionary(x => x.Key, x => x.Value.S)
@@ -68,7 +75,9 @@ public partial class PropertyNameClashTests
                 [accessed[0]] = Element.Options,
                 [accessed[1]] = Element.This,
                 [accessed[2]] = Element.Set,
-                [accessed[3]] = Element.Event
+                [accessed[3]] = Element.Event,
+                [accessed[4]] = Element.ExceptionHelper,
+                [accessed[5]] = Element.MarshallHelper
             });
     }
 }

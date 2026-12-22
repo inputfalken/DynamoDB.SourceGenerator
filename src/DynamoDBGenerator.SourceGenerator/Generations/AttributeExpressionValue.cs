@@ -47,13 +47,13 @@ public static class AttributeExpressionValue
                 yield return
                     $"private readonly Lazy<{fieldDeclaration.AttributeReference}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
                 yield return
-                    $"public {fieldDeclaration.AttributeReference} {fieldDeclaration.DDB.DataMember.Name} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
+                    $"public {fieldDeclaration.AttributeReference} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
             }
             else
             {
                 yield return $"private readonly Lazy<string> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
                 yield return
-                    $"public string {fieldDeclaration.DDB.DataMember.Name} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
+                    $"public string {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
             }
         }
 
@@ -95,13 +95,13 @@ public static class AttributeExpressionValue
         (bool IsUnknown, DynamoDbDataMember DDB, string AttributeReference, string AttributeInterfaceName) x,
         MarshallerOptions options)
     {
-        var accessPattern = $"entity.{x.DDB.DataMember.Name}";
+        var accessPattern = $"entity.{x.DDB.DataMember.NameAsIdentifier}";
 
         if (x.IsUnknown)
         {
             return x.DDB.DataMember.TypeIdentifier.TypeSymbol.NotNullIfStatement(
                     accessPattern,
-                    $"foreach (var x in ({x.DDB.DataMember.Name} as {x.AttributeInterfaceName}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
+                    $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {x.AttributeInterfaceName}).{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({accessPattern}))"
                         .CreateScope("yield return x;")
                 )
                 .ScopeTo($"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)");
@@ -111,7 +111,7 @@ public static class AttributeExpressionValue
         return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(
             x.DDB.DataMember.TypeIdentifier.TypeSymbol.NotNullIfStatement(
                 accessPattern,
-                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, $"entity.{x.DDB.DataMember.Name}", $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
+                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, $"entity.{x.DDB.DataMember.NameAsIdentifier}", $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
             ));
     }
 

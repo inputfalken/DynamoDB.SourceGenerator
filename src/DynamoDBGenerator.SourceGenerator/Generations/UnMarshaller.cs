@@ -11,14 +11,14 @@ public static class UnMarshaller
     private const string DataMember = "dataMember";
     private const string Dict = "dict";
     private static readonly Func<ITypeSymbol, string> GetDeserializationMethodName = TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
-    private const string UnMarshallerClass = "AttributeValueUnmarshaller";
+    private const string UnMarshallerClass = "___AttributeValueUnmarshaller___";
     private const string Value = "attributeValue";
     private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall, string Name)[] assignments)
     {
         const string indent = "    ";
         var type = typeIdentifier.TypeSymbol;
         if (type.IsTupleType)
-            yield return (true, assignments.Select(x => $"{indent}{x.DDB.DataMember.Name}: {x.MethodCall}"));
+            yield return (true, assignments.Select(x => $"{indent}{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
             var resolve = assignments
@@ -34,7 +34,7 @@ public static class UnMarshaller
                 {
                     return x.Key
                         ? (x.Key, x.Select(z => $"{indent}{z.Constructor!.Value.ParameterName} : {z.MethodCall}"))
-                        : (x.Key, x.Where(z => z.DDB.DataMember.IsAssignable).Select(z => $"{indent}{z.DDB.DataMember.Name} = {z.MethodCall}"));
+                        : (x.Key, x.Where(z => z.DDB.DataMember.IsAssignable).Select(z => $"{indent}{z.DDB.DataMember.NameAsIdentifier} = {z.MethodCall}"));
                 });
 
             foreach (var valueTuple in resolve)
@@ -270,7 +270,7 @@ public static class UnMarshaller
                 .Select(
                     x => x.DescendantNodes()
                         .OfType<AssignmentExpressionSyntax>()
-                        .Select(y => (MemberName: y.Left.ToString(), ParameterName: y.Right.ToString()))
+                        .Select(y => (MemberName: y.Left.ToString().TrimStart('@'), ParameterName: y.Right.ToString()))
                 )
                 .FirstOrDefault() ?? Enumerable.Empty<(string, string)>(),
             {IsRecord: true} when namedTypeSymbol.InstanceConstructors[0]
@@ -280,7 +280,7 @@ public static class UnMarshaller
                 .FirstOrDefault() is { } ctor => ctor
                 .DescendantNodes()
                 .OfType<ParameterSyntax>()
-                .Select(x => (MemberName: x.Identifier.Text, ParameterName: x.Identifier.Text)),
+                .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text)),
             _ => Array.Empty<(string, string)>()
         };
 

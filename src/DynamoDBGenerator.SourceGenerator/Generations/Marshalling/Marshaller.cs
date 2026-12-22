@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Generations.Marshalling;
 
 internal static partial class Marshaller
 {
-    private const string ClassName = "AttributeValueMarshaller";
+    private const string ClassName = "___AttributeValueMarshaller___";
     private const string DataMember = "dataMember";
     private const string DictionaryReference = "attributeValues";
     private static readonly Func<ITypeSymbol, string> GetSerializationMethodName = TypeExtensions.SuffixedTypeSymbolNameFactory(null, SymbolEqualityComparer.IncludeNullability);
@@ -21,7 +21,7 @@ internal static partial class Marshaller
         var properties = fn(typeIdentifier.TypeSymbol)
             .Select(x =>
             {
-                var accessPattern = $"{ParamReference}.{x.DataMember.Name}";
+                var accessPattern = $"{ParamReference}.{x.DataMember.NameAsIdentifier}";
 
                 var marshallerInvocation = InvokeMarshallerMethod(x.DataMember.TypeIdentifier, accessPattern, $"\"{x.DataMember.Name}\"", options);
 
