@@ -55,7 +55,7 @@ public readonly struct MarshallerOptions
         {
             return _enumStrategy switch
             {
-                ConversionStrategy.Integer => $"new AttributeValue {{ N = ((int){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture) }}",
+                ConversionStrategy.Number => $"new AttributeValue {{ N = ((int){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture) }}",
                 ConversionStrategy.Name => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
                 ConversionStrategy.NameCI => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
                 ConversionStrategy.LowerCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
@@ -76,7 +76,7 @@ public readonly struct MarshallerOptions
         {
             return _enumStrategy switch 
             {
-                ConversionStrategy.Integer => $"(Int32.TryParse({attributeValueParam}.N, global::System.Globalization.CultureInfo.InvariantCulture, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                ConversionStrategy.Number => $"(Int32.TryParse({attributeValueParam}.N, global::System.Globalization.CultureInfo.InvariantCulture, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
                 ConversionStrategy.Name => $"(Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, false, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
                 ConversionStrategy.NameCI 
                     or ConversionStrategy.LowerCase 
