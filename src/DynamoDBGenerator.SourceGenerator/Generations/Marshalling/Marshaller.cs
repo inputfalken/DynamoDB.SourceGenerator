@@ -51,15 +51,13 @@ internal static partial class Marshaller
 
     }
 
-    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
-    {
-        var hashset = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
+    private static IEnumerable<string> TypeContent(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
+        CodeFactory.Create(
+            arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }),
+            x => x.AnnotatedString,
+            x => CreateMethod(x, options)
+        ).Concat(KeyMarshaller.CreateKeys(arguments, options));
 
-        return arguments
-            .SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType })
-            .SelectMany(x => CodeFactory.Create(x, y => CreateMethod(y, options), hashset))
-            .Concat(KeyMarshaller.CreateKeys(arguments, options));
-    }
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryWriteConversion(typeIdentifier.TypeSymbol, ParamReference) is {} conversion)

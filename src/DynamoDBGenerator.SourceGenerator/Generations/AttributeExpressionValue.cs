@@ -9,7 +9,7 @@ namespace DynamoDBGenerator.SourceGenerator.Generations;
 
 public static class AttributeExpressionValue
 {
-    private const string Suffix = "Values";
+    internal const string Suffix = "Values";
 
     private const string ValueProvider = "valueIdProvider";
 
@@ -111,15 +111,8 @@ public static class AttributeExpressionValue
             .CreateScope(NotNullIfStatement(x.DDB.DataMember.TypeIdentifier, accessPattern, yields));
     }
 
-    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
-    {
-        // Using SymbolEqualityComparer.IncludeNullability can double classes when there's a None nullable property mixed with a nullable property
-        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
-
-        return arguments
-            .SelectMany(x =>
-                CodeFactory.Create(x.ArgumentType, y => CreateStruct(y, options), hashSet));
-    }
+    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
+        CodeFactory.Create(arguments.Select(x => x.ArgumentType), x => x.UnannotatedString, x => CreateStruct(x, options));
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {

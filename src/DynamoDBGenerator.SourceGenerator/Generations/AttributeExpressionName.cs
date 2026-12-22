@@ -11,19 +11,12 @@ public static class AttributeExpressionName
     private const string ConstructorAttributeName = "nameRef";
     private const string ConstructorSetName = "set";
     private const string SetFieldName = "___set___";
-    private const string Suffix = "Names"; 
+    internal const string Suffix = "Names"; 
     private const string AccessedName = "global::System.Collections.Generic.KeyValuePair<string, string>";
     private const string AccessedNames = $"global::System.Collections.Generic.HashSet<{AccessedName}>";
 
-    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options)
-    {
-        // Using SymbolEqualityComparer.IncludeNullability can double classes when there's a None nullable property mixed with a nullable property
-        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
-
-        return arguments
-            .SelectMany(x =>
-                CodeFactory.Create(x.EntityTypeSymbol, y => CreateStruct(y, options), hashSet));
-    }
+    internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
+        CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.UnannotatedString, x => CreateStruct(x, options));
 
     private static IEnumerable<string> TypeContent(
         ITypeSymbol typeSymbol,

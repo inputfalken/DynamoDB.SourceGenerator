@@ -68,14 +68,8 @@ internal static partial class Marshaller
                 yield return s;
         }
 
-        internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
-        {
-            var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
-
-            return arguments
-                .SelectMany(x => CodeFactory.Create(x.EntityTypeSymbol,
-                    y => StaticAttributeValueDictionaryKeys(y, options), hashSet));
-        }
+        internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options) =>
+            CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.AnnotatedString, x => StaticAttributeValueDictionaryKeys(x, options));
 
         private static IEnumerable<(string? IndexName, IEnumerable<string> assignments)> GetAssignments(
             DynamoDBKeyStructure keyStructure, MarshallerOptions options)

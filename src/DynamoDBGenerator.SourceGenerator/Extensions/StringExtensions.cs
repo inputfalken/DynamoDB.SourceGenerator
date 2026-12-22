@@ -37,6 +37,15 @@ public static class StringExtensions
         yield return "}";
     }
 
+    /// <summary>
+    /// Turns the full name of a type into an identifier that no other type has.
+    /// </summary>
+    public static string ToUniqueIdentifier(this string typeName) => string.Concat(
+        typeName
+            .Replace("global::", null)
+            .Select(x => x is '.' ? "_" : char.IsLetterOrDigit(x) ? $"{x}" : $"_{(int)x:X}_")
+    );
+
     public static string ToAlphaNumericMethodName(this string txt)
     {
         var index = 0;

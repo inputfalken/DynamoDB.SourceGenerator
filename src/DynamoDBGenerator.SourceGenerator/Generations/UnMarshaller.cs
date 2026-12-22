@@ -125,17 +125,8 @@ public static class UnMarshaller
         return $"public static {typeIdentifier.AnnotatedString} {typeIdentifier.AnnotatedName}({parameter}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
     
-    private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options)
-    {
-        var hashSet = new HashSet<ITypeSymbol>(SymbolEqualityComparer.IncludeNullability);
-        return arguments.SelectMany(x =>
-            CodeFactory.Create(
-                x.EntityTypeSymbol,
-                y => CreateMethod(y, options),
-                hashSet
-            )
-        );
-    }
+    private static IEnumerable<string> CreateTypeContents(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options) =>
+        CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.AnnotatedString, x => CreateMethod(x, options));
     
     private static string InvokeUnmarshallMethod(TypeIdentifier typeIdentifier, string paramReference, string dataMember, MarshallerOptions options, string marshallerOptionsReference = MarshallerOptions.ParamReference)
     {

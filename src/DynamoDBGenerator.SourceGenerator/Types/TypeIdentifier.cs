@@ -6,10 +6,6 @@ namespace DynamoDBGenerator.SourceGenerator.Types;
 
 public abstract record TypeIdentifier
 {
-    private static readonly SymbolDisplayFormat NameFormat = new(
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters
-    );
-
     protected TypeIdentifier(ITypeSymbol typeSymbol)
     {
         if (typeSymbol is { IsReferenceType: false, IsValueType: false })
@@ -24,7 +20,7 @@ public abstract record TypeIdentifier
         UnannotatedString = isNullableValueType ? displayString.Substring(0, displayString.Length - 1) : displayString;
         AnnotatedString = ToAnnotatedString(typeSymbol);
         UnannotatedName = typeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).ToAlphaNumericMethodName();
-        AnnotatedName = ToAnnotatedName(typeSymbol);
+        AnnotatedName = $"_{AnnotatedString.ToUniqueIdentifier()}";
     }
 
     /// <summary>
@@ -51,11 +47,11 @@ public abstract record TypeIdentifier
     public string AnnotatedString { get; }
     public string UnannotatedString { get; }
     /// <summary>
-    /// An identifier that is unique per nullability of the type.
+    /// An identifier that is unique per type and nullability.
     /// </summary>
     public string AnnotatedName { get; }
     /// <summary>
-    /// An identifier that is shared between all nullabilities of the type.
+    /// An identifier that is shared between all nullabilities of the type, and with types that have the same name elsewhere.
     /// </summary>
     public string UnannotatedName { get; }
 
@@ -64,8 +60,8 @@ public abstract record TypeIdentifier
     private static string ToAnnotatedString(ITypeSymbol typeSymbol)
     {
         var displayString = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        // Having `Annotated` and `None` produce append '?' is fine as long as `AnnotatedName` is giving them different names. Otherwise we could create broken signatures due to duplication.
-        var suffix = GetAnnotation(typeSymbol) is NullableAnnotation.NotAnnotated ? null : "?";
+        // An unconstrained `T?` is still annotated when `T` is a value type, although the type is then `T`.
+        var suffix = typeSymbol is { IsValueType: true } or { NullableAnnotation: NullableAnnotation.NotAnnotated } ? null : "?";
 
         return typeSymbol switch
         {
@@ -78,32 +74,6 @@ public abstract record TypeIdentifier
             _ => $"{displayString}{suffix}"
         };
     }
-
-    private static string ToAnnotatedName(ITypeSymbol typeSymbol)
-    {
-        var name = typeSymbol switch
-        {
-            IArrayTypeSymbol array => $"{nameof(Array)}_{ToAnnotatedName(array.ElementType)}",
-            INamedTypeSymbol { IsTupleType: true } tuple =>
-                string.Join("_", tuple.TupleElements.Select(x => $"{x.Name}_{ToAnnotatedName(x.Type)}")),
-            INamedTypeSymbol { OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T, TypeArguments.Length: > 0 } generic =>
-                $"{generic.Name}_{string.Join("_", generic.TypeArguments.Select(ToAnnotatedName))}",
-            _ => typeSymbol.ToDisplayString(NameFormat).ToAlphaNumericMethodName()
-        };
-
-        return GetAnnotation(typeSymbol) switch
-        {
-            NullableAnnotation.NotAnnotated => $"NN_{name}",
-            NullableAnnotation.Annotated => $"N_{name}",
-            _ => name
-        };
-    }
-
-    // An unconstrained `T?` is still annotated when `T` is a value type, although the type is then `T`.
-    private static NullableAnnotation GetAnnotation(ITypeSymbol typeSymbol) =>
-        typeSymbol is { IsValueType: true, OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T }
-            ? NullableAnnotation.NotAnnotated
-            : typeSymbol.NullableAnnotation;
 
     public string ReturnNullOrThrow(string dataMember)
     {
