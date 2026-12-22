@@ -3,103 +3,56 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "src/**"
+      - "tests/DynamoDBGenerator.SourceGenerator.Benchmarks/**"
+      - ".github/workflows/benchmark.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
-  deployments: write
+
+concurrency:
+  group: ${{ github.workflow }}
 
 jobs:
-  comparison:
-    name: Comparison Marshalling
+  marshalling:
+    name: ${{ matrix.suite }} Marshalling
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: Comparison
+            directory: comparison
+            alert: false
+          - suite: Temporal
+            directory: temporal
+            alert: true
+          - suite: Primitive
+            directory: primitive
+            alert: true
+          - suite: Collection
+            directory: collection
+            alert: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Run
-        run: dotnet run --project tests/DynamoDBGenerator.SourceGenerator.Benchmarks --configuration 'Release' -- --exporters 'JSON' --filter '*Marshalling.Comparison*' --memory --job 'Default'
+        run: dotnet run --project tests/DynamoDBGenerator.SourceGenerator.Benchmarks --configuration 'Release' -- --exporters 'JSON' --filter '*${{ matrix.suite }}Benchmarks*' --memory --job 'Default'
       - name: Store
-        uses: rhysd/github-action-benchmark@v1
+        uses: benchmark-action/github-action-benchmark@v1
         with:
-          name: Comparison Marshalling
+          name: ${{ matrix.suite }} Marshalling
           tool: 'benchmarkdotnet'
-          output-file-path: BenchmarkDotNet.Artifacts/results/DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks-report-full-compressed.json
+          output-file-path: BenchmarkDotNet.Artifacts/results/DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.${{ matrix.suite }}Benchmarks-report-full-compressed.json
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          auto-push: true
-          benchmark-data-dir-path: 'benchmarks/marshalling/comparison'
-          comment-on-alert: false
-          fail-on-alert: false
-          alert-comment-cc-users: '@inputfalken'
-  temporal:
-    name: Temporal Marshalling
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: 10.0.x
-      - name: Run
-        run: dotnet run --project tests/DynamoDBGenerator.SourceGenerator.Benchmarks --configuration 'Release' -- --exporters 'JSON' --filter '*TemporalBenchmarks*' --memory --job 'Default'
-      - name: Store
-        uses: rhysd/github-action-benchmark@v1
-        with:
-          name: Temporal Marshalling
-          tool: 'benchmarkdotnet'
-          output-file-path: BenchmarkDotNet.Artifacts/results/DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks-report-full-compressed.json
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          auto-push: true
-          # Show alert with commit comment on detecting possible performance regression
-          alert-threshold: '200%'
-          benchmark-data-dir-path: 'benchmarks/marshalling/temporal'
-          comment-on-alert: true
-          fail-on-alert: true
-          alert-comment-cc-users: '@inputfalken'
-  primitve:
-    name: Primitive Marshalling
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: 10.0.x
-      - name: Run
-        run: dotnet run --project tests/DynamoDBGenerator.SourceGenerator.Benchmarks --configuration 'Release' -- --exporters 'JSON' --filter '*PrimitiveBenchmarks*' --memory --job 'Default'
-      - name: Store
-        uses: rhysd/github-action-benchmark@v1
-        with:
-          name: Primitive Marshalling
-          tool: 'benchmarkdotnet'
-          output-file-path: BenchmarkDotNet.Artifacts/results/DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks-report-full-compressed.json
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          benchmark-data-dir-path: 'benchmarks/marshalling/primitive'
-          auto-push: true
-          # Show alert with commit comment on detecting possible performance regression
-          alert-threshold: '200%'
-          comment-on-alert: true
-          fail-on-alert: true
-          alert-comment-cc-users: '@inputfalken'
-  collection:
-    name: Collection Marshalling
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: 10.0.x
-      - name: Run
-        run: dotnet run --project tests/DynamoDBGenerator.SourceGenerator.Benchmarks --configuration 'Release' -- --exporters 'JSON' --filter '*CollectionBenchmarks*' --memory --job 'Default'
-      - name: Store
-        uses: rhysd/github-action-benchmark@v1
-        with:
-          name: Collection Marshalling
-          tool: 'benchmarkdotnet'
-          output-file-path: BenchmarkDotNet.Artifacts/results/DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks-report-full-compressed.json
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          auto-push: true
-          benchmark-data-dir-path: 'benchmarks/marshalling/collection'
-          # Show alert with commit comment on detecting possible performance regression
-          alert-threshold: '200%'
-          comment-on-alert: true
-          fail-on-alert: true
+          auto-push: ${{ github.ref == 'refs/heads/main' }}
+          benchmark-data-dir-path: 'benchmarks/marshalling/${{ matrix.directory }}'
+          # Shared runners vary by up to 3x between runs
+          alert-threshold: '300%'
+          comment-on-alert: ${{ matrix.alert }}
+          fail-on-alert: ${{ matrix.alert }}
           alert-comment-cc-users: '@inputfalken'
