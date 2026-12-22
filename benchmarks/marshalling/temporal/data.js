@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797945108638,
+  "lastUpdate": 1797949819271,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -8280,6 +8280,78 @@ window.BENCHMARK_DATA = {
             "value": 48.42692962059608,
             "unit": "ns",
             "range": "± 0.517033119962667"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "stuart.b.lang@gmail.com",
+            "name": "Stuart Lang",
+            "username": "slang25"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "03f76c3101c90c2805c5e0d76b23d9a605f032eb",
+          "message": "Throw when marshalling an empty set or a set containing null (#223)\n\n* Add failing tests for sets DynamoDB rejects\n\nDynamoDB rejects an empty set and a set containing null, so marshalling\neither should throw a DynamoDBMarshallingException naming the member\nrather than build a request that will fail. This covers set members,\nsets inside lists and dictionaries, and expression values.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Throw when marshalling an empty set or a set containing null\n\nDynamoDB rejects both, so throw a DynamoDBMarshallingException naming\nthe member instead of sending a request that will fail. Every set goes\nthrough the From*Set helpers, so this covers set members, sets inside\nlists and dictionaries, and expression values. The empty-set message\npoints at a nullable set holding null as the way to store no values.\n\nUnmarshalling is unchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T15:26:49+01:00",
+          "tree_id": "7007a60886ec5593f6d0a29b89211b3a33e8e106",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/03f76c3101c90c2805c5e0d76b23d9a605f032eb"
+        },
+        "date": 1797949818034,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 152.09862877772406,
+            "unit": "ns",
+            "range": "± 0.6508654338119845"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 51.82463445113255,
+            "unit": "ns",
+            "range": "± 0.20303969918452258"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 106.31025347539357,
+            "unit": "ns",
+            "range": "± 0.36491874104767835"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 49.65850836890085,
+            "unit": "ns",
+            "range": "± 0.17267281558111322"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 182.92359788417815,
+            "unit": "ns",
+            "range": "± 0.9792342332649636"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 58.96271184682846,
+            "unit": "ns",
+            "range": "± 0.45182740829414786"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 137.63331501483918,
+            "unit": "ns",
+            "range": "± 1.1667675978025225"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 55.74291524887085,
+            "unit": "ns",
+            "range": "± 0.20002940264880362"
           }
         ]
       }
