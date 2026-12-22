@@ -5,7 +5,7 @@ namespace DynamoDBGenerator.SourceGenerator.Types;
 /// <summary>
 ///     A DynamoDB data member that originates from either a field or property.
 /// </summary>
-public readonly struct DynamoDbDataMember
+public sealed class DynamoDbDataMember
 {
     public DynamoDbDataMember(in DataMember dataMember, IReadOnlyList<AttributeData> attributeData)
     {
@@ -91,7 +91,6 @@ public readonly struct DynamoDbDataMember
         var partitionKey = items
             .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey})
             .Select(x => x.DataMember)
-            .Cast<DynamoDbDataMember?>()
             .FirstOrDefault();
 
         if (partitionKey is null)
@@ -100,7 +99,6 @@ public readonly struct DynamoDbDataMember
         var rangeKey = items
             .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey})
             .Select(x => x.DataMember)
-            .Cast<DynamoDbDataMember?>()
             .FirstOrDefault();
 
         var lsi = items
@@ -123,19 +121,17 @@ public readonly struct DynamoDbDataMember
                 var gsiPartitionKey = x
                     .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey})
                     .Select(y => y.DataMember)
-                    .Cast<DynamoDbDataMember?>()
                     .FirstOrDefault();
 
                 var gsiRangeKey = x
                     .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey})
                     .Select(y => y.DataMember)
-                    .Cast<DynamoDbDataMember?>()
                     .FirstOrDefault();
 
-                return new GlobalSecondaryIndex(gsiPartitionKey ?? partitionKey.Value, gsiRangeKey, x.Key);
+                return new GlobalSecondaryIndex(gsiPartitionKey ?? partitionKey, gsiRangeKey, x.Key);
             });
 
-        return new DynamoDBKeyStructure(partitionKey.Value, rangeKey, lsi, gsi);
+        return new DynamoDBKeyStructure(partitionKey, rangeKey, lsi, gsi);
 
         static IEnumerable<string> GetIndexNames(AttributeData attribute) =>
             attribute.NamedArguments

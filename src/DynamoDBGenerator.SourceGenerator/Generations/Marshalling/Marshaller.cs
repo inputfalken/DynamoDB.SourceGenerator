@@ -105,7 +105,7 @@ internal static partial class Marshaller
 
     private static string CreateSignature(string returnType, TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        return $"public static {returnType}{(typeIdentifier.IsSupposedToBeNull ? '?' : null)} {typeIdentifier.AnnotatedName}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
+        return $"public static {returnType}{(typeIdentifier.IsSupposedToBeNull ? "?" : null)} {typeIdentifier.AnnotatedName}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
 
     private static IEnumerable<string> InitializeDictionary(IEnumerable<string> capacityCalculations)

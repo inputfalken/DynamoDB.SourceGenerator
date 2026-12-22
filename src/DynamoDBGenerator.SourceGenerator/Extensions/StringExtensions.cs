@@ -12,31 +12,39 @@ public static class StringExtensions
     public static IEnumerable<string> ScopeTo(this IEnumerable<string> content, string header) =>
         CreateScope(header, content);
 
-    public static IEnumerable<string> CreateScope(this string header, IEnumerable<string> content) => content
-        .Select(x => $"    {x}")
-        .Prepend("{")
-        .Prepend(header)
-        .Append("}");
-
-    public static IEnumerable<string> CreateScope(this string header, string content)
+    public static IEnumerable<string> CreateScope(this string header, IEnumerable<string> content)
     {
         yield return header;
         yield return "{";
 
-        yield return $"    {content}";
+        foreach (var line in content)
+            yield return line;
 
         yield return "}";
     }
 
-    public static IEnumerable<string> CreateScope(this string header, string content, string second)
+    public static IEnumerable<string> CreateScope(this string header, string content) =>
+        new[] { header, "{", content, "}" };
+
+    public static IEnumerable<string> CreateScope(this string header, string content, string second) =>
+        new[] { header, "{", content, second, "}" };
+
+    public static StringBuilder AppendIndentedLines(this StringBuilder builder, IEnumerable<string> lines)
     {
-        yield return header;
-        yield return "{";
+        var depth = 0;
 
-        yield return $"    {content}";
-        yield return $"    {second}";
+        foreach (var line in lines)
+        {
+            if (line is "}" or "};" or ")" or ");")
+                depth--;
 
-        yield return "}";
+            builder.Append(builder.Length > 0 ? Constants.NewLine : null).Append(' ', depth * 4).Append(line);
+
+            if (line is "{" or "(")
+                depth++;
+        }
+
+        return builder;
     }
 
     public static string ToUniqueIdentifier(this string typeName) => typeName

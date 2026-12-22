@@ -14,10 +14,9 @@ public static class UnMarshaller
     private const string Value = "attributeValue";
     private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments)
     {
-        const string indent = "    ";
         var type = typeIdentifier.TypeSymbol;
         if (type.IsTupleType)
-            yield return (true, assignments.Select(x => $"{indent}{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
+            yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
             var resolve = assignments
@@ -32,8 +31,8 @@ public static class UnMarshaller
                 .Select(x =>
                 {
                     return x.Key
-                        ? (x.Key, x.Select(z => $"{indent}{z.Constructor!.Value.ParameterName} : {z.MethodCall}"))
-                        : (x.Key, x.Where(z => z.DDB.DataMember.IsAssignable).Select(z => $"{indent}{z.DDB.DataMember.NameAsIdentifier} = {z.MethodCall}"));
+                        ? (x.Key, x.Select(z => $"{z.Constructor!.Value.ParameterName} : {z.MethodCall}"))
+                        : (x.Key, x.Where(z => z.DDB.DataMember.IsAssignable).Select(z => $"{z.DDB.DataMember.NameAsIdentifier} = {z.MethodCall}"));
                 });
 
             foreach (var valueTuple in resolve)

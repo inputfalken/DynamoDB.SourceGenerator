@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Text;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
@@ -46,6 +47,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         if (classDeclarationSyntax.IsDefaultOrEmpty)
             return;
 
+        var code = new StringBuilder();
         foreach (var typeSymbol in compilation.GetTypeSymbols(classDeclarationSyntax))
         {
             try
@@ -53,7 +55,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                 var (options, args) = CreateArguments(typeSymbol, compilation);
                 context.AddSource(
                     $"{typeSymbol.ToDisplayString().Replace("@", null)}.g",
-                    string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
+                    code.Clear().AppendIndentedLines(MarshallerFactory.Create(typeSymbol, args, options)).ToString()
                 );
             }
             catch (Exception e)
