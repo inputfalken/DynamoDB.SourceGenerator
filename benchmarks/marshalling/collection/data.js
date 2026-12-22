@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797962916251,
+  "lastUpdate": 1797967193946,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling": [
@@ -10332,6 +10332,90 @@ window.BENCHMARK_DATA = {
             "value": 455.53973058553845,
             "unit": "ns",
             "range": "± 1.3719732434262963"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9d28d9055d3959062063c69a6bbfe2ef53a8b4f6",
+          "message": "Improve the NuGet package details (#244)\n\n* Describe the source generator package in NuGet search\n\n* Correct the copyright name and add search tags to the packages",
+          "timestamp": "2026-12-22T20:15:33+01:00",
+          "tree_id": "f1fa32d1f36adf3a501c58fea902bc4fa218d78f",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/9d28d9055d3959062063c69a6bbfe2ef53a8b4f6"
+        },
+        "date": 1797967192840,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 214.23076286315919,
+            "unit": "ns",
+            "range": "± 2.286257822116952"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 299.71408726374307,
+            "unit": "ns",
+            "range": "± 5.597041941171382"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 95.64490334192912,
+            "unit": "ns",
+            "range": "± 1.4311318103827577"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 77.62924741506576,
+            "unit": "ns",
+            "range": "± 0.910438110481752"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 182.1158655246099,
+            "unit": "ns",
+            "range": "± 2.4208728625946105"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 303.90518649419147,
+            "unit": "ns",
+            "range": "± 3.8989782455580233"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 77.56393651167552,
+            "unit": "ns",
+            "range": "± 1.1197195753101166"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 98.03940299579075,
+            "unit": "ns",
+            "range": "± 1.1641548352316642"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 342.4150104155907,
+            "unit": "ns",
+            "range": "± 0.6019472094450053"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 546.5378563744681,
+            "unit": "ns",
+            "range": "± 7.717346615167367"
           }
         ]
       }
