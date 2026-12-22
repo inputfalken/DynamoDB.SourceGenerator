@@ -15,7 +15,7 @@ public readonly record struct DynamoDBMarshallerArguments
         ArgumentType = argumentType is null
             ? EntityTypeSymbol
             : argumentType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).TypeIdentifier();
-        AccessName = accessName;
+        AccessName = accessName?.TrimStart('@');
     }
 
     public TypeIdentifier EntityTypeSymbol { get; }

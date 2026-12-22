@@ -51,13 +51,12 @@ public static class MarshallerFactory
                 var nameTrackerTypeName =
                     AttributeExpressionName.GloballyAccessibleName(x.EntityTypeSymbol, options);
 
-                return options.TryInstantiate() switch
-                {
-                    { } y =>
-                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {options.AccessName(x)} {{ get; }} = new {options.ImplementationName(x)}({y});",
-                    null =>
-                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {options.AccessName(x)}({options.FullName} options) => new {options.ImplementationName(x)}(options);"
-                };
+                var declaration =
+                    $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {options.AccessName(x).ToEscapedIdentifier()}";
+
+                return options.TryInstantiate() is { } instance
+                    ? $"{declaration} {{ get; }} = new {options.ImplementationName(x)}({instance});"
+                    : $"{declaration}({options.FullName} options) => new {options.ImplementationName(x)}(options);";
             });
     }
 
