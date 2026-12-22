@@ -44,7 +44,7 @@ internal static partial class Marshaller
             .Append($"return {DictionaryReference};");
 
         var code =
-            CreateSignature($"Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>", typeIdentifier, options)
+            CreateSignature(Constants.AWSSDKDynamoDBv2.AttributeValues, typeIdentifier, options)
                 .CreateScope(body);
 
         return new CodeFactory(code, properties.Select(y => y.DataMember.TypeIdentifier));
@@ -115,12 +115,12 @@ internal static partial class Marshaller
         var capacityCalculation = string.Join(" + ", capacityCalculations);
         if (capacityCalculation is "")
         {
-            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>(0);";
+            yield return $"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(0);";
         }
         else
         {
             yield return $"var capacity = {capacityCalculation};";
-            yield return $"var {DictionaryReference} = new Dictionary<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>(capacity);";
+            yield return $"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(capacity);";
         }
     }
 
@@ -136,9 +136,9 @@ internal static partial class Marshaller
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
 
-        return $"public Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
+        return $"public {Constants.AWSSDKDynamoDBv2.AttributeValues} {Constants.DynamoDBGenerator.Marshaller.MarshallMethodName}({typeIdentifier.AnnotatedString} {ParamReference})"
             .CreateScope(
-                $"ArgumentNullException.ThrowIfNull({ParamReference});",
+                $"global::System.ArgumentNullException.ThrowIfNull({ParamReference});",
                 $"return {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({ParamReference}, {MarshallerOptions.FieldReference});"
             );
     }

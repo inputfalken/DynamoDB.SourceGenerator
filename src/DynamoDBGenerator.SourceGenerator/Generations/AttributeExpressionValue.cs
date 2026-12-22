@@ -28,7 +28,7 @@ public static class AttributeExpressionValue
                 : $"{x.DDB.DataMember.NameAsPrivateField} = new ({ValueProvider});")
             .Append($"{self} = new({ValueProvider});")
             .Append($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};");
-        foreach (var fieldAssignment in $"public {structName}(Func<string> {ValueProvider}, {options.FullName} options)"
+        foreach (var fieldAssignment in $"public {structName}(global::System.Func<string> {ValueProvider}, {options.FullName} options)"
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
@@ -39,12 +39,12 @@ public static class AttributeExpressionValue
                 ? options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix)
                 : "string";
             yield return
-                $"private readonly Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
+                $"private readonly global::System.Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
             yield return
                 $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
         }
 
-        yield return $"private readonly Lazy<string> {self};";
+        yield return $"private readonly global::System.Lazy<string> {self};";
 
         const string param = "entity";
 
@@ -66,7 +66,7 @@ public static class AttributeExpressionValue
                 )
             )
             .ScopeTo(
-                $"IEnumerable<KeyValuePair<string, AttributeValue>> {interfaceName}.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({typeIdentifier.AnnotatedString} entity)");
+                $"global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>> {interfaceName}.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}({typeIdentifier.AnnotatedString} entity)");
 
 
         foreach (var yield in yields)
@@ -152,7 +152,7 @@ public static class AttributeExpressionValue
         return (
             $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
                 .CreateScope(
-                    "var incrementer = new DynamoExpressionValueIncrementer();",
+                    $"var incrementer = new global::{Namespace.InternalFullName}.DynamoExpressionValueIncrementer();",
                     $"return new {typeName}(incrementer.GetNext, {MarshallerOptions.FieldReference});"
                 ), typeName);
     }

@@ -135,11 +135,11 @@ public readonly struct MarshallerOptions
         {
             return _enumStrategy switch
             {
-                ConversionStrategy.Number => $"new AttributeValue {{ N = ((int){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture) }}",
-                ConversionStrategy.Name => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
-                ConversionStrategy.NameCI => $"new AttributeValue {{ S = {elementParam}.ToString() }}",
-                ConversionStrategy.LowerCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
-                ConversionStrategy.UpperCase => $"new AttributeValue {{ S = {elementParam}.ToString().ToUpperInvariant() }}",
+                ConversionStrategy.Number => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ N = ((int){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture) }}",
+                ConversionStrategy.Name => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString() }}",
+                ConversionStrategy.NameCI => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString() }}",
+                ConversionStrategy.LowerCase => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
+                ConversionStrategy.UpperCase => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString().ToUpperInvariant() }}",
                 _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")
             };
         }
@@ -156,12 +156,12 @@ public readonly struct MarshallerOptions
         {
             return _enumStrategy switch 
             {
-                ConversionStrategy.Number => $"(Int32.TryParse({attributeValueParam}.N, global::System.Globalization.CultureInfo.InvariantCulture, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
-                ConversionStrategy.Name => $"(Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, false, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                ConversionStrategy.Number => $"(int.TryParse({attributeValueParam}.N, global::System.Globalization.CultureInfo.InvariantCulture, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                ConversionStrategy.Name => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, false, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
                 ConversionStrategy.NameCI 
                     or ConversionStrategy.LowerCase 
                     or ConversionStrategy.UpperCase 
-                    => $"(Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, true, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                    => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, true, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
                 _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")
             };
         }

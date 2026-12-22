@@ -62,7 +62,7 @@ public static class UnMarshaller
                         .Prepend(typeIdentifier.TypeSymbol.IsTupleType ? "return" : $"return new {typeIdentifier.AnnotatedString.TrimEnd('?')}")
                 );
 
-        var method = CreateSignature(typeIdentifier, $"Dictionary<string, AttributeValue>? {Dict}", options).CreateScope(blockBody);
+        var method = CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValues}? {Dict}", options).CreateScope(blockBody);
 
         return new CodeFactory(method, assignments.Select(x => x.DDB.DataMember.TypeIdentifier));
 
@@ -101,7 +101,7 @@ public static class UnMarshaller
         };
 
         IEnumerable<string> Method(string isNull, string expression) =>
-            CreateSignature(typeIdentifier, $"AttributeValue? {Value}", options).CreateScope(
+            CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValue}? {Value}", options).CreateScope(
                 $"if ({isNull})"
                     .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
                     .Append($"return {expression};")
@@ -153,8 +153,8 @@ public static class UnMarshaller
 
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        return $"public {typeIdentifier.AnnotatedString} {Marshaller.UnmarshalMethodName}(Dictionary<{nameof(String)}, {Constants.AWSSDKDynamoDBv2.AttributeValue}> entity)".CreateScope(
-            "ArgumentNullException.ThrowIfNull(entity);",
+        return $"public {typeIdentifier.AnnotatedString} {Marshaller.UnmarshalMethodName}({Constants.AWSSDKDynamoDBv2.AttributeValues} entity)".CreateScope(
+            "global::System.ArgumentNullException.ThrowIfNull(entity);",
             $"return {options.QualifyWithNamespace(UnMarshallerClass)}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
     }
     private static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)

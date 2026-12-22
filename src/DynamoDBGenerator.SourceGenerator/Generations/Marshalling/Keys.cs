@@ -43,7 +43,7 @@ internal static partial class Marshaller
                 yield break;
             }
 
-            yield return $"var {DictionaryName} = new Dictionary<string, AttributeValue>(2);";
+            yield return $"var {DictionaryName} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(2);";
 
             var switchBody = GetAssignments(keyStructure.Value, options)
                 .SelectMany(x =>
@@ -109,7 +109,7 @@ internal static partial class Marshaller
             return
                 $"public {Constants.DynamoDBGenerator.Marshaller.IndexKeyMarshallerInterface} IndexKeyMarshaller(string index)"
                     .CreateScope(
-                        "ArgumentNullException.ThrowIfNull(index);",
+                        "global::System.ArgumentNullException.ThrowIfNull(index);",
                         $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.QualifyWithNamespace(ClassName)}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
                     );
         }
@@ -128,7 +128,7 @@ internal static partial class Marshaller
         private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             var code =
-                $"public static Dictionary<string, AttributeValue> {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
+                $"public static {Constants.AWSSDKDynamoDBv2.AttributeValues} {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
                     .CreateScope(MethodBody(typeIdentifier.TypeSymbol, options));
 
             return code.ToConversion();
