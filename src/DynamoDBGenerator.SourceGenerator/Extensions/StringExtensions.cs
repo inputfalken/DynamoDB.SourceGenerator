@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace DynamoDBGenerator.SourceGenerator.Extensions;
@@ -40,11 +42,15 @@ public static class StringExtensions
     /// <summary>
     /// Turns the full name of a type into an identifier that no other type has.
     /// </summary>
-    public static string ToUniqueIdentifier(this string typeName) => string.Concat(
-        typeName
-            .Replace("global::", null)
-            .Select(x => x is '.' ? "_" : char.IsLetterOrDigit(x) ? $"{x}" : $"_{(int)x:X}_")
-    );
+    public static string ToUniqueIdentifier(this string typeName) => typeName
+        .Replace("global::", null)
+        .Aggregate(new StringBuilder(), (identifier, x) => x switch
+        {
+            '.' => identifier.Append('_'),
+            _ when char.IsLetterOrDigit(x) => identifier.Append(x),
+            _ => identifier.AppendFormat(CultureInfo.InvariantCulture, "_{0:X}_", (int)x)
+        })
+        .ToString();
 
     public static string ToAlphaNumericMethodName(this string txt)
     {
