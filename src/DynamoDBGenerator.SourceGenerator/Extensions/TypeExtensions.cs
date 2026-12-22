@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Extensions;
 
 public static class TypeExtensions
 {
-    private static readonly Dictionary<ITypeSymbol, TypeIdentifier> TypeIdentifierDictionary =
+    private static readonly ConcurrentDictionary<ITypeSymbol, TypeIdentifier> TypeIdentifierDictionary =
         new(SymbolEqualityComparer.IncludeNullability);
 
     private static readonly SymbolDisplayFormat DisplayFormat = new(
@@ -57,10 +57,7 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
-        if (TypeIdentifierDictionary.TryGetValue(type, out var typeIdentifier))
-            return typeIdentifier;
-
-        return TypeIdentifierDictionary[type] = Create(type);
+        return TypeIdentifierDictionary.GetOrAdd(type, Create);
 
         static TypeIdentifier Create(ITypeSymbol typeSymbol)
         {
