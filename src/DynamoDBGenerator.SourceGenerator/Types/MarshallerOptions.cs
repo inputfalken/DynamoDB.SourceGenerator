@@ -110,7 +110,7 @@ public readonly struct MarshallerOptions
     public string AccessName(DynamoDBMarshallerArguments argument) =>
         argument.AccessName ?? ToAvailableName($"{argument.EntityTypeSymbol.TypeSymbol.Name}Marshaller", _clashingNames.Contains);
 
-    public string ImplementationName(DynamoDBMarshallerArguments argument) => $"{AccessName(argument)}Implementation";
+    public string ImplementationName(DynamoDBMarshallerArguments argument) => $"___{AccessName(argument)}Implementation___";
 
     public string TrackerTypeName(TypeIdentifier trackedType, string suffix)
     {
