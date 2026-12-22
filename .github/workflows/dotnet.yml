@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
 env:
   VERSION: 0.0.0
 
@@ -42,6 +43,12 @@ jobs:
       run: dotnet test --configuration Release --no-build --verbosity normal
     - name: pack nuget packages
       run: dotnet pack --configuration Release --output nupkgs --no-restore --no-build --verbosity normal /p:PackageVersion=$VERSION
+    - name: NuGet login
+      if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: Rhubarb
     - name: upload nuget package
       if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
-      run: dotnet nuget push nupkgs/*.nupkg -k ${{ secrets.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
+      run: dotnet nuget push nupkgs/*.nupkg -k ${{ steps.login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
