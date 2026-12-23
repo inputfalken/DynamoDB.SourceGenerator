@@ -29,8 +29,15 @@ public static class MarshallHelper
     {
         return dict is null
             ? null
-            : new AttributeValue { M = dict };
+            : ToMap(dict);
     }
+
+    // The SDK sends empty collections without their type when AWSConfigs.InitializeCollections is true, unless they are marked as set.
+    private static AttributeValue ToMap(Dictionary<string, AttributeValue> map) =>
+        map.Count is 0 ? new AttributeValue { IsMSet = true } : new AttributeValue { M = map };
+
+    private static AttributeValue ToElements(List<AttributeValue> elements) =>
+        elements.Count is 0 ? new AttributeValue { IsLSet = true } : new AttributeValue { L = elements };
 
     private static TResult Convert<T, TArgument, TPosition, TResult>(
         T element,
@@ -65,7 +72,25 @@ public static class MarshallHelper
     {
         return IsNullOrEmpty(attributeValue)
             ? null
-            : attributeValue.M ?? throw ExceptionHelper.NotReadable(dataMember);
+            : attributeValue.M is { Count: > 0 } map ? map : EmptyOrThrow(attributeValue.M, attributeValue.IsMSet, attributeValue, dataMember);
+    }
+
+    // With AWSConfigs.InitializeCollections, unset collections are empty too, and so are those that were set by hand.
+    public static T EmptyOrThrow<T>(T? collection, bool isSet, AttributeValue attributeValue, string? dataMember) where T : class
+    {
+        return collection is null || isSet is false && attributeValue
+            is { NULL: true }
+            or { S: not null }
+            or { N: not null }
+            or { BOOL: not null }
+            or { B: not null }
+            or { IsMSet: true }
+            or { IsLSet: true }
+            or { IsSSSet: true }
+            or { IsNSSet: true }
+            or { IsBSSet: true }
+            ? throw ExceptionHelper.NotReadable(attributeValue, dataMember)
+            : collection;
     }
 
     public static bool IsNullOrEmpty([NotNullWhen(false)] AttributeValue? attributeValue)
@@ -85,7 +110,7 @@ public static class MarshallHelper
         if (dictionary.TryGetNonEnumeratedCount(out var count))
         {
             if (count is 0)
-                return new AttributeValue { M = [] };
+                return new AttributeValue { IsMSet = true };
 
             dict = new Dictionary<string, AttributeValue>(count);
         }
@@ -95,7 +120,7 @@ public static class MarshallHelper
         foreach (var (key, value) in dictionary)
             dict[key] = Convert(value, argument, dataMember, key, resultSelector);
 
-        return new AttributeValue { M = dict };
+        return ToMap(dict);
     }
 
     public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? dataMember)
@@ -375,7 +400,7 @@ public static class MarshallHelper
         {
             foreach (var (key, value) in dictionary)
             {
-                var elements = value.L ?? throw ExceptionHelper.NotReadable(value, $"{dataMember}[{key}]");
+                var elements = value.L is { Count: > 0 } list ? list : EmptyOrThrow(value.L, value.IsLSet, value, $"{dataMember}[{key}]");
                 for (var i = 0; i < elements.Count; i++)
                     yield return new KeyValuePair<string, T>(key, resultSelector(elements[i], argument, $"{dataMember}[{key}][{i}]"));
             }
@@ -395,7 +420,7 @@ public static class MarshallHelper
             attributeValues[grouping.Key] =
                 FromEnumerable(grouping, argument, $"{dataMember}[{grouping.Key}]", resultSelector);
 
-        return new AttributeValue { M = attributeValues };
+        return ToMap(attributeValues);
     }
 
     public static Dictionary<string, T> ToDictionary<T, TArgument>(
@@ -423,12 +448,12 @@ public static class MarshallHelper
     {
         var span = array.AsSpan();
         if (span.Length is 0)
-            return new AttributeValue { L = [] };
+            return new AttributeValue { IsLSet = true };
         var attributeValues = new List<AttributeValue>(span.Length);
         for (var i = 0; i < span.Length; i++)
             attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
-        return new AttributeValue { L = attributeValues };
+        return ToElements(attributeValues);
     }
 
     public static AttributeValue FromList<T, TArgument>(
@@ -439,13 +464,13 @@ public static class MarshallHelper
     {
         var span = CollectionsMarshal.AsSpan(list);
         if (span.Length is 0)
-            return new AttributeValue { L = [] };
+            return new AttributeValue { IsLSet = true };
 
         var attributeValues = new List<AttributeValue>(span.Length);
         for (var i = 0; i < span.Length; i++)
             attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
-        return new AttributeValue { L = attributeValues };
+        return ToElements(attributeValues);
     }
 
     public static AttributeValue FromEnumerable<T, TArgument>(
@@ -455,19 +480,16 @@ public static class MarshallHelper
         Func<T, TArgument, string?, AttributeValue> resultSelector)
     {
         if (enumerable.TryGetNonEnumeratedCount(out var count) is false)
-            return new AttributeValue
-            {
-                L = [..enumerable.Select((element, i) => Convert(element, argument, dataMember, i, resultSelector))]
-            };
+            return ToElements([..enumerable.Select((element, i) => Convert(element, argument, dataMember, i, resultSelector))]);
 
         if (count == 0)
-            return new AttributeValue { L = [] };
+            return new AttributeValue { IsLSet = true };
 
         var list = new List<AttributeValue>(count);
         foreach (var (element, i) in enumerable.Select((x, y) => (x, y)))
             list.Add(Convert(element, argument, dataMember, i, resultSelector));
 
-        return new AttributeValue { L = list };
+        return ToElements(list);
     }
 
     public static List<TResult> ToList<TResult, TArgument>(
