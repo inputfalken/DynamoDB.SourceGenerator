@@ -41,6 +41,20 @@ public static class MarshallHelper
             : attributeValue;
     }
 
+    public static Dictionary<string, AttributeValue>? GetMapOrNull(AttributeValue? attributeValue, string? dataMember)
+    {
+        return IsNullOrEmpty(attributeValue)
+            ? null
+            : attributeValue.M ?? throw ExceptionHelper.NotReadable(attributeValue, dataMember);
+    }
+
+    public static bool IsNullOrEmpty([NotNullWhen(false)] AttributeValue? attributeValue)
+    {
+        return attributeValue is null
+            or { NULL: true }
+            or { S: null, N: null, BOOL: null, M: null, L: null, SS: null, NS: null, B: null, BS: null };
+    }
+
     public static AttributeValue FromDictionary<T, TArgument>(
         IEnumerable<KeyValuePair<string, T>> dictionary,
         TArgument argument,
@@ -206,7 +220,7 @@ public static class MarshallHelper
     {
         return TNumber.TryParse(number, CultureInfo.InvariantCulture, out var result)
             ? result
-            : throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
+            : throw ExceptionHelper.NotReadable($"{dataMember}[UNKNOWN]");
     }
 
     public static ISet<string> ToStringISet(List<string> ss, string? dataMember)
@@ -340,7 +354,7 @@ public static class MarshallHelper
         )
         {
             foreach (var (key, (attributeValue, i)) in dictionary.SelectMany(
-                         x => (x.Value.L ?? throw ExceptionHelper.NotNull($"{dataMember}[{x.Key}]")).Select(static (x, i) => (x, y: i)), static (x, y) => (x.Key, y)))
+                         x => (x.Value.L ?? throw ExceptionHelper.NotReadable(x.Value, $"{dataMember}[{x.Key}]")).Select(static (x, i) => (x, y: i)), static (x, y) => (x.Key, y)))
                 yield return new KeyValuePair<string, T>(key,
                     resultSelector(attributeValue, argument, $"{dataMember}[{key}][{i}]"));
         }

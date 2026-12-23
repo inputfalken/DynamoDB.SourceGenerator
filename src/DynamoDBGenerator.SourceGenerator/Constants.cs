@@ -97,11 +97,14 @@ internal static class Constants
             public const string FromNumberSet = $"{ClassName}.FromNumberSet";
             public const string FromNullableNumberSet = $"{ClassName}.FromNullableNumberSet";
             public const string GetAttributeValueOrNull = $"{ClassName}.GetAttributeValueOrNull";
+            public const string GetMapOrNull = $"{ClassName}.GetMapOrNull";
+            public const string IsNullOrEmpty = $"{ClassName}.IsNullOrEmpty";
         }
         public static class ExceptionHelper
         {
             private const string ExceptionHelperClass = $"global::{Namespace.InternalFullName}.ExceptionHelper";
             public const string NullExceptionMethod = $"{ExceptionHelperClass}.NotNull";
+            public const string NotReadableExceptionMethod = $"{ExceptionHelperClass}.NotReadable";
             public const string KeysArgumentNullExceptionMethod = $"{ExceptionHelperClass}.KeysArgumentNotNull";
             public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";

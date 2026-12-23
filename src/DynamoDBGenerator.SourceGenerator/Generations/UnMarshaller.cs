@@ -13,6 +13,7 @@ public static class UnMarshaller
     private const string Dict = "dict";
     private const string UnMarshallerClass = "___AttributeValueUnmarshaller___";
     private const string Value = "attributeValue";
+    private const string ThrowNotReadable = $"throw {ExceptionHelper.NotReadableExceptionMethod}({Value}, {DataMember})";
     private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments)
     {
         var type = typeIdentifier.TypeSymbol;
@@ -93,17 +94,14 @@ public static class UnMarshaller
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryReadConversion(typeIdentifier, Value) is {} conversion)
-            return Method(
-                typeIdentifier.IsSupposedToBeNull ? $"{Value} is null || {Value}.NULL is true" : $"{Value} is null",
-                typeIdentifier.IsSupposedToBeNull ? conversion : $"{conversion} ?? throw {ExceptionHelper.NullExceptionMethod}({DataMember})"
-            ).ToConversion();
+            return Method($"{conversion} ?? {ThrowNotReadable}").ToConversion();
 
         return typeIdentifier switch
         {
             SingleGeneric x => x.Type switch
             {
                 SingleGeneric.SupportedType.Nullable =>
-                    Method($"{Value} is null || {Value}.NULL is true", InvokeUnmarshallMethod(x.T, Value, DataMember, options)).ToConversion(x.T),
+                    Method(InvokeUnmarshallMethod(x.T, Value, DataMember, options)).ToConversion(x.T),
                 SingleGeneric.SupportedType.List => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
                 SingleGeneric.SupportedType.ICollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T || ConvertsFrom(x, SingleGeneric.SupportedType.List)
                     => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
@@ -142,24 +140,27 @@ public static class UnMarshaller
         static NotSupportedException NotSupported(TypeIdentifier type) =>
             new($"'{type.TypeSymbol.ToDisplayString()}' is not supported, add a custom converter for it");
 
-        IEnumerable<string> Method(string isNull, string expression) =>
+        IEnumerable<string> Method(string expression) =>
             CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValue}? {Value}", options).CreateScope(
-                $"if ({isNull})"
+                $"if ({IsNull(typeIdentifier)})"
                     .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
                     .Append($"return {expression};")
             );
 
+        static string IsNull(TypeIdentifier type) => type switch
+        {
+            { IsSupposedToBeNull: false } => $"{Value} is null",
+            { TypeSymbol.IsReferenceType: true } => $"{AttributeValueUtilityFactory.IsNullOrEmpty}({Value})",
+            _ => $"{Value} is null || {Value}.NULL is true"
+        };
+
         CodeFactory ToElements(string factoryMethod, string attribute, TypeIdentifier element) =>
-            Method(
-                $"{Value} is null || {Value}.{attribute} is null",
-                $"{factoryMethod}({Value}.{attribute}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(element, "a", "d", options, "o")})"
-            ).ToConversion(element);
+            Method($"{factoryMethod}({Value}.{attribute} ?? {ThrowNotReadable}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(element, "a", "d", options, "o")})")
+                .ToConversion(element);
 
         CodeFactory ToSet(string elementKind, string attribute, TypeIdentifier element, string? typeArgument) =>
-            Method(
-                $"{Value} is null || {Value}.{attribute} is null",
-                $"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{typeIdentifier.TypeSymbol.Name}{typeArgument}({Value}.{attribute}, {DataMember})"
-            ).ToConversion();
+            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{typeIdentifier.TypeSymbol.Name}{typeArgument}({Value}.{attribute} ?? {ThrowNotReadable}, {DataMember})")
+                .ToConversion();
     }
 
     private static string CreateSignature(TypeIdentifier typeIdentifier, string parameter, MarshallerOptions options)
@@ -172,7 +173,11 @@ public static class UnMarshaller
     
     private static string InvokeUnmarshallMethod(TypeIdentifier typeIdentifier, string paramReference, string dataMember, MarshallerOptions options, string marshallerOptionsReference = MarshallerOptions.ParamReference)
     {
-        return $"{typeIdentifier.AnnotatedName}({paramReference}{(options.IsUnknown(typeIdentifier) ? "?.M" : null)}, {marshallerOptionsReference}, {dataMember})";
+        var parameter = options.IsUnknown(typeIdentifier)
+            ? $"{AttributeValueUtilityFactory.GetMapOrNull}({paramReference}, {dataMember})"
+            : paramReference;
+
+        return $"{typeIdentifier.AnnotatedName}({parameter}, {marshallerOptionsReference}, {dataMember})";
     }
     private static IEnumerable<string> ObjectAssignmentBlock(bool useParentheses, IEnumerable<string> assignments, bool applySemiColon)
     {
