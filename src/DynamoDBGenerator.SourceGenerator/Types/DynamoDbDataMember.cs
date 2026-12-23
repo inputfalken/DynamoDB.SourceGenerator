@@ -12,6 +12,8 @@ public readonly struct DynamoDbDataMember
         _attributes = attributeData;
         AttributeName = _attributes
             .Select(AttributeNameSelector)
+            // Last, because members with several names are already saved under one of those above.
+            .Concat(_attributes.Select(OtherAttributeNameSelector))
             .FirstOrDefault(x => string.IsNullOrWhiteSpace(x) is false) ?? dataMember.Name;
         DataMember = dataMember;
     }
@@ -32,6 +34,13 @@ public readonly struct DynamoDbDataMember
         };
     }
 
+    private static string? OtherAttributeNameSelector(AttributeData attributeData)
+    {
+        return FilterString(attributeData.NamedArguments.FirstOrDefault(x => x.Key is Constants.AWSSDKDynamoDBv2.Attribute.AttributeNameArgument).Value)
+               ?? (attributeData.AttributeConstructor?.Parameters.FirstOrDefault()?.Name is "attributeName"
+                   ? FilterString(attributeData.ConstructorArguments[0])
+                   : null);
+    }
 
     /// <summary>
     ///     The name of a DynamoDB attribute
