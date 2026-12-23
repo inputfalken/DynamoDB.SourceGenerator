@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798049760592,
+  "lastUpdate": 1798053647731,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling": [
@@ -10920,6 +10920,90 @@ window.BENCHMARK_DATA = {
             "value": 300.57561131886075,
             "unit": "ns",
             "range": "± 3.8052504994803864"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ec1cbbae7b2a5f6acf7640282e3f34ee46c58d89",
+          "message": "Fix remaining values that are lost or can't be read (#259)\n\n* Report AWS converters that are still ignored\n\n* Support any character in attribute names\n\n* Read values that were saved but failed to load\n\n* Use custom converters for null and inherited interfaces\n\n* Report types that lose values and support more constructors\n\n* Report nullable members that are stored as another type\n\n* Report members of a null object in expressions\n\n* Use a converter's own interface before inherited ones\n\n* Give every attribute name its own placeholder\n\n* Keep saved values when constructors use fallbacks or required members\n\n* Remove redundant work when reading maps and lookups\n\n* Create names for generated code once per member\n\n* Call inherited converters through their interface\n\n* Keep saved values when constructors share or replace them\n\n* Avoid warnings and errors from inherited and unused converters\n\n* Only pass values that a constructor can replace when it is needed\n\n* Mention the constructor attribute in the error for constructors",
+          "timestamp": "2026-12-23T20:16:24+01:00",
+          "tree_id": "2696fb0e82f0fdfed8a9e0774c3ef5efd4190dd6",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/ec1cbbae7b2a5f6acf7640282e3f34ee46c58d89"
+        },
+        "date": 1798053646350,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 176.1031886100769,
+            "unit": "ns",
+            "range": "± 1.5094112473612427"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 231.95570793946584,
+            "unit": "ns",
+            "range": "± 1.4615844094544395"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 96.81580428435252,
+            "unit": "ns",
+            "range": "± 0.32938689369828444"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 78.58501301820462,
+            "unit": "ns",
+            "range": "± 1.0229544763662606"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 40.38177010842732,
+            "unit": "ns",
+            "range": "± 0.1796979043287694"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 134.44375792571478,
+            "unit": "ns",
+            "range": "± 1.3691985210950284"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 78.69015855789185,
+            "unit": "ns",
+            "range": "± 1.054544143134638"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 98.59678963972972,
+            "unit": "ns",
+            "range": "± 1.0370723560798485"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 136.91197967529297,
+            "unit": "ns",
+            "range": "± 0.9503572312966846"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 396.96825316974093,
+            "unit": "ns",
+            "range": "± 5.731644131467248"
           }
         ]
       }
