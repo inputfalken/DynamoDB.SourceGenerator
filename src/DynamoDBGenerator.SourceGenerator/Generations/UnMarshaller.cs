@@ -81,10 +81,10 @@ public static class UnMarshaller
                 SingleGeneric.SupportedType.Nullable =>
                     Method($"{Value} is null || {Value}.NULL is true", InvokeUnmarshallMethod(x.T, Value, DataMember, options)).ToConversion(x.T),
                 SingleGeneric.SupportedType.List => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
-                SingleGeneric.SupportedType.ICollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T
+                SingleGeneric.SupportedType.ICollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T || ConvertsFrom(x, SingleGeneric.SupportedType.List)
                     => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
                 SingleGeneric.SupportedType.Array => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
-                SingleGeneric.SupportedType.IReadOnlyCollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T
+                SingleGeneric.SupportedType.IReadOnlyCollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T || ConvertsFrom(x, SingleGeneric.SupportedType.Array)
                     => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
                 SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToEnumerable, "L", x.T),
                 SingleGeneric.SupportedType.Set when IsReadableSet(x) is false => throw NotSupported(x),
@@ -103,6 +103,11 @@ public static class UnMarshaller
         };
 
         static SpecialType GenericDefinition(TypeIdentifier type) => type.TypeSymbol.OriginalDefinition.SpecialType;
+
+        static bool ConvertsFrom(TypeIdentifier type, SingleGeneric.SupportedType source) => type.TypeSymbol
+            .GetMembers(WellKnownMemberNames.ImplicitConversionName)
+            .OfType<IMethodSymbol>()
+            .Any(x => SingleGeneric.CreateInstance(x.Parameters[0].Type)?.Type == source);
 
         static bool IsReadableSet(TypeIdentifier type) => type.TypeSymbol.OriginalDefinition.ToDisplayString()
             is "System.Collections.Generic.ISet<T>"
