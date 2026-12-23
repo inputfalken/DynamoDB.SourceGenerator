@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797967651723,
+  "lastUpdate": 1798026502981,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Primitive Marshalling": [
@@ -17856,6 +17856,150 @@ window.BENCHMARK_DATA = {
             "value": 113.42324142731152,
             "unit": "ns",
             "range": "± 1.2330470001178009"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad0649eeb87004a7b7f70153bd9abf7959082436",
+          "message": "Fix and simplify the generator (#252)\n\n* Use the right attribute for nested objects in expressions\n\nA whole nested object, as in `SET {db.Home} = {arg.Home}`, was saved in an attribute named after its type instead of the property.\n\n* Store the full value of large enums\n\nEnums based on long, uint or ulong were cut to 32 bits when saved.\n\n* Use names set with AttributeName\n\nThe name was ignored, also in the constructor of attributes such as DynamoDBAtomicCounter. Members that already get their name from an attribute keep it.\n\n* Register every index an attribute names\n\nOnly the first global index was registered. A global index without a hash key attribute now uses the hash key of the table, as DynamoDBContext does.\n\n* Support overridden and hidden properties\n\nThe member on the most derived type is used, with the attributes it inherits, as with DynamoDBContext. A member with DynamoDBIgnore does not count, as before.\n\n* Simplify how the generator describes types\n\nNothing is kept in memory between builds.\n\n* Report types that can't be generated\n\nOne such type used to stop the generator for the whole project.\n\n* Avoid more name clashes in generated code\n\nCovers types with the same name in different namespaces, members that differ only in case or by a leading underscore, keywords as names, and names that .NET, the AWS SDK or this library also use.\n\n* Write generated code with less memory\n\nCode is indented once, when it is written, instead of once for every scope around it. Signatures are joined instead of formatted.\n\n* Share repeated code in the generator\n\nThe generated code stays the same.",
+          "timestamp": "2026-12-23T12:39:02+01:00",
+          "tree_id": "97fd39c11530e39e473a573091020bb334e39b65",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/ad0649eeb87004a7b7f70153bd9abf7959082436"
+        },
+        "date": 1798026501910,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Bool",
+            "value": 11.417230114340782,
+            "unit": "ns",
+            "range": "± 0.3538820133840296"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Bool",
+            "value": 32.36891562143962,
+            "unit": "ns",
+            "range": "± 0.6085086237709997"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Char",
+            "value": 15.196704031825066,
+            "unit": "ns",
+            "range": "± 2.1458270115970817"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Char",
+            "value": 61.02901833398001,
+            "unit": "ns",
+            "range": "± 0.3799314278356481"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Int32",
+            "value": 19.738460765282312,
+            "unit": "ns",
+            "range": "± 0.09750533980914583"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Int",
+            "value": 51.36999146754925,
+            "unit": "ns",
+            "range": "± 0.1969685704572533"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Int64",
+            "value": 18.528232246637344,
+            "unit": "ns",
+            "range": "± 0.1155013298397213"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Int64",
+            "value": 50.24422716177427,
+            "unit": "ns",
+            "range": "± 0.3099591153705113"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_String",
+            "value": 10.468714790684837,
+            "unit": "ns",
+            "range": "± 0.08759414664757727"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_String",
+            "value": 48.43143313206159,
+            "unit": "ns",
+            "range": "± 0.23451480262471053"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_UInt32",
+            "value": 19.646743619016238,
+            "unit": "ns",
+            "range": "± 0.10792541406239138"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_UInt32",
+            "value": 48.57466737031937,
+            "unit": "ns",
+            "range": "± 0.3503141041886541"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_UInt64",
+            "value": 19.346489612545287,
+            "unit": "ns",
+            "range": "± 0.09588502207888765"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Uint64",
+            "value": 52.018744881664006,
+            "unit": "ns",
+            "range": "± 0.11292644208181524"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Guid",
+            "value": 41.283678503831226,
+            "unit": "ns",
+            "range": "± 0.16158648817653368"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Guid",
+            "value": 60.00424367189407,
+            "unit": "ns",
+            "range": "± 0.4139447798490445"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Enum",
+            "value": 17.85143650372823,
+            "unit": "ns",
+            "range": "± 0.14222891540852142"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Enum",
+            "value": 49.107941678592134,
+            "unit": "ns",
+            "range": "± 0.22766282592273163"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Double",
+            "value": 44.866835917035736,
+            "unit": "ns",
+            "range": "± 0.05885250184094404"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Double",
+            "value": 104.08950581550599,
+            "unit": "ns",
+            "range": "± 0.4927289729556125"
           }
         ]
       }
