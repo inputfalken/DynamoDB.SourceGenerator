@@ -35,6 +35,22 @@ public sealed class ReferencedTypeTests
         new("public record Contract(string Id) { public long Total { get; set; } public Contract(string Id, int Total) : this(Id) { this.Total = Total; } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
         {
             Label = "Constructor with a parameter of another type than its member"
+        },
+        new("public record Contract(string Id) { public int Total { get; init; } public Contract(string Id, int Total) : this(Id) { } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Constructor that does not store a settable member"
+        },
+        new("public record Contract { public string Id { get; init; } public int Total { get; init; } public Contract(string Id) { this.Id = Id; } public Contract(string Id, int Total) : this(Id) { } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Longer of two constructors does not store a settable member"
+        },
+        new("public record Contract(string Id, int Total) { public Contract(string Id) : this(Id.Trim(), 0) { } }", new() { ["Id"] = new() { S = " a " }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Shorter constructor that changes the value"
+        },
+        new("public record Contract(string Id) { public int Total { get; } public Contract(string Id, int Total) : this(Id) { this.Total = Total; } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Read-only member that the primary constructor does not set"
         }
     ];
 

@@ -20,6 +20,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(Customer))]
 [DynamoDBMarshaller(EntityType = typeof(Subscriber))]
 [DynamoDBMarshaller(EntityType = typeof(InternalConstructor))]
+[DynamoDBMarshaller(EntityType = typeof(AssignedAtOnce))]
 public sealed partial class ConstructorTests
 {
     [Fact]
@@ -107,6 +108,13 @@ public sealed partial class ConstructorTests
             .Unmarshall(new() { ["Property"] = new() { S = "a" }, ["Field"] = new() { S = "b" }, ["Count"] = new() { N = "5" } })
             .Should()
             .BeEquivalentTo(new { Property = "a", Field = "b", Count = 5 });
+
+    [Fact]
+    public void Unmarshall_ConstructorAssignsSeveralMembersAtOnce_ReadsEveryMember() =>
+        AssignedAtOnceMarshaller
+            .Unmarshall(new() { ["Id"] = new() { S = "a" }, ["Name"] = new() { S = "b" } })
+            .Should()
+            .BeEquivalentTo(new { Id = "a", Name = "b" });
 
     [Fact]
     public void Unmarshall_ConstructorAssignsMemberOfOtherObject_UsesOwnMember() =>
@@ -353,5 +361,14 @@ public sealed partial class ConstructorTests
         internal InternalConstructor(string id) => Id = id;
 
         public string Id { get; }
+    }
+
+    public sealed class AssignedAtOnce
+    {
+        [DynamoDBMarshallerConstructor]
+        public AssignedAtOnce(string id, string name) => (Id, Name) = (id, name);
+
+        public string Id { get; }
+        public string Name { get; }
     }
 }

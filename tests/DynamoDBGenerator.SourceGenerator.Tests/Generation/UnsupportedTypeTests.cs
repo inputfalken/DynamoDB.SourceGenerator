@@ -111,19 +111,33 @@ public sealed class UnsupportedTypeTests
     [InlineData("public partial record Host([property: DynamoDBIgnore] string Name);", Label = "Parameter of an ignored property")]
     [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = Math.Abs(count); } }", Label = "Changed value in a class")]
     [InlineData("public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }", Label = "Changed value in a struct")]
-    [InlineData("public partial class Host { public string Id { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(string id, string name) => (Id, Name) = (id, name); }", Label = "Assignment of several members at once")]
     [InlineData("public partial class Host { public string Id { get; } [DynamoDBMarshallerConstructor] private Host(string id) { Id = id; } }", Label = "Private constructor")]
     [InlineData("public partial class Host { public int[] Values { get; } [DynamoDBMarshallerConstructor] public Host(params int[] values) { } }", Label = "Params parameter that is not assigned")]
     [InlineData("public partial class Host { public string Id { get; } public Host(string id) { Id = id; } }", Label = "Constructor without the attribute")]
+    [InlineData("public partial class Host { public int Count { get; } public Host(int number = 1) => Count = number; }", Label = "Optional parameter without the attribute")]
+    [InlineData("public partial class Host { public int Count { get; private set; } public Host(int number = 1) { this.Count = Math.Abs(number); } }", Label = "Private setter and changed value without the attribute")]
+    [InlineData("public partial class Host { public int Count { get; } public string Name { get; } public Host(int number = 1, string text = null) => (Count, Name) = (number, text); }", Label = "Optional parameters assigned at once without the attribute")]
+    [InlineData("public partial class Host(int number = 1) { public int Count { get; } = number; }", Label = "Property initialized by a primary constructor")]
+    [InlineData("public partial class Host(int number = 1) { public readonly int Count = number; }", Label = "Field initialized by a primary constructor")]
     public void RunGenerators_ConstructorCanNotSetReadValues_ReportsMissingConstructor(string host) =>
         Messages($"[DynamoDBMarshaller] {host}").Should().Equal($"Could not generate a marshaller for 'Host': 'Host' {NoConstructor}");
 
     [Theory]
     [InlineData("[DynamoDBProperty(AttributeName = \"N\")] public string First { get; set; } [DynamoDBProperty(\"N\")] public string Second { get; set; }", Label = "Settable members")]
     [InlineData("[DynamoDBProperty(\"N\")] public string First { get; } [DynamoDBProperty(\"N\")] public string Second { get; } [DynamoDBMarshallerConstructor] public Host(string first, string second) { First = first; Second = second; }", Label = "Members set by the constructor")]
+    [InlineData("[DynamoDBProperty(\"N\")] public string First { get; set; } [DynamoDBProperty(\"N\")] public string Second => First.ToLowerInvariant();", Label = "Settable and computed member")]
     public void RunGenerators_MembersShareAttributeName_ReportsMembers(string members) =>
         Messages($"[DynamoDBMarshaller] public partial class Host {{ {members} }}")
             .Should().Equal("Could not generate a marshaller for 'Host': 'Host' has several members with the attribute name 'N': First, Second");
+
+    [Fact]
+    public void RunGenerators_InheritedMemberSharesAttributeName_ReportsMembers() =>
+        Messages(
+            """
+            [DynamoDBMarshaller] public partial class Host : Base { [DynamoDBProperty("pk")] public string Id { get; set; } }
+            public class Base { public string pk => "a"; }
+            """
+        ).Should().Equal("Could not generate a marshaller for 'Host': 'Host' has several members with the attribute name 'pk': Id, pk");
 
     [Fact]
     public void RunGenerators_TypeHasSeveralConverters_ReportsConverters() =>

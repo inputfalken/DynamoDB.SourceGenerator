@@ -37,6 +37,16 @@ public sealed class IncrementalTests
         "public class Item { public int A { get; } public int B { get; } [DynamoDBMarshallerConstructor] public Item(int a, int b) { A = b; B = a; } }",
         Label = "Constructor assignments"
     )]
+    [InlineData(
+        "public class Item(int a = 1) { public int B { get; } = 1; public int C { get; set; } = a; }",
+        "public class Item(int a = 1) { public int B { get; } = a; public int C { get; set; } = 1; }",
+        Label = "Property initializers that use a primary constructor"
+    )]
+    [InlineData(
+        "public class Item(int a = 1) { public readonly int B = 1; public int C = a; }",
+        "public class Item(int a = 1) { public readonly int B = a; public int C = 1; }",
+        Label = "Field initializers that use a primary constructor"
+    )]
     [InlineData("#nullable enable\npublic class Item { public string A { get; set; } }", "#nullable disable\npublic class Item { public string A { get; set; } }", Label = "Changed nullable directive")]
     [InlineData("#nullable enable\npublic class Item { public string A { get; set; } }", "public class Item { public string A { get; set; } }", Label = "Removed nullable directive")]
     [InlineData("#if false\n#nullable enable\n#endif\npublic class Item { public string A { get; set; } }", "#if true\n#nullable enable\n#endif\npublic class Item { public string A { get; set; } }", Label = "Activated nullable directive")]

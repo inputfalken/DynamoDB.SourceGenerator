@@ -15,7 +15,12 @@ public sealed class SupportedTypeTests
     [InlineData("public _1st Value { get; set; }", Label = "Type name with a digit after the underscore")]
     [InlineData("[DynamoDBProperty(StoreAsEpoch = false, StoreAsEpochLong = false, Converter = null)] public DateTime Value { get; set; }", Label = "Unsupported attribute arguments that are not used")]
     [InlineData("[DynamoDBPolymorphicType(\"a\", typeof(ReadOnly))] public ReadOnly Value { get; set; }")]
-    [InlineData("[DynamoDBProperty(\"pk\")] public string Id { get; set; } public string pk => Id;", Label = "Computed member with the attribute name of another")]
+    [InlineData("[DynamoDBProperty(\"pk\")] public string Id { get; set; } [DynamoDBIgnore] public string pk => Id;", Label = "Ignored member with the attribute name of another")]
+    [InlineData("[DynamoDBHashKey(\"pk\")] public string Key => $\"USER#{Id}\"; public string Id { get; set; }", Label = "Computed key")]
+    [InlineData("public int Count { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1, string text = null) => (Count, Name) = (number, text);", Label = "Optional parameters that are assigned at once")]
+    [InlineData("public int Count { get; set; } public Host(int number = 1) => Count = number;", Label = "Optional parameter of a settable member")]
+    [InlineData("public int Count { get; } = 1; public string Name { get; set; } public Host(string text = null) => Name = text;", Label = "Read-only member that the constructor does not set")]
+    [InlineData("public int Count { get; } public Host() { } public Host(int number = 1) => Count = number;", Label = "Empty constructor next to one that sets a read-only member")]
     [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int total, int count = 0) { Count = total; }", Label = "Parameter with another name than its member")]
     [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count, params int[] others) { Count = count; }", Label = "Params parameter without a member")]
     public void RunGenerators_SupportedMember_Compiles(string members) =>
