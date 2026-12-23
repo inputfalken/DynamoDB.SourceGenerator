@@ -160,7 +160,8 @@ attributes such as `[DynamoDBGlobalSecondaryIndexHashKey("ByEmail")]` ([sample](
 > DynamoDB does not allow empty sets or sets containing `null`, so marshalling one throws. To store no values, make the
 > set nullable and leave it `null`.
 
-Other .NET types, such as `Uri`, need a [custom converter](#custom-converters).
+Other .NET types, such as `Uri`, and classes that inherit a .NET collection need a
+[custom converter](#custom-converters).
 
 > [!WARNING]
 > Moving from `DynamoDBContext`? By default it stores `bool` as `N`, `byte[]` as `B`, and lists of strings or numbers as

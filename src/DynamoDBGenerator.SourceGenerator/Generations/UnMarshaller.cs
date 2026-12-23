@@ -145,7 +145,7 @@ public static class UnMarshaller
             "global::System.ArgumentNullException.ThrowIfNull(entity);",
             $"return {options.NamespacePrefix}{UnMarshallerClass}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
     }
-    private static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
+    internal static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
     {
 
         if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)

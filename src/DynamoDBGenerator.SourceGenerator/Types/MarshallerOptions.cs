@@ -149,6 +149,26 @@ public sealed class MarshallerOptions
                 : Enumerable.Empty<TypeIdentifier>();
     }
 
+    public bool LosesValue(ITypeSymbol type)
+    {
+        if (type.TypeKind is TypeKind.Dynamic)
+            return true;
+
+        var isReadBack = GetDynamoDbProperties(type).Any(x => x.DataMember.IsAssignable) || UnMarshaller.TryGetMatchedConstructorArguments(type).Any();
+
+        if (IsCollection(type) && (isReadBack is false || BaseTypes(type).Any(x => IsFrameworkType(x) && IsCollection(x))))
+            return true;
+
+        return IsFrameworkType(type)
+               && type is not (INamedTypeSymbol { IsTupleType: true } or { Name: "Tuple" or "KeyValuePair" })
+               && (type.IsReferenceType || isReadBack is false);
+
+        static bool IsCollection(ITypeSymbol type) => type.AllInterfaces.Any(x => x.SpecialType is SpecialType.System_Collections_IEnumerable);
+
+        static bool IsFrameworkType(ITypeSymbol type) =>
+            type.DeclaringSyntaxReferences.IsEmpty && type.ContainingNamespace?.ToDisplayString() is { } name && (name is "System" || name.StartsWith("System.", StringComparison.Ordinal));
+    }
+
     private static IEnumerable<ITypeSymbol> BaseTypes(ITypeSymbol type)
     {
         for (var baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)

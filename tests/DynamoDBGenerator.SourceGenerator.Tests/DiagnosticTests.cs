@@ -44,6 +44,30 @@ public class DiagnosticTests
         "'Outer.Host': Only public types that are neither nested nor generic are supported"
     )]
     [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public object Value { get; set; } }",
+        "'Host': 'object' is not supported, add a custom converter for it"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public dynamic Value { get; set; } }",
+        "'Host': 'dynamic' is not supported, add a custom converter for it"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public Version Value { get; set; } }",
+        "'Host': 'System.Version' is not supported, add a custom converter for it"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public System.Text.Json.JsonElement Value { get; set; } }",
+        "'Host': 'System.Text.Json.JsonElement' is not supported, add a custom converter for it"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public Names Value { get; set; } } public class Names : List<string>;",
+        "'Host': 'Names' is not supported, add a custom converter for it"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public Letters Value { get; set; } } public class Letters : IEnumerable<char> { public int Count => 0; public IEnumerator<char> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }",
+        "'Host': 'Letters' is not supported, add a custom converter for it"
+    )]
+    [InlineData(
         "[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(StoreAsEpoch = true)] public DateTime Expires { get; set; } }",
         "'Host': 'StoreAsEpoch' on 'Expires' is not supported, remove it and add a custom converter"
     )]
@@ -102,6 +126,13 @@ public class DiagnosticTests
     }
 
     [Theory]
+    [InlineData("[DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public Version Value { get; set; } } public class Converters : AttributeValueConverters { public IReferenceTypeConverter<Version> Version { get; } }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public Empty Empty { get; set; } public ReadOnly ReadOnly { get; set; } } public class Empty; public class ReadOnly { public int Count { get; } }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public System.Numerics.Vector3 Position { get; set; } public KeyValuePair<string, int> Pair { get; set; } }")]
+    [InlineData("namespace System.Orders { [DynamoDBMarshaller] public partial class Host { public Item Item { get; set; } } public class Item { public int Count { get; set; } } }")]
+    [InlineData("[DynamoDBMarshaller] public partial record Host(List<int> Items) : IEnumerable<int> { public IEnumerator<int> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host : IEnumerable<int> { public List<int> Items { get; } [DynamoDBMarshallerConstructor] public Host(List<int> items) { Items = items; } public IEnumerator<int> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }")]
+    [InlineData("[DynamoDBMarshaller(ArgumentType = typeof(Tuple<string, int>))] public partial class Host;")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(StoreAsEpoch = false, Converter = null)] public DateTime Created { get; set; } }")]
     public void RunGenerators_SupportedType_ReportsNothing(string source)
     {

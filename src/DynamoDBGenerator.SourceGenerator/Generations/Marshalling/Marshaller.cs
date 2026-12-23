@@ -87,6 +87,7 @@ internal static partial class Marshaller
                 KeyValueGeneric.SupportedType.LookUp => FromElements(AttributeValueUtilityFactory.FromLookup, x.TValue),
                 _ => throw x.UncoveredConversionException()
             }).ToConversion(x.TValue),
+            UnknownType when options.LosesValue(typeIdentifier.TypeSymbol) => throw new NotSupportedException($"'{typeIdentifier.TypeSymbol.ToDisplayString()}' is not supported, add a custom converter for it"),
             UnknownType => CreateDictionaryMethod(typeIdentifier, options),
             _ => throw typeIdentifier.UncoveredConversionException()
         };
