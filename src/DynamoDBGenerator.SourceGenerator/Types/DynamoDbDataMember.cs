@@ -58,15 +58,29 @@ public readonly struct DynamoDbDataMember
 
     public static AttributeData[] GetDynamoDbAttributes(ISymbol symbol)
     {
-        return symbol
+        var attributes = symbol
             .GetAttributes()
             .Where(x => x.AttributeClass is {ContainingAssembly.Name: Constants.AWSSDKDynamoDBv2.AssemblyName})
+            // An ignored property has no effect on the one that overrides it.
+            .Where(_ => IsIgnored(symbol) is false)
             .ToArray();
+
+        // Same rules as the SDK: an inherited name wins, but the same attribute on the override replaces the inherited one, unless several are allowed.
+        return symbol is IPropertySymbol {OverriddenProperty: { } overridden}
+            ? GetDynamoDbAttributes(overridden).Where(IsInherited).Concat(attributes).ToArray()
+            : attributes;
+
+        bool IsInherited(AttributeData inherited) =>
+            inherited.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey}
+            || attributes.All(x => SymbolEqualityComparer.Default.Equals(x.AttributeClass, inherited.AttributeClass) is false);
     }
-    public static bool IsIgnored(AttributeData[] attributes)
-    {
-        return attributes.Length is not 0 && attributes.Any(x => x.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBIgnore});
-    }
+
+    public static bool IsIgnored(ISymbol symbol) =>
+        symbol.GetAttributes().Any(x => x.AttributeClass is
+        {
+            Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBIgnore,
+            ContainingAssembly.Name: Constants.AWSSDKDynamoDBv2.AssemblyName
+        });
 
     public static DynamoDBKeyStructure? GetKeyStructure(IEnumerable<DynamoDbDataMember> members)
     {

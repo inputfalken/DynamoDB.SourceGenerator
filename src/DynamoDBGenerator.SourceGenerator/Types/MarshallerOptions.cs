@@ -197,7 +197,8 @@ public readonly struct MarshallerOptions
             .GetMembersToObject()
             .Select(ConverterDataMemberOrNull)
             .Where(x => x.HasValue)
-            .Select(x => x!.Value);
+            .Select(x => x!.Value)
+            .GroupBy(x => x.Key, (_, x) => x.First());
 
         return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments);
     }

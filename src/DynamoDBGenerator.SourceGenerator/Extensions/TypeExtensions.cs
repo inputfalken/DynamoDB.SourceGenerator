@@ -176,34 +176,21 @@ public static class TypeExtensions
         // A special rule when it comes to Tuples.
         // If we remove this we will get duplicated DataMembers when tuples are being used.
         var items = symbol is INamedTypeSymbol { IsTupleType: true } namedTypeSymbol
-            ? namedTypeSymbol.TupleElements.Select(tupleElement => Create(DataMember.FromField(tupleElement)))
-                .Where(dynamoDataMember => dynamoDataMember is not null)
-                .Select(dynamoDataMember => dynamoDataMember!.Value)
+            ? namedTypeSymbol.TupleElements.Select(tupleElement => DataMember.FromField(tupleElement))
             : symbol
                 .GetMembersToObject()
                 .Where(x => x.IsStatic is false)
                 .Where(x => x.DeclaredAccessibility == Accessibility.Public)
                 .Where(x => x.Kind is SymbolKind.Field or SymbolKind.Property)
                 .Where(x => x.CanBeReferencedByName)
-                .Select(x => x switch
-                {
-                    IPropertySymbol propertySymbol => Create(DataMember.FromProperty(in propertySymbol)),
-                    IFieldSymbol fieldSymbol => Create(DataMember.FromField(in fieldSymbol)),
-                    _ => null
-                })
-                .Where(x => x is not null)
-                .Select(x => x!.Value);
+                .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
+                // Members come from the most derived type first, which is the one that is accessible.
+                .GroupBy(x => x.Name, (_, x) => x.First())
+                .Select(x => x is IPropertySymbol property ? DataMember.FromProperty(property) : DataMember.FromField((IFieldSymbol)x));
 
-        return items.ToArray();
-
-        static DynamoDbDataMember? Create(DataMember dataMember)
-        {
-            var attributes = DynamoDbDataMember.GetDynamoDbAttributes(dataMember.BaseSymbol);
-            if (DynamoDbDataMember.IsIgnored(attributes))
-                return null;
-
-            return new DynamoDbDataMember(dataMember, attributes);
-        }
+        return items
+            .Select(x => new DynamoDbDataMember(x, DynamoDbDataMember.GetDynamoDbAttributes(x.BaseSymbol)))
+            .ToArray();
     }
 
     public static IEnumerable<ISymbol> GetMembersToObject(this ITypeSymbol typeSymbol)
