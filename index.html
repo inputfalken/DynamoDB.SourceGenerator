@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DynamoDB.SourceGenerator benchmarks</title>
-<meta name="description" content="Marshalling performance of DynamoDB.SourceGenerator over time, compared with the AWS SDK.">
+<meta name="description" content="Speed and memory use of DynamoDB.SourceGenerator over time, compared with hand-written code and the AWS SDK.">
 <style>
   :root {
     color-scheme: light;
@@ -32,15 +32,18 @@
   nav { display: flex; gap: 20px; }
   .muted { color: var(--muted); }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
-  .compare { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 24px 48px; padding: 28px; margin: 24px 0 40px; }
+  .compare { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 24px 48px; padding: 28px; margin: 0 0 16px; }
   .hero { font-size: 60px; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }
   .compare p { margin: 8px 0 0; max-width: 34ch; }
-  .bars { display: grid; gap: 20px; align-content: center; }
+  .compare details { grid-column: 1 / -1; min-width: 0; }
+  pre { margin: 8px 0 0; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  .trend { margin-bottom: 32px; }
+  .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px 32px; align-content: center; }
   .bar { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; }
   .track { display: flex; align-items: center; gap: 8px; }
   .fill { height: 16px; border-radius: 0 4px 4px 0; min-width: 2px; }
   .value { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin-bottom: 28px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin: 24px 0; }
   .controls label { display: flex; gap: 8px; align-items: center; }
   select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
   .key { display: inline-flex; align-items: center; gap: 8px; }
@@ -76,14 +79,48 @@
 <noscript><div class="wrap">JavaScript is needed to draw the charts.</div></noscript>
 <script>
 const SUITES = [
-  { key: 'primitive', title: 'Primitives' },
-  { key: 'temporal', title: 'Dates and times' },
-  { key: 'collection', title: 'Collections' },
+  { directory: 'marshalling/primitive', title: 'Primitives' },
+  { directory: 'marshalling/temporal', title: 'Dates and times' },
+  { directory: 'marshalling/collection', title: 'Collections of three elements' },
+  { directory: 'requests', title: 'Keys and expressions' },
+  { directory: 'generator', title: 'Source generator during a build' },
 ];
-const COLORS = { Marshal: 'var(--marshal)', Unmarshal: 'var(--unmarshal)' };
-const ALIASES = { Int: 'Int32', Uint64: 'UInt64' };
+const COLORS = { Marshal: 'var(--marshal)', Unmarshal: 'var(--unmarshal)', Latest: 'var(--text)' };
+const NAMES = {
+  Int: 'Int32', EnumName: 'Enum stored as name', KeyValuePairList: 'List of key-value pairs',
+  StringList: 'List of strings', StringHashSet: 'Set of strings', IntHashSet: 'Set of numbers', StringReadOnlyList: 'IReadOnlyList of strings', Dictionary: 'Dictionary of numbers',
+  Expression_Update: 'Update with a condition', Expression_Query: 'Query an index', Key_Primary: 'Primary key', Key_Index: 'Index key',
+  Generate_FirstRun: 'First run', Generate_AfterPropertyEdit: 'After a property is edited', Generate_AfterMethodEdit: 'After a method body is edited',
+};
+const ITEMS = { Person_DTO: 'one person', Large_Person_DTO: 'a person with 25 neighbours' };
+const PERSON = `{
+  "Id": "Id8f6c1f0e-3b0c-4a59-9a43-5f6d2c1b7e90",
+  "Strings": ["Red", "Green", "Blue"],
+  "Numbers": [12, 123, 234],
+  "Neighbours": [],
+  "Firstname": "Astrid",
+  "Lastname": "Lindgren",
+  "BirthDate": "1990-11-14T00:00:00Z",
+  "UpdatedAt": "2026-01-02T03:04:05.678Z",
+  "InsertedAt": "2025-06-07T08:09:10.123Z",
+  "DeletedAt": null,
+  "Address": {
+    "Id": "Id1d2b7a64-90f1-4c3e-8b75-c2a9e4f60d18",
+    "Street": "Dalagatan 46",
+    "PostalCode": { "ZipCode": "113 24", "Town": "Stockholm" },
+    "Neighbours": []
+  }
+}`;
 const byId = id => document.getElementById(id);
-const time = ns => ns >= 1000 ? `${(ns / 1000).toFixed(2)} µs` : `${ns.toFixed(ns < 100 ? 1 : 0)} ns`;
+const time = ns => ns >= 1e6 ? `${(ns / 1e6).toFixed(2)} ms` : ns >= 1000 ? `${(ns / 1000).toFixed(2)} µs` : `${ns.toFixed(ns < 100 ? 1 : 0)} ns`;
+const memory = bytes => bytes >= 1e6 ? `${(bytes / 1e6).toFixed(2)} MB` : bytes >= 1000 ? `${(bytes / 1000).toFixed(1)} kB` : `${bytes.toFixed(0)} B`;
+const times = ratio => `${ratio.toFixed(1)}×`;
+const METRICS = {
+  time: { label: 'Time', folder: 'benchmarks', format: time, note: 'Lower is better. Shared build machines vary, so look for lasting shifts, not single spikes.',
+    hero: 'the speed of the AWS SDK, at minimum, when converting the same object to and from DynamoDB attributes.', gain: 'as fast as the AWS SDK' },
+  memory: { label: 'Allocated memory', folder: 'benchmarks/memory', format: memory, note: 'Lower is better.',
+    hero: 'as much memory is allocated by the AWS SDK, at minimum, when converting the same object to and from DynamoDB attributes.', gain: 'as much memory with the AWS SDK' },
+};
 const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
@@ -106,55 +143,79 @@ function keyed(operation, textContent) {
 }
 
 // Each data.js assigns the same global, so they have to load one at a time.
-function load(key) {
-  return new Promise((resolve, reject) => {
-    const script = el('script', { src: `benchmarks/marshalling/${key}/data.js` });
+function load(path) {
+  return new Promise(resolve => {
+    const script = el('script', { src: `${path}/data.js` });
     script.onload = () => resolve(Object.values(window.BENCHMARK_DATA.entries)[0]);
-    script.onerror = () => reject(new Error(key));
+    script.onerror = () => resolve([]);
     document.head.append(script);
   });
 }
 
 function parse(name) {
   const method = name.split('.').pop();
-  const [, amazon, un, subject] = /^(Amazon_)?(Un)?marshall_(.+)$/i.exec(method) ?? [, , , method];
-  return { amazon: Boolean(amazon), operation: un ? 'Unmarshal' : 'Marshal', subject: ALIASES[subject] ?? subject };
+  const match = /^(Amazon_|HandWritten_)?(Un)?marshall_(.+)$/i.exec(method);
+  if (!match) return { operation: 'Latest', subject: method };
+  const [, source = 'Generated_', un, subject] = match;
+  return { source, operation: un ? 'Unmarshal' : 'Marshal', subject };
 }
 
 function group(runs) {
   const subjects = new Map();
-  runs.forEach((run, i) => run.benches.forEach(b => {
-    const { operation, subject } = parse(b.name);
-    if (!subjects.has(subject)) subjects.set(subject, { Marshal: [], Unmarshal: [] });
-    subjects.get(subject)[operation].push({ i, value: b.value });
+  // Benchmarks that no longer run are left out.
+  const current = new Set(runs.at(-1)?.benches.map(b => b.name));
+  runs.forEach((run, i) => run.benches.filter(b => current.has(b.name)).forEach(b => {
+    const { operation, subject } = parse(b.name), title = NAMES[subject] ?? subject;
+    if (!subjects.has(title)) subjects.set(title, {});
+    (subjects.get(title)[operation] ??= []).push({ i, value: b.value });
   }));
   return subjects;
 }
 
-function comparison(runs) {
-  const latest = runs.at(-1);
-  const values = {};
-  for (const b of latest.benches) {
-    const { amazon, operation } = parse(b.name);
-    (values[operation] ??= {})[amazon ? 'aws' : 'own'] = b.value;
+function compared(run) {
+  const values = new Map();
+  for (const b of run.benches) {
+    const { source, operation, subject } = parse(b.name), key = `${operation} ${ITEMS[subject]}`;
+    if (!values.has(key)) values.set(key, { operation, subject });
+    values.get(key)[source] = b.value;
   }
-  const max = Math.max(...Object.values(values).flatMap(v => [v.own, v.aws]));
-  const slowestGain = Math.min(...Object.values(values).map(v => v.aws / v.own));
-  const bar = (label, value, color) => {
+  return values;
+}
+
+function comparison(runs, metric) {
+  const latest = runs.at(-1), values = compared(latest);
+  const slowestGain = Math.min(...[...values.values()].map(v => v.Amazon_ / v.Generated_));
+  const bar = (label, value, max, color) => {
+    if (value === undefined) return '';
     const fill = el('div', { className: 'fill' });
-    fill.style.cssText = `width:${value / max * 82}%;background:${color}`;
+    fill.style.cssText = `width:${value / max * 70}%;background:${color}`;
     return el('div', { className: 'bar' }, el('span', { textContent: label }),
-      el('div', { className: 'track' }, fill, el('span', { className: 'value', textContent: time(value) })));
+      el('div', { className: 'track' }, fill, el('span', { className: 'value', textContent: metric.format(value) })));
   };
   return el('section', { className: 'card compare' },
     el('div', {},
-      el('div', { className: 'hero', textContent: `${(Math.floor(slowestGain * 10) / 10).toFixed(1)}×` }),
-      el('p', { textContent: 'the speed of the AWS SDK, at minimum, when converting the same object to and from DynamoDB attributes.' }),
+      el('div', { className: 'hero', textContent: times(Math.floor(slowestGain * 10) / 10) }),
+      el('p', { textContent: metric.hero }),
       el('p', { className: 'muted' }, 'Latest run, ', el('a', { href: latest.commit.url, textContent: day(latest.date) }))),
-    el('div', { className: 'bars' }, ...['Marshal', 'Unmarshal'].filter(o => values[o]).map(o =>
-      el('div', {}, el('h3', { textContent: `${o}: ${(values[o].aws / values[o].own).toFixed(1)}× as fast` }),
-        bar('Source generator', values[o].own, COLORS[o]),
-        bar('AWS SDK', values[o].aws, 'var(--other)')))));
+    el('div', { className: 'bars' }, ...[...values].sort(([, a], [, b]) => a.subject === b.subject ? a.operation.localeCompare(b.operation) : 0).map(([title, v]) => {
+      const max = Math.max(v.Generated_, v.HandWritten_ ?? 0, v.Amazon_);
+      return el('div', {}, el('h3', { textContent: title }), el('div', { className: 'muted', textContent: `${times(v.Amazon_ / v.Generated_)} ${metric.gain}` }),
+        bar('Source generator', v.Generated_, max, COLORS[v.operation]),
+        bar('Hand-written', v.HandWritten_, max, 'var(--other)'),
+        bar('AWS SDK', v.Amazon_, max, 'var(--other)'));
+    })),
+    el('details', {}, el('summary', { textContent: 'Show the person as JSON' }), el('pre', { tabIndex: 0, textContent: PERSON })));
+}
+
+// Both sides of a ratio come from the same machine, so it varies less than the values.
+function trend(runs, metric) {
+  const series = {};
+  runs.forEach((run, i) => compared(run).forEach(v => {
+    if (v.subject === 'Person_DTO') (series[v.operation] ??= []).push({ i, value: v.Amazon_ / v.Generated_ });
+  }));
+  const card = chart(`One person: times ${metric.gain} (higher is better)`, series, runs, times);
+  card.classList.add('trend');
+  return card;
 }
 
 function ticks(max) {
@@ -163,14 +224,16 @@ function ticks(max) {
   return [0, 1, 2, 3].map(n => n * step);
 }
 
-function chart(subject, series, runs) {
-  const width = 330, height = 150, left = 34, right = 10, top = 8, bottom = 20;
-  const shown = Object.entries(series).filter(([, points]) => points.length);
+function chart(subject, allSeries, allRuns, format) {
+  const width = 330, height = 150, left = 44, right = 10, top = 8, bottom = 20;
+  // A benchmark that was added later starts at its first run.
+  const first = Math.min(...Object.values(allSeries).map(points => points[0].i)), runs = allRuns.slice(first);
+  const shown = Object.keys(COLORS).filter(o => allSeries[o]).map(o => [o, allSeries[o].map(p => ({ ...p, i: p.i - first }))]);
   const scale = ticks(Math.max(...shown.flatMap(([, points]) => points.map(p => p.value))));
   const y = v => height - bottom - v / scale.at(-1) * (height - top - bottom);
 
   const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, tabindex: 0, role: 'img',
-    'aria-label': `${subject}: ${shown.map(([o, p]) => `${o} ${time(p.at(-1).value)}`).join(', ')}. Use arrow keys to step through runs.` });
+    'aria-label': `${subject}: ${shown.map(([o, p]) => `${o} ${format(p.at(-1).value)}`).join(', ')}. Use arrow keys to step through runs.` });
   const draw = () => {
     const actual = root.clientWidth || width;
     root.setAttribute('viewBox', `0 0 ${actual} ${height}`);
@@ -178,9 +241,10 @@ function chart(subject, series, runs) {
     root.replaceChildren(
       ...scale.flatMap(t => [
         svg('line', { x1: left, x2: actual - right, y1: y(t), y2: y(t), stroke: 'var(--grid)' }),
-        svg('text', { x: left - 6, y: y(t) + 4, 'text-anchor': 'end' }, String(+t.toFixed(1)))]),
+        svg('text', { x: left - 6, y: y(t) + 4, 'text-anchor': 'end' }, format(t).replace(/\.(\d*?)0+(?=\D)/, (_, digits) => digits && `.${digits}`))]),
       svg('text', { x: left, y: height - 4 }, day(runs[0].date)),
-      svg('text', { x: actual - right, y: height - 4, 'text-anchor': 'end' }, day(runs.at(-1).date)),
+      runs.length > 1 ? svg('text', { x: actual - right, y: height - 4, 'text-anchor': 'end' }, day(runs.at(-1).date)) : '',
+      ...shown.filter(([, points]) => points.length === 1).map(([o, [p]]) => svg('circle', { cx: px(p.i), cy: y(p.value), r: 4, fill: COLORS[o] })),
       ...shown.map(([o, points]) => svg('polyline', { fill: 'none', stroke: COLORS[o], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
         points: points.map(p => `${px(p.i)},${y(p.value)}`).join(' ') })),
       svg('g', { class: 'cursor' }));
@@ -198,7 +262,7 @@ function chart(subject, series, runs) {
     const run = runs[current], tip = byId('tip');
     tip.replaceChildren(
       ...at.map(([o, p]) => {
-        const row = el('div', { className: 'row' }, el('strong', { textContent: time(p.value) }), el('span', { className: 'muted', textContent: o }));
+        const row = el('div', { className: 'row' }, el('strong', { textContent: format(p.value) }), el('span', { className: 'muted', textContent: o === 'Latest' ? '' : o }));
         row.style.setProperty('--c', COLORS[o]);
         return row;
       }),
@@ -225,37 +289,49 @@ function chart(subject, series, runs) {
   });
   return el('article', { className: 'card' },
     el('div', { className: 'head' }, el('h3', { textContent: subject }),
-      el('div', { className: 'latest' }, ...shown.map(([o, p]) => keyed(o, time(p.at(-1).value))))), root);
+      el('div', { className: 'latest' }, ...shown.map(([o, p]) => keyed(o, format(p.at(-1).value))))), root);
 }
 
-function table(subjects) {
-  const rows = [...subjects].flatMap(([subject, series]) => Object.entries(series).filter(([, p]) => p.length).map(([operation, points]) => {
+function table(subjects, format) {
+  const rows = [...subjects].flatMap(([subject, series]) => Object.entries(series).map(([operation, points]) => {
     const values = points.map(p => p.value);
-    return [`${operation} ${subject}`, values.at(-1), median(values), Math.min(...values), Math.max(...values)];
+    return [operation === 'Latest' ? subject : `${operation} ${subject}`, values.at(-1), median(values), Math.min(...values), Math.max(...values)];
   }));
   return el('details', {}, el('summary', { textContent: 'Show as table' }), el('div', { className: 'scroll' }, el('table', {},
-    el('thead', {}, el('tr', {}, ...['Benchmark', 'Latest', 'Median', 'Fastest', 'Slowest'].map(h => el('th', { textContent: h, scope: 'col' })))),
-    el('tbody', {}, ...rows.map(([name, ...values]) => el('tr', {}, el('td', { textContent: name }), ...values.map(v => el('td', { textContent: time(v) }))))))));
+    el('thead', {}, el('tr', {}, ...['Benchmark', 'Latest', 'Median', 'Lowest', 'Highest'].map(h => el('th', { textContent: h, scope: 'col' })))),
+    el('tbody', {}, ...rows.map(([name, ...values]) => el('tr', {}, el('td', { textContent: name }), ...values.map(v => el('td', { textContent: format(v) }))))))));
 }
 
 (async () => {
   const main = byId('main');
   try {
-    const compared = await load('comparison');
-    const suites = [];
-    for (const suite of SUITES) suites.push({ ...suite, runs: await load(suite.key) });
+    const results = {};
+    for (const [key, { folder }] of Object.entries(METRICS)) {
+      results[key] = { compared: await load(`${folder}/marshalling/comparison`), suites: [] };
+      for (const { directory, title } of SUITES) results[key].suites.push({ title, runs: await load(`${folder}/${directory}`) });
+    }
+    if (results.time.compared.length === 0) throw new Error('No results');
 
-    const range = el('select', { id: 'range' }, ...[[Infinity, 'All runs'], [60, 'Last 60 runs'], [30, 'Last 30 runs']].map(([value, textContent]) => el('option', { value, textContent })));
+    const select = (id, options) => el('select', { id }, ...options.map(([value, textContent]) => el('option', { value, textContent })));
+    const range = select('range', [[Infinity, 'All runs'], [60, 'Last 60 runs'], [30, 'Last 30 runs']]);
+    const measure = select('measure', Object.entries(METRICS).map(([value, { label }]) => [value, label]));
     const charts = el('div');
-    const render = () => charts.replaceChildren(...suites.map(({ title, runs }) => {
-      const slice = runs.slice(-Number(range.value)), subjects = group(slice);
-      return el('section', { className: 'suite' }, el('h2', { textContent: title }),
-        el('div', { className: 'grid' }, ...[...subjects].map(([subject, series]) => chart(subject, series, slice))), table(subjects));
-    }));
+    const render = () => {
+      const metric = METRICS[measure.value], { compared, suites } = results[measure.value], recent = runs => runs.slice(-Number(range.value));
+      charts.replaceChildren(
+        ...(compared.length ? [comparison(compared, metric), trend(recent(compared), metric)] : []),
+        el('p', { className: 'muted', textContent: metric.note }),
+        ...suites.map(({ title, runs }) => {
+          const slice = recent(runs), subjects = group(slice);
+          return el('section', { className: 'suite' }, el('h2', { textContent: title }), ...(slice.length
+            ? [el('div', { className: 'grid' }, ...[...subjects].map(([subject, series]) => chart(subject, series, slice, metric.format))), table(subjects, metric.format)]
+            : [el('p', { className: 'muted', textContent: 'No results available.' })]));
+        }));
+    };
     range.addEventListener('change', render);
-    main.replaceChildren(comparison(compared),
-      el('div', { className: 'controls' }, el('label', {}, 'Show', range), keyed('Marshal', 'Marshal'), keyed('Unmarshal', 'Unmarshal'),
-        el('span', { className: 'muted', textContent: 'Nanoseconds, lower is better. Shared build machines vary, so look for lasting shifts, not single spikes.' })),
+    measure.addEventListener('change', render);
+    main.replaceChildren(
+      el('div', { className: 'controls' }, el('label', {}, 'Measure', measure), el('label', {}, 'Show', range), keyed('Marshal', 'Marshal'), keyed('Unmarshal', 'Unmarshal')),
       charts);
     render();
   } catch (error) {
