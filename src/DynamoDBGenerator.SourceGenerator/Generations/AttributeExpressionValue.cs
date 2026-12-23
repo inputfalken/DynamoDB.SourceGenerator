@@ -10,6 +10,7 @@ public static class AttributeExpressionValue
     internal const string Suffix = "Values";
 
     private const string ValueProvider = "valueIdProvider";
+    private const string UsedKeys = "___usedKeys___";
 
     private static IEnumerable<string> TypeContents(
         TypeIdentifier typeIdentifier,
@@ -40,10 +41,11 @@ public static class AttributeExpressionValue
 
         var yields = (typeIdentifier switch
             {
-                { IsSupposedToBeNull: true } => $"if ({param} is null)".CreateScope(
-                    $"yield return new ({self}.Value, {AttributeValueUtilityFactory.Null});", "yield break;"),
+                // The type can be shared with a nullable member, whose null is handled by its parent.
                 { TypeSymbol.IsReferenceType: true } => $"if ({param} is null)".CreateScope(
                     $"throw {ExceptionHelper.NullExceptionMethod}(\"{structName}\");"),
+                { IsSupposedToBeNull: true } => $"if ({param} is null)".CreateScope(
+                    $"yield return new ({self}.Value, {AttributeValueUtilityFactory.Null});", "yield break;"),
                 _ => Enumerable.Empty<string>()
             })
             .Concat(dataMembers
@@ -62,6 +64,15 @@ public static class AttributeExpressionValue
         foreach (var yield in yields)
             yield return yield;
 
+        var usedKeys = dataMembers
+            .SelectMany(x => $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(x.IsUnknown
+                ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{UsedKeys}())".CreateScope("yield return x;")
+                : new[] { $"yield return {x.DDB.DataMember.NameAsPrivateField}.Value;" }))
+            .Concat($"if ({self}.IsValueCreated)".CreateScope($"yield return {self}.Value;"));
+
+        foreach (var line in $"internal global::System.Collections.Generic.IEnumerable<string> {UsedKeys}()".CreateScope(usedKeys))
+            yield return line;
+
         yield return $"public override string ToString() => {self}.Value;";
     }
 
@@ -71,16 +82,18 @@ public static class AttributeExpressionValue
     private static string? HandeNullability(TypeIdentifier typeSymbol) =>
         typeSymbol.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null;
 
-    private static IEnumerable<string> NotNullIfStatement(TypeIdentifier typeIdentifier, string accessPattern, IEnumerable<string> truthy)
+    private static IEnumerable<string> NullStatement((bool IsUnknown, DynamoDbDataMember DDB) x, string accessPattern, IEnumerable<string> notNull)
     {
-        if (typeIdentifier.CanBeNull is false)
-            return truthy;
+        var typeIdentifier = x.DDB.DataMember.TypeIdentifier;
 
-        var ifClause = $"if ({accessPattern} is not null)".CreateScope(truthy);
+        if (typeIdentifier.CanBeNull is false || (typeIdentifier.IsSupposedToBeNull && x.IsUnknown is false))
+            return notNull;
 
-        return typeIdentifier.IsSupposedToBeNull
-            ? ifClause
-            : ifClause.Concat("else".CreateScope(typeIdentifier.ReturnNullOrThrow($"nameof({accessPattern})")));
+        var whenNull = typeIdentifier.IsSupposedToBeNull
+            ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{UsedKeys}())".CreateScope($"yield return new (x, {AttributeValueUtilityFactory.Null});")
+            : new[] { typeIdentifier.ReturnNullOrThrow($"nameof({accessPattern})") };
+
+        return $"if ({accessPattern} is not null)".CreateScope(notNull).Concat("else".CreateScope(whenNull));
     }
 
     private static IEnumerable<string> YieldSelector(
@@ -98,11 +111,11 @@ public static class AttributeExpressionValue
             };
 
         return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)"
-            .CreateScope(NotNullIfStatement(x.DDB.DataMember.TypeIdentifier, accessPattern, yields));
+            .CreateScope(NullStatement(x, accessPattern, yields));
     }
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
-        CodeFactory.Create(arguments.Select(x => x.ArgumentType), x => x.UnannotatedString, x => CreateStruct(x, options));
+        CodeFactory.Create(arguments.Select(x => x.ArgumentType), x => x.TrackerKey, x => CreateStruct(x, options));
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {

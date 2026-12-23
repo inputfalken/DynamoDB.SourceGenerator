@@ -113,6 +113,11 @@ await client.UpdateItemAsync(new UpdateItemRequest
 Nested members work too: `db.Address.City` becomes `#Address.#City`. When no expression uses a value, leave out
 `ExpressionAttributeValues`, because DynamoDB rejects an empty one.
 
+The argument itself can't be `null`, but its nullable members can, and are sent as the DynamoDB type `NULL`. After
+`SET {db.Email} = {arg.Email}` the attribute still exists, while `Marshall` leaves it out. To remove it, use
+`REMOVE {db.Email}`. To find items without it, use `attribute_not_exists({db.Email})`, because `= {arg.Email}` only
+matches a stored `NULL`.
+
 ### Query items
 
 The same marshaller can query a table or an index:

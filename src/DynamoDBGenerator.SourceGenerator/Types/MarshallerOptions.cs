@@ -48,7 +48,7 @@ public sealed class MarshallerOptions
             SymbolEqualityComparer.IncludeNullability,
             TypeExtensions.GetDynamoDbProperties
         );
-        var isMarshalled = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies)
+        var isMarshalled = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies, SymbolEqualityComparer.Default)
             .Any(x => BaseTypes(x.TypeSymbol).Prepend(x.TypeSymbol).Contains(originalType, SymbolEqualityComparer.Default));
         var marshalledMembers = isMarshalled
             ? GetDynamoDbProperties(originalType)
@@ -96,7 +96,8 @@ public sealed class MarshallerOptions
             GetDynamoDbProperties(type.TypeSymbol).Select(x => x.DataMember.TypeIdentifier);
 
         IEnumerable<string> TrackerNames(IEnumerable<TypeIdentifier> types, string suffix) =>
-            WithDependencies(types, TrackedMembers).Select(x => $"{x.UnannotatedName}{suffix}");
+            WithDependencies(types, TrackedMembers, SymbolEqualityComparer.IncludeNullability)
+                .GroupBy(x => x.TrackerKey, (_, x) => $"{x.First().UnannotatedName}{suffix}");
 
         IEnumerable<TypeIdentifier> TrackedMembers(TypeIdentifier type) => IsConvertable(type)
             ? Enumerable.Empty<TypeIdentifier>()
@@ -116,7 +117,7 @@ public sealed class MarshallerOptions
         var name = $"{trackedType.UnannotatedName}{suffix}";
 
         return ToAvailableName(
-            _sharedTrackerNames.Contains(name) ? $"{trackedType.UnannotatedString.ToUniqueIdentifier()}{suffix}" : name,
+            _sharedTrackerNames.Contains(name) ? $"{trackedType.TrackerKey.ToUniqueIdentifier()}{suffix}" : name,
             x => _clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x)
         );
     }
@@ -136,10 +137,11 @@ public sealed class MarshallerOptions
 
     private static IEnumerable<TypeIdentifier> WithDependencies(
         IEnumerable<TypeIdentifier> types,
-        Func<TypeIdentifier, IEnumerable<TypeIdentifier>> dependencies
+        Func<TypeIdentifier, IEnumerable<TypeIdentifier>> dependencies,
+        SymbolEqualityComparer comparer
     )
     {
-        var handledTypes = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        var handledTypes = new HashSet<ITypeSymbol>(comparer);
 
         return types.SelectMany(Walk);
 

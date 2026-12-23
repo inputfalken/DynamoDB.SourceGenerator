@@ -20,6 +20,7 @@ public abstract record TypeIdentifier
         IsSupposedToBeNull = isNullableValueType || typeSymbol is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.NotAnnotated };
         UnannotatedString = isNullableValueType ? displayString.Substring(0, displayString.Length - 1) : displayString;
         AnnotatedString = ToAnnotatedString(typeSymbol);
+        TrackerKey = AnnotatedString.TrimEnd('?');
         UnannotatedName = typeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).ToAlphaNumericMethodName();
         AnnotatedName = $"_{AnnotatedString.ToUniqueIdentifier()}";
     }
@@ -47,6 +48,10 @@ public abstract record TypeIdentifier
             or SpecialType.System_Single;
     public string AnnotatedString { get; }
     public string UnannotatedString { get; }
+    /// <summary>
+    /// Same for a type and its nullable form, but not for type arguments that differ in nullability.
+    /// </summary>
+    public string TrackerKey { get; }
     public string AnnotatedName { get; }
     public string UnannotatedName { get; }
 

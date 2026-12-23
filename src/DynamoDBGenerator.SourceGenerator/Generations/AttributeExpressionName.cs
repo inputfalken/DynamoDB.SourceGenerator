@@ -14,7 +14,7 @@ public static class AttributeExpressionName
     private const string AccessedNames = $"global::System.Collections.Generic.HashSet<{AccessedName}>";
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
-        CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.UnannotatedString, x => CreateStruct(x, options));
+        CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.TrackerKey, x => CreateStruct(x, options));
 
     private static IEnumerable<string> TypeContent(
         (bool IsUnknown, DynamoDbDataMember DDB)[] dataMembers,

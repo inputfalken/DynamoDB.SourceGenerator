@@ -1,10 +1,15 @@
 using AutoFixture;
 using DynamoDBGenerator.Attributes;
+using DynamoDBGenerator.Exceptions;
 using DynamoDBGenerator.Extensions;
 
 namespace DynamoDBGenerator.SourceGenerator.Tests.Extensions;
 
 [DynamoDBMarshaller(EntityType = typeof(OrderAttributeExpressionTests))]
+[DynamoDBMarshaller(EntityType = typeof(NullableNode))]
+[DynamoDBMarshaller(EntityType = typeof(Boxes))]
+[DynamoDBMarshaller(EntityType = typeof(OptionalParent))]
+[DynamoDBMarshaller(EntityType = typeof(OptionalParent.Child))]
 public partial class ToAttributeExpressionTests
 {
     private readonly Fixture _fixture = new();
@@ -152,6 +157,81 @@ public partial class ToAttributeExpressionTests
                 x.Value.S.Should().Be(order.Id);
             });
     }
+
+    [Fact]
+    public void ToAttributeExpression_NullMembers_SendsNull()
+    {
+        var result = NullableNodeMarshaller.ToAttributeExpression(
+            new NullableNode(null, null, null, new NullableNode.Location("Lund", new NullableNode.Region("Skane")), null),
+            (x, y) => $"SET {x.Name} = {y.Name}, {x.Age} = {y.Age}, {x.Next} = {y.Next}, {x.Shipping} = {y.Shipping}"
+        );
+
+        result.Expressions.Should().Equal("SET #Name = :p1, #Age = :p2, #Next = :p3, #Shipping = :p4");
+        result.Values.Keys.Should().BeEquivalentTo(":p1", ":p2", ":p3", ":p4");
+        result.Values.Values.Should().OnlyContain(x => x.NULL == true);
+    }
+
+    [Fact]
+    public void ToAttributeExpression_MembersOfNullObjects_SendsNull()
+    {
+        var result = NullableNodeMarshaller.ToAttributeExpression(
+            new NullableNode("Rob", 1, null, new NullableNode.Location("Lund", new NullableNode.Region("Skane")), null),
+            (_, y) => $"{y.Next.Next.Name} {y.Next.Billing.City} {y.Shipping.Region.Name} {y.Billing.City}"
+        );
+
+        result.Values.Keys.Should().BeEquivalentTo(":p1", ":p2", ":p3", ":p4");
+        result.Values.Where(x => x.Value.NULL == true).Select(x => x.Key).Should().BeEquivalentTo(":p1", ":p2", ":p3");
+        result.Values[":p4"].S.Should().Be("Lund");
+    }
+
+    [Fact]
+    public void ToAttributeExpression_RequiredObjectIsNull_ShouldThrow()
+    {
+        var act = () => NullableNodeMarshaller.ToAttributeExpression(
+            new NullableNode(null, null, null, null!, null),
+            (_, y) => $"{y.Billing.City}"
+        );
+
+        act.Should().Throw<DynamoDBMarshallingException>();
+    }
+
+    [Fact]
+    public void ToAttributeExpression_NullableTypeArgumentIsNull_SendsNull()
+    {
+        var result = BoxesMarshaller.ToAttributeExpression(
+            new Boxes(new Boxes.Box<string>("a"), new Boxes.Box<string?>(null)),
+            (x, y) => $"SET {x.Required.Value} = {y.Required.Value}, {x.Optional.Value} = {y.Optional.Value}"
+        );
+
+        result.Expressions.Should().Equal("SET #Required.#Value = :p1, #Optional.#Value = :p2");
+        result.Values[":p1"].S.Should().Be("a");
+        result.Values[":p2"].NULL.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ToAttributeExpression_ArgumentIsNullableMemberElsewhere_ShouldThrowOnNull()
+    {
+        var act = () => ChildMarshaller.ToAttributeExpression(null!, (_, y) => $"{y.City}");
+
+        act.Should().Throw<DynamoDBMarshallingException>();
+    }
+}
+
+public record Boxes(Boxes.Box<string> Required, Boxes.Box<string?> Optional)
+{
+    public record Box<T>(T Value);
+}
+
+public record OptionalParent(OptionalParent.Child? Optional)
+{
+    public record Child(string City);
+}
+
+public record NullableNode(string? Name, int? Age, NullableNode? Next, NullableNode.Location Billing, NullableNode.Location? Shipping)
+{
+    public record Location(string City, Region Region);
+
+    public record Region(string Name);
 }
 
 public class OrderAttributeExpressionTests
