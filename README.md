@@ -164,8 +164,8 @@ Other .NET types, such as `Uri`, need a [custom converter](#custom-converters).
 
 > [!WARNING]
 > Moving from `DynamoDBContext`? By default it stores `bool` as `N`, `byte[]` as `B`, and lists of strings or numbers as
-> sets. To read those items, add [custom converters](#custom-converters). `Converter`, `StoreAsEpoch` and
-> `[DynamoDBVersion]` are not supported.
+> sets. To read those items, add [custom converters](#custom-converters). `Converter` and `StoreAsEpoch` give a build
+> error, and `[DynamoDBVersion]` only sets the name.
 
 ### Nullability
 
