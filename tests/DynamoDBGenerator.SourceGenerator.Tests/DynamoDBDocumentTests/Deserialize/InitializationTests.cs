@@ -13,6 +13,9 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Deserial
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithTwoSources))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithOriginal))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithRequiredFallback))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorThatIsNotNeeded))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorThatRejectsNull))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithComputedMember))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithFallbackForSettableMember))]
 [DynamoDBMarshaller(EntityType = typeof(InlinedRecord))]
 [DynamoDBMarshaller(EntityType = typeof(ExplicitConstructorRecord))]
@@ -137,6 +140,29 @@ public partial class InitializationTests
     public void Unmarshall_FallbackForRequiredParameter_KeepsSavedNull()
     {
         ConstructorWithRequiredFallbackMarshaller.Unmarshall(ConstructorWithRequiredFallbackMarshaller.Marshall(new ConstructorWithRequiredFallback("a") { Name = null })).Name.Should().BeNull();
+    }
+
+    [Fact]
+    public void Unmarshall_FallbackAndOtherConstructor_UsesOtherConstructor()
+    {
+        var element = new ConstructorThatIsNotNeeded { Name = "a", Count = null };
+
+        ConstructorThatIsNotNeededMarshaller.Unmarshall(ConstructorThatIsNotNeededMarshaller.Marshall(element)).Should().Be(element);
+    }
+
+    [Fact]
+    public void Unmarshall_OptionalParameterRejectsNull_SetsMemberAfterwards()
+    {
+        ConstructorThatRejectsNullMarshaller.Unmarshall(ConstructorThatRejectsNullMarshaller.Marshall(new ConstructorThatRejectsNull(1) { Name = null })).Name.Should().BeNull();
+    }
+
+    [Fact]
+    public void Unmarshall_OptionalParameterNamedAsComputedMember_UsesSavedValues()
+    {
+        var result = ConstructorWithComputedMemberMarshaller.Unmarshall(ConstructorWithComputedMemberMarshaller.Marshall(new ConstructorWithComputedMember("a", true)));
+
+        result.Id.Should().Be("a");
+        result.Paid.Should().BeTrue();
     }
 
     [Fact]
@@ -336,6 +362,46 @@ public class ConstructorWithRequiredFallback
     }
 
     public string? Name { get; set; }
+}
+
+public record struct ConstructorThatIsNotNeeded
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorThatIsNotNeeded(string csv, int? count)
+    {
+        Name = csv.Trim();
+        Count = count ?? 1;
+    }
+
+    public string? Name { get; set; }
+    public int? Count { get; set; }
+}
+
+public class ConstructorThatRejectsNull
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorThatRejectsNull(int count, string? name = "Unknown")
+    {
+        Count = count;
+        Name = name ?? throw new ArgumentNullException(nameof(name));
+    }
+
+    public string? Name { get; set; }
+    public int Count { get; }
+}
+
+public class ConstructorWithComputedMember
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithComputedMember(string id, bool paid = false)
+    {
+        Id = id;
+        PaidAt = paid ? "Today" : null;
+    }
+
+    public string Id { get; }
+    public string? PaidAt { get; set; }
+    public bool Paid => PaidAt is not null;
 }
 
 public class ConstructorWithRequiredMember

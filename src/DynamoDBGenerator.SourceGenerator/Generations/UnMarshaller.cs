@@ -21,22 +21,19 @@ public static class UnMarshaller
             yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
-            // The constructor of a type from another project can't be read, so it is only used when it is needed.
-            var isConstructorNeeded = type.DeclaringSyntaxReferences.IsEmpty is false
-                                      || assignments.Any(x => x.DDB.DataMember.IsAssignable is false)
-                                      || type is INamedTypeSymbol { InstanceConstructors: var constructors } && constructors.Any(x => x is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public }) is false;
-
             // A parameter can set several members, and goes to the one that can't be set in another way.
-            var arguments = constructorArguments
-                .Where(_ => isConstructorNeeded)
+            var candidates = constructorArguments
                 .Join(assignments, x => x.DataMember, x => x.DDB.DataMember.Name, (x, y) => (x.DataMember, x.ParameterName, x.HasFallback, y.DDB.DataMember.IsAssignable))
                 .OrderBy(x => x.IsAssignable)
                 .ThenBy(x => x.HasFallback)
                 .GroupBy(x => x.DataMember, (_, x) => x.First())
                 .GroupBy(x => x.ParameterName, (_, x) => x.First())
                 .ToArray();
+            // A fallback would replace a saved null, so those members are set after the constructor when it can be called without them.
+            var withoutFallbacks = candidates.Where(x => x.IsAssignable is false || x.HasFallback is false).ToArray();
+            var arguments = HasConstructor(withoutFallbacks) ? withoutFallbacks : candidates;
 
-            if (type is INamedTypeSymbol named && named.InstanceConstructors.Any(IsCallable) is false)
+            if (HasConstructor(arguments) is false)
                 throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members");
 
             var resolve = assignments
@@ -47,7 +44,7 @@ public static class UnMarshaller
                     (x, y) => (x.MethodCall, x.DDB, ParameterName: (string?)y.Select(z => z.ParameterName).FirstOrDefault(), HasFallback: y.Any(z => z.HasFallback))
                 )
                 // The compiler demands that `required` members are set, and a fallback in the constructor would replace a saved null.
-                .SelectMany(x => x.ParameterName is not null && (x.DDB.DataMember.IsRequired || x.HasFallback)
+                .SelectMany(x => x.ParameterName is not null && (x.DDB.DataMember.IsRequired || (x.HasFallback && type.DeclaringSyntaxReferences.IsEmpty is false))
                     ? new[] { x, x with { ParameterName = null } }
                     : new[] { x })
                 .GroupBy(x => x.ParameterName is not null)
@@ -62,14 +59,21 @@ public static class UnMarshaller
             foreach (var valueTuple in resolve)
                 yield return valueTuple;
 
-            bool IsCallable(IMethodSymbol constructor) =>
-                arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@')))
-                && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && IsReadOnlyMember(x.Name) is false));
+            bool HasConstructor((string DataMember, string ParameterName, bool HasFallback, bool IsAssignable)[] arguments)
+            {
+                return type is not INamedTypeSymbol named || named.InstanceConstructors.Any(IsCallable);
 
-            // Its value would be saved, but replaced by the default of the parameter when it is read.
-            bool IsReadOnlyMember(string parameter) => assignments
-                .Where(x => x.DDB.DataMember.IsAssignable is false && arguments.All(y => y.DataMember != x.DDB.DataMember.Name))
-                .Any(x => string.Equals(x.DDB.DataMember.Name, parameter, StringComparison.OrdinalIgnoreCase));
+                bool IsCallable(IMethodSymbol constructor) =>
+                    constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
+                    && arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@')))
+                    && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && IsReadOnlyMember(x.Name) is false));
+
+                // Its value would be saved, but replaced by the default of the parameter when it is read.
+                bool IsReadOnlyMember(string parameter) => assignments
+                    .Where(x => x.DDB.DataMember.IsAssignable is false && arguments.All(y => y.DataMember != x.DDB.DataMember.Name))
+                    .Where(x => string.Equals(x.DDB.DataMember.Name, parameter, StringComparison.OrdinalIgnoreCase))
+                    .Any(x => x.DDB.DataMember.IsComputed is false);
+            }
         }
 
     }
@@ -257,7 +261,8 @@ public static class UnMarshaller
                 .OrderByDescending(x => x.Parameters.Length)
                 .Take(1)
                 .SelectMany(x => x.Parameters)
-                .Select(x => (MemberName: x.Name, ParameterName: x.Name.ToEscapedIdentifier(), HasFallback: false)),
+                // The constructor can't be read, so it could have a fallback.
+                .Select(x => (MemberName: x.Name, ParameterName: x.Name.ToEscapedIdentifier(), HasFallback: true)),
             _ => Array.Empty<(string, string, bool)>()
         };
 

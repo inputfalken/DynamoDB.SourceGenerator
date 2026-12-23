@@ -57,5 +57,18 @@ public readonly struct DataMember
     public string NameAsLocalVariable { get; }
     public bool IsAssignable { get; }
 
+    /// <summary>
+    ///     If the value comes from other members instead of being stored.
+    /// </summary>
+    public bool IsComputed
+    {
+        get
+        {
+            var symbol = BaseSymbol;
+            return symbol is IPropertySymbol
+                   && symbol.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(x => SymbolEqualityComparer.Default.Equals(x.AssociatedSymbol, symbol)) is false;
+        }
+    }
+
     public bool IsRequired => BaseSymbol is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true };
 }

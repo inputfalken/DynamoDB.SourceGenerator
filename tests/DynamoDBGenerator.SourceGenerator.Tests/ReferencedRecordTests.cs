@@ -34,11 +34,14 @@ public class ReferencedRecordTests
         output.GetDiagnostics(TestContext.Current.CancellationToken).Should().BeEmpty();
     }
 
-    [Fact]
-    public void RunGenerators_RecordFromOtherAssemblyWithSettableMembers_DoesNotUseConstructorWithParameters()
+    [Theory]
+    [InlineData("public record Contract { public string? Url { get; set; } public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }")]
+    [InlineData("public record Contract { public string? Url { get; set; } public bool HasUrl => Url is not null; public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }")]
+    [InlineData("public record Contract { public string? Url { get; set; } public Contract(string? Url = null) { this.Url = Url ?? \"none\"; } }")]
+    public void RunGenerators_RecordFromOtherAssemblyWithSettableMembers_DoesNotUseConstructorWithParameters(string contract)
     {
         using var stream = new MemoryStream();
-        Compile("Contracts", "public record Contract { public string? Url { get; set; } public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }", References)
+        Compile("Contracts", contract, References)
             .Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success.Should().BeTrue();
         var compilation = Compile(
             "App",
