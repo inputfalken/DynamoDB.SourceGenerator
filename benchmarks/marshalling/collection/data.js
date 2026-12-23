@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798036542041,
+  "lastUpdate": 1798037125953,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling": [
@@ -10668,6 +10668,90 @@ window.BENCHMARK_DATA = {
             "value": 451.6943834378169,
             "unit": "ns",
             "range": "± 1.570710018537831"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "104c17eabcb68561e26ab02d5bb090d80921dba0",
+          "message": "Make the README an overview and link to the wiki for details (#257)\n\n* Link to the 3.0.0 migration guide in the README\n\n* Only suggest removing unsupported converter settings\n\n* Make the README an overview and link to the wiki for details\n\n* Show the whole flow in the README",
+          "timestamp": "2026-12-23T15:35:27+01:00",
+          "tree_id": "42e53071048a25cbc0a8f7260481de5f92511900",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/104c17eabcb68561e26ab02d5bb090d80921dba0"
+        },
+        "date": 1798037125279,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 209.90773879564725,
+            "unit": "ns",
+            "range": "± 0.6146782017711201"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 336.99568949426924,
+            "unit": "ns",
+            "range": "± 1.167289216840444"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 101.38460695743561,
+            "unit": "ns",
+            "range": "± 0.4744432079892154"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 92.3218149798257,
+            "unit": "ns",
+            "range": "± 1.002926926776197"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 180.34417147819812,
+            "unit": "ns",
+            "range": "± 0.43811257493114253"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 297.70266874019916,
+            "unit": "ns",
+            "range": "± 0.5315064001845676"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 74.33618755851474,
+            "unit": "ns",
+            "range": "± 0.3587967389156919"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 116.84953753153484,
+            "unit": "ns",
+            "range": "± 0.5438536492959808"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 242.64941024780273,
+            "unit": "ns",
+            "range": "± 0.3144482201664119"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 590.0152780826276,
+            "unit": "ns",
+            "range": "± 2.75397974958325"
           }
         ]
       }
