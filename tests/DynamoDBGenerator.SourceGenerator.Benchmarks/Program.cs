@@ -1,4 +1,3 @@
-﻿using BenchmarkDotNet.Running;
-using DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling;
+using BenchmarkDotNet.Running;
 
 BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);

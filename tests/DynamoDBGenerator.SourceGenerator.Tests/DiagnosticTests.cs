@@ -125,6 +125,26 @@ public class DiagnosticTests
         "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
     )]
     [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public int Count { get; } public Host(int number = 1) => Count = number; }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public int Count { get; private set; } public Host(int number = 1) { this.Count = Math.Abs(number); } }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public int Count { get; } public string Name { get; } public Host(int number = 1, string text = null) => (Count, Name) = (number, text); }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host(int number = 1) { public int Count { get; } = number; }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host(int number = 1) { public readonly int Count = number; }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
         "[DynamoDBMarshaller] public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }",
         "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
     )]
@@ -245,6 +265,10 @@ public class DiagnosticTests
     [InlineData("[DynamoDBMarshaller] public partial class Host { public Values<int> Value { get; set; } } public class Values<T> : IReadOnlyList<T> { public static implicit operator Values<T>(T[] items) => null; public T this[int index] => default; public int Count => 0; public IEnumerator<T> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }")]
     [InlineData("[DynamoDBMarshaller] public partial record Host(int Id, [property: DynamoDBIgnore] string Name = null, params int[] @class);")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int total, int count = 0) { Count = total; } }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1, string text = null) => (Count, Name) = (number, text); }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; set; } public Host(int number = 1) => Count = number; }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; } = 1; public string Name { get; set; } public Host(string text = null) => Name = text; }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; } public Host() { } public Host(int number = 1) => Count = number; }")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(\"pk\")] public string Id { get; set; } [DynamoDBIgnore] public string pk => Id; }")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBHashKey(\"pk\")] public string Key => $\"USER#{Id}\"; public string Id { get; set; } }")]
     [InlineData("[DynamoDBMarshaller(ArgumentType = typeof(Range))] public partial class Host; public record Range([property: DynamoDBProperty(\"Age\")] int Min, [property: DynamoDBProperty(\"Age\")] int Max);")]
