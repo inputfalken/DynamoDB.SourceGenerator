@@ -17,6 +17,9 @@ public sealed class DynamoDbDataMember
             // Last, because members with several names are already saved under one of those above.
             .Concat(_attributes.Select(OtherAttributeNameSelector))
             .FirstOrDefault(x => string.IsNullOrWhiteSpace(x) is false) ?? dataMember.Name;
+        AttributeNameLiteral = SymbolDisplay.FormatLiteral(AttributeName, quote: true);
+        // An underscore that would look like an escaped character is escaped too, so that names never share a placeholder.
+        Placeholder = $"#{Regex.Replace(AttributeName, "[^a-zA-Z0-9_]|_(?=[0-9A-F]{4}[^a-zA-Z0-9])", x => $"_{(int)x.Value[0]:X4}_")}";
         DataMember = dataMember;
 
         if (_attributes.Select(UnsupportedArgumentOrNull).FirstOrDefault(x => x is not null) is { } argument)
@@ -68,14 +71,12 @@ public sealed class DynamoDbDataMember
     /// </example>
     public string AttributeName { get; }
 
-    public string AttributeNameLiteral => SymbolDisplay.FormatLiteral(AttributeName, quote: true);
+    public string AttributeNameLiteral { get; }
 
     /// <summary>
     ///     The name used in expressions, where DynamoDB only allows letters, digits and underscores.
     /// </summary>
-    public string Placeholder =>
-        // An underscore that would look like an escaped character is escaped too, so that names never share a placeholder.
-        $"#{Regex.Replace(AttributeName, "[^a-zA-Z0-9_]|_(?=[0-9A-F]{4}[^a-zA-Z0-9])", x => $"_{(int)x.Value[0]:X4}_")}";
+    public string Placeholder { get; }
 
     /// <inheritdoc cref="Types.DataMember" />
     public DataMember DataMember { get; }
