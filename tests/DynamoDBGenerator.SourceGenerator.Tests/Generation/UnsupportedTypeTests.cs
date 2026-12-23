@@ -1,0 +1,210 @@
+using System.Globalization;
+using Microsoft.CodeAnalysis;
+
+namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
+
+public sealed class UnsupportedTypeTests
+{
+    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]";
+
+    [Fact]
+    public void RunGenerators_UnsupportedMember_ReportsErrorOnTypeName()
+    {
+        var diagnostic = GeneratorRun.Run("[DynamoDBMarshaller] public partial class Host { public object Value { get; set; } }")
+            .Diagnostics.Should().ContainSingle().Subject;
+
+        diagnostic.Id.Should().Be("DYNAMODBGEN001");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage(CultureInfo.InvariantCulture).Should().Be("Could not generate a marshaller for 'Host': 'object' is not supported, add a custom converter for it");
+        TextAt(diagnostic.Location).Should().Be("Host");
+    }
+
+    [Fact]
+    public void RunGenerators_AttributeIsInAnotherFileThanFirstPart_ReportsErrorInFileWithAttribute()
+    {
+        var part = GeneratorRun.Parse("public partial class Host;");
+        var marshaller = GeneratorRun.Parse("[DynamoDBMarshaller] public partial class Host { public object Value { get; set; } }");
+
+        GeneratorRun.Create().Run(GeneratorRun.Compile(part, marshaller)).GetRunResult()
+            .Diagnostics.Should().ContainSingle()
+            .Which.Location.SourceTree.Should().BeSameAs(marshaller);
+    }
+
+    [Fact]
+    public void RunGenerators_WarningsAreDisabled_ReportsUnsuppressedError() =>
+        GeneratorRun.Run(
+            """
+            #pragma warning disable
+            [DynamoDBMarshaller] internal partial class Host;
+            """
+        ).Diagnostics.Should().ContainSingle().Which.IsSuppressed.Should().BeFalse();
+
+    [Fact]
+    public void RunGenerators_OneTypeIsUnsupported_GeneratesTheOther() =>
+        GeneratorRun.Run(
+            """
+            [DynamoDBMarshaller] internal partial class Unsupported;
+            [DynamoDBMarshaller] public partial class Supported;
+            """
+        ).GeneratedTrees.Should().ContainSingle().Which.FilePath.Should().EndWith("Supported.g.cs");
+
+    [Theory]
+    [InlineData("[DynamoDBMarshaller] internal partial class Host;", "Host")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host<T>;", "Host<T>")]
+    [InlineData("public class Outer { [DynamoDBMarshaller] public partial class Host; }", "Outer.Host")]
+    public void RunGenerators_HostIsNotPublicTopLevelType_ReportsHost(string source, string host) =>
+        Messages(source).Should().Equal($"Could not generate a marshaller for '{host}': Only public types that are neither nested nor generic are supported");
+
+    [Theory]
+    [InlineData("dynamic", "'dynamic' is not supported, add a custom converter for it")]
+    [InlineData("System.Text.StringBuilder", "'System.Text.StringBuilder' is not supported, add a custom converter for it", Label = "Framework class with settable members")]
+    [InlineData("System.Text.Json.JsonElement", "'System.Text.Json.JsonElement' is not supported, add a custom converter for it", Label = "Framework struct without members to read")]
+    [InlineData("Names", "'Names' is not supported, add a custom converter for it", Label = "Class that derives from List<string>")]
+    [InlineData("Page<int>", "'Page<int>' is not supported, add a custom converter for it", Label = "Generic class that derives from List<T>")]
+    [InlineData("Letters", "'Letters' is not supported, add a custom converter for it", Label = "Collection without members to read")]
+    [InlineData("Queue<int>", "'System.Collections.Generic.Queue<int>' is not supported, add a custom converter for it")]
+    [InlineData("System.Collections.Immutable.ImmutableArray<string>", "'System.Collections.Immutable.ImmutableArray<string>' is not supported, add a custom converter for it")]
+    [InlineData("System.Collections.Immutable.ImmutableHashSet<string>", "'System.Collections.Immutable.ImmutableHashSet<string>' is not supported, add a custom converter for it")]
+    [InlineData("HashSet<Guid>", "'System.Collections.Generic.HashSet<System.Guid>' is not supported, only sets of strings or numbers are")]
+    [InlineData("Dictionary<int, string>", "'System.Collections.Generic.Dictionary<int, string>' is not supported, only string keys are")]
+    [InlineData("int[,]", "'int[*,*]' is not supported, use a jagged array instead")]
+    [InlineData("IShape", $"'IShape' {NoConstructor}")]
+    [InlineData("Tuple<string, int>", $"'System.Tuple<string, int>' {NoConstructor}")]
+    public void RunGenerators_UnsupportedMemberType_ReportsType(string type, string reason) =>
+        Messages(
+            $$"""
+              [DynamoDBMarshaller] public partial class Host { public {{type}} Value { get; set; } }
+              public interface IShape { int Sides { get; set; } }
+              public class Names : List<string>;
+              public class Page<T> : List<T>;
+              public class Letters : IEnumerable<char>
+              {
+                  public int Count => 0;
+                  public IEnumerator<char> GetEnumerator() => null;
+                  System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null;
+              }
+              """
+        ).Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
+
+    [Theory]
+    [InlineData("[DynamoDBProperty(StoreAsEpoch = true)]", "'StoreAsEpoch' on 'Value' is not supported, remove it")]
+    [InlineData("[DynamoDBHashKey(\"PK\"), DynamoDBProperty(true)]", "'StoreAsEpoch' on 'Value' is not supported, remove it")]
+    [InlineData("[DynamoDBHashKey(\"PK\", StoreAsEpochLong = true)]", "'StoreAsEpochLong' on 'Value' is not supported, remove it")]
+    [InlineData("[DynamoDBProperty(Converter = typeof(Converter))]", "'Converter' on 'Value' is not supported, remove it")]
+    [InlineData("[DynamoDBAutoGeneratedTimestamp(typeof(Converter))]", "'Converter' on 'Value' is not supported, remove it")]
+    [InlineData("[DynamoDBRangeKey(\"SK\"), DynamoDBProperty(typeof(Converter))]", "'Converter' on 'Value' is not supported, remove it")]
+    [InlineData("[DynamoDBProperty(typeof(Converter))]", "'Amazon.DynamoDBv2.DataModel.DynamoDBPropertyAttribute(typeof(Converter))' is not supported, only a name is")]
+    [InlineData("[DynamoDBProperty(\"a\", typeof(Converter))]", "'Amazon.DynamoDBv2.DataModel.DynamoDBPropertyAttribute(\"a\", typeof(Converter))' is not supported, only a name is")]
+    [InlineData("[DynamoDBProperty(\"\")]", "'Amazon.DynamoDBv2.DataModel.DynamoDBPropertyAttribute(\"\")' is not supported, only a name is")]
+    [InlineData("[DynamoDBProperty(\" \")]", "'Amazon.DynamoDBv2.DataModel.DynamoDBPropertyAttribute(\" \")' is not supported, only a name is")]
+    [InlineData("[DynamoDBGlobalSecondaryIndexHashKey]", "The index attribute on 'Value' has no index name")]
+    [InlineData("[DynamoDBGlobalSecondaryIndexRangeKey]", "The index attribute on 'Value' has no index name")]
+    public void RunGenerators_UnsupportedAttribute_ReportsAttribute(string attributes, string reason) =>
+        Messages(
+            $$"""
+              [DynamoDBMarshaller] public partial class Host { [DynamoDBHashKey] public string Id { get; set; } {{attributes}} public DateTime? Value { get; set; } }
+              public class Converter;
+              """
+        ).Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
+
+    [Theory]
+    [InlineData("public partial record Host([property: DynamoDBIgnore] string Name);", Label = "Parameter of an ignored property")]
+    [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = Math.Abs(count); } }", Label = "Changed value in a class")]
+    [InlineData("public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }", Label = "Changed value in a struct")]
+    [InlineData("public partial class Host { public string Id { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(string id, string name) => (Id, Name) = (id, name); }", Label = "Assignment of several members at once")]
+    [InlineData("public partial class Host { public string Id { get; } [DynamoDBMarshallerConstructor] private Host(string id) { Id = id; } }", Label = "Private constructor")]
+    [InlineData("public partial class Host { public int[] Values { get; } [DynamoDBMarshallerConstructor] public Host(params int[] values) { } }", Label = "Params parameter that is not assigned")]
+    [InlineData("public partial class Host { public string Id { get; } public Host(string id) { Id = id; } }", Label = "Constructor without the attribute")]
+    public void RunGenerators_ConstructorCanNotSetReadValues_ReportsMissingConstructor(string host) =>
+        Messages($"[DynamoDBMarshaller] {host}").Should().Equal($"Could not generate a marshaller for 'Host': 'Host' {NoConstructor}");
+
+    [Theory]
+    [InlineData("[DynamoDBProperty(AttributeName = \"N\")] public string First { get; set; } [DynamoDBProperty(\"N\")] public string Second { get; set; }", Label = "Settable members")]
+    [InlineData("[DynamoDBProperty(\"N\")] public string First { get; } [DynamoDBProperty(\"N\")] public string Second { get; } [DynamoDBMarshallerConstructor] public Host(string first, string second) { First = first; Second = second; }", Label = "Members set by the constructor")]
+    public void RunGenerators_MembersShareAttributeName_ReportsMembers(string members) =>
+        Messages($"[DynamoDBMarshaller] public partial class Host {{ {members} }}")
+            .Should().Equal("Could not generate a marshaller for 'Host': 'Host' has several members with the attribute name 'N': First, Second");
+
+    [Fact]
+    public void RunGenerators_TypeHasSeveralConverters_ReportsConverters() =>
+        Messages(
+            """
+            [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host;
+            public class Converters : AttributeValueConverters { public IValueTypeConverter<DateTime> UnixTime { get; } }
+            """
+        ).Should().Equal("Could not generate a marshaller for 'Host': 'System.DateTime' has several converters: UnixTime, DateTimeConverter");
+
+    [Theory]
+    [InlineData("public class Converters : AttributeValueConverters { private IReferenceTypeConverter<Version> Version { get; } }", "Version", "System.Version", Label = "Private converter")]
+    [InlineData("public class Converters { public IValueTypeConverter<int> Int { get; } }", "string", "string", Label = "Converters without the default ones")]
+    public void RunGenerators_TypeWithoutUsableConverter_ReportsType(string converters, string memberType, string reportedType) =>
+        Messages(
+            $$"""
+              [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public {{memberType}} Value { get; set; } }
+              {{converters}}
+              """
+        ).Should().Equal($"Could not generate a marshaller for 'Host': '{reportedType}' is not supported, add a custom converter for it");
+
+    [Theory]
+    [InlineData("EntityType = typeof(int[])", "Could not determine type conversion from argument 'EntityType'.")]
+    [InlineData("EntityType = null", "Could not determine type conversion from argument 'EntityType'.")]
+    [InlineData("ArgumentType = null", "Could not determine type conversion from argument 'ArgumentType'.")]
+    [InlineData("ArgumentType = typeof(int[,])", "'int[*,*]' is not supported, use a jagged array instead")]
+    public void RunGenerators_UnsupportedMarshallerArgument_ReportsArgument(string argument, string reason) =>
+        Messages($"[DynamoDBMarshaller({argument})] public partial class Host;")
+            .Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
+
+    [Theory(Timeout = 30_000)]
+    [InlineData("public class Node<T> { public Node<List<T>> Next { get; set; } }", Label = "Type argument")]
+    [InlineData("public class Node<T> { public List<Node<T[]>> Next { get; set; } }", Label = "Array element")]
+    [InlineData("public class Node<T> { public Node<T>.Inner Next { get; set; } public class Inner { public Node<Inner> Next { get; set; } } }", Label = "Containing type")]
+    [InlineData("public class Node<T> { public Box<Box<Box<Box<Box<Box<Box<Box<Box<Box<Box<Node<T>>>>>>>>>>>> Next { get; set; } } public class Box<T> { public T Value { get; set; } }", Label = "More than 10 levels")]
+    public async Task RunGenerators_DeeplyNestedGenericType_ReportsDepth(string node)
+    {
+        var messages = await Task.Run(() => Messages($"[DynamoDBMarshaller] public partial class Host {{ public Node<int> Node {{ get; set; }} }} {node}"), TestContext.Current.CancellationToken);
+
+        messages.Should().ContainSingle().Which.Should()
+            .Match("Could not generate a marshaller for 'Host': '*Node<*' is nested too deeply, only 10 levels of generic types are supported");
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task RunGenerators_ExpandingTuple_ReportsLength()
+    {
+        const string source = "[DynamoDBMarshaller] public partial class Host { public Node<int> Node { get; set; } } public class Node<T> { public Node<(T, T, T, T, T)> Next { get; set; } }";
+
+        var messages = await Task.Run(() => Messages(source), TestContext.Current.CancellationToken);
+
+        messages.Should().ContainSingle().Which.Should()
+            .Match("Could not generate a marshaller for 'Host': The name of '*(int, int, int, int, int)*' is too long, use a record or a shorter tuple instead");
+    }
+
+    [Fact]
+    public void RunGenerators_TupleMemberWithLongTypeNames_ReportsLength()
+    {
+        var name = new string('N', 100);
+        var elements = string.Join(", ", Enumerable.Range(1, 12).Select(x => $"{name} Value{x}"));
+
+        Messages($"[DynamoDBMarshaller] public partial class Host {{ public ({elements}) Value {{ get; set; }} }} public class {name};")
+            .Should().Equal($"Could not generate a marshaller for 'Host': The name of '({elements})' is too long, use a record or a shorter tuple instead");
+    }
+
+    [Theory]
+    [InlineData(60, "int")]
+    [InlineData(59, "LongClassNames")]
+    public void RunGenerators_TupleArgumentAboveLimit_ReportsLength(int count, string firstType) =>
+        Messages(TupleArgument(count, firstType)).Should().ContainSingle().Which.Should()
+            .Match($"Could not generate a marshaller for 'Host': The name of '({firstType} A1, *, int A{count})' is too long, use a record or a shorter tuple instead");
+
+    [Fact]
+    public void RunGenerators_TupleArgumentAtLimit_Compiles() =>
+        GeneratorRun.Diagnose(TupleArgument(59, "LongClassName")).Should().BeEmpty();
+
+    private static string TupleArgument(int count, string firstType) =>
+        $"[DynamoDBMarshaller(ArgumentType = typeof(({firstType} A1, {string.Join(", ", Enumerable.Range(2, count - 1).Select(x => $"int A{x}"))})))] public partial class Host; public class LongClassName; public class LongClassNames;";
+
+    private static IEnumerable<string> Messages(string source) =>
+        GeneratorRun.Run(source).Diagnostics.Select(x => x.GetMessage(CultureInfo.InvariantCulture));
+
+    private static string? TextAt(Location location) =>
+        location.SourceTree?.GetText(TestContext.Current.CancellationToken).ToString(location.SourceSpan);
+}

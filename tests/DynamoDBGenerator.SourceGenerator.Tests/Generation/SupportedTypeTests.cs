@@ -1,0 +1,63 @@
+namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
+
+public sealed class SupportedTypeTests
+{
+    [Theory]
+    [InlineData("public Version Value { get; set; }", Label = "Framework type with a custom converter")]
+    [InlineData("public ReadOnly Value { get; set; }", Label = "Type with only getters")]
+    [InlineData("public System.Numerics.Vector3 Value { get; set; }")]
+    [InlineData("public KeyValuePair<string, int> Value { get; set; }")]
+    [InlineData("public System.Orders.Item Value { get; set; }", Label = "Own type in a System namespace")]
+    [InlineData("public Values<int> Value { get; set; }", Label = "Collection that converts from an array")]
+    [InlineData("public List<List<List<List<List<List<List<List<List<List<List<int>>>>>>>>>>> Value { get; set; }", Label = "11 nested lists")]
+    [InlineData("public Box<Box<Box<Box<Box<Box<Box<Box<Box<Box<int>>>>>>>>>> Value { get; set; }", Label = "10 levels of generic types")]
+    [InlineData("public A1.A2.A3.A4.A5.A6.A7.A8.A9.A10.A11 Value { get; set; }", Label = "11 nested types")]
+    [InlineData("public _1st Value { get; set; }", Label = "Type name with a digit after the underscore")]
+    [InlineData("[DynamoDBProperty(StoreAsEpoch = false, StoreAsEpochLong = false, Converter = null)] public DateTime Value { get; set; }", Label = "Unsupported attribute arguments that are not used")]
+    [InlineData("[DynamoDBPolymorphicType(\"a\", typeof(ReadOnly))] public ReadOnly Value { get; set; }")]
+    [InlineData("[DynamoDBProperty(\"pk\")] public string Id { get; set; } public string pk => Id;", Label = "Computed member with the attribute name of another")]
+    [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int total, int count = 0) { Count = total; }", Label = "Parameter with another name than its member")]
+    [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count, params int[] others) { Count = count; }", Label = "Params parameter without a member")]
+    public void RunGenerators_SupportedMember_Compiles(string members) =>
+        GeneratorRun.Diagnose(
+            $$"""
+              #pragma warning disable CS0618
+              [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { {{members}} }
+              public class Converters : AttributeValueConverters { public IReferenceTypeConverter<Version> Version { get; } }
+              public class ReadOnly { public int Count { get; } }
+              public class _1st { public int Count { get; set; } }
+              public class Box<T> { public T Value { get; set; } }
+              public class A1 { public class A2 { public class A3 { public class A4 { public class A5 { public class A6 { public class A7 { public class A8 { public class A9 { public class A10 { public class A11 { public int Value { get; set; } } } } } } } } } } } }
+              public class Values<T> : IReadOnlyList<T>
+              {
+                  public static implicit operator Values<T>(T[] items) => null;
+                  public T this[int index] => default;
+                  public int Count => 0;
+                  public IEnumerator<T> GetEnumerator() => null;
+                  System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null;
+              }
+              namespace System.Orders { public class Item { public int Count { get; set; } } }
+              """
+        ).Should().BeEmpty();
+
+    [Theory]
+    [InlineData("typeof((Queue<int> Jobs, System.Collections.Immutable.ImmutableArray<string> Tags))", Label = "Collections that can only be written")]
+    [InlineData("typeof(Tuple<string, int>)")]
+    [InlineData("typeof(Range)", Label = "Members that share an attribute name")]
+    public void RunGenerators_SupportedArgumentType_Compiles(string argumentType) =>
+        GeneratorRun.Diagnose(
+            $"""
+             [DynamoDBMarshaller(ArgumentType = {argumentType})] public partial class Host;
+             public record Range([property: DynamoDBProperty("Age")] int Min, [property: DynamoDBProperty("Age")] int Max);
+             """
+        ).Should().BeEmpty();
+
+    [Theory]
+    [InlineData("namespace System.Orders { [DynamoDBMarshaller] public partial class Host { public int Count { get; set; } } }", Label = "Namespace below System")]
+    [InlineData("[DynamoDBMarshaller] public partial record Host(List<int> Items) : IEnumerable<int> { public IEnumerator<int> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }", Label = "Enumerable record")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host : IEnumerable<int> { public List<int> Items { get; } [DynamoDBMarshallerConstructor] public Host(List<int> items) { Items = items; } public IEnumerator<int> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }", Label = "Enumerable class")]
+    [InlineData("[DynamoDBMarshaller] public partial record Host(int Id, [property: DynamoDBIgnore] string Name = null, params int[] @class);", Label = "Optional and params parameters")]
+    [InlineData("[DynamoDBMarshaller(AccessName = \"A\")] public partial class Host; [DynamoDBMarshaller(AccessName = \"B\")] public partial class Host;", Label = "Marshallers on several parts")]
+    public void RunGenerators_SupportedHost_Compiles(string source) =>
+        GeneratorRun.Diagnose(source).Should().BeEmpty();
+}

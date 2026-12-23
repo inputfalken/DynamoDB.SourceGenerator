@@ -1,0 +1,93 @@
+using System.Runtime.Loader;
+using Amazon.DynamoDBv2.Model;
+using Microsoft.CodeAnalysis;
+
+namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
+
+public sealed class ReferencedTypeTests
+{
+    public static IEnumerable<TheoryDataRow<string, Dictionary<string, AttributeValue>>> Contracts =>
+    [
+        new("public record Contract(string Id, int @class);", new() { ["Id"] = new() { S = "a" }, ["class"] = new() { N = "5" } })
+        {
+            Label = "Parameter with a keyword name"
+        },
+        new("public record Contract(string Id, int Total) { public Contract(string id) : this(id, 0) { } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Constructor that calls another"
+        },
+        new("public record Base(string Id); public record Contract(string Id, int Total) : Base(Id);", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Derived record"
+        },
+        new("public record Contract { public required string Id { get; init; } public Contract() { } public Contract(string Id) { this.Id = Id; } }", new() { ["Id"] = new() { S = "a" } })
+        {
+            Label = "Required member"
+        },
+        new("public record Contract { public required string Id { get; init; } public int Total { get; } public Contract() { } public Contract(string Id, int Total) { this.Id = Id; this.Total = Total; } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Read-only member that only the longest constructor sets"
+        },
+        new("public class Contract { public string Url { get; set; } = null!; public Contract() { } public Contract(int Url) { } }", new() { ["Url"] = new() { S = "a" } })
+        {
+            Label = "Class with an unrelated parameter that has the name of a member"
+        },
+        new("public record Contract(string Id) { public long Total { get; set; } public Contract(string Id, int Total) : this(Id) { this.Total = Total; } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Constructor with a parameter of another type than its member"
+        }
+    ];
+
+    [Theory]
+    [MemberData(nameof(Contracts))]
+    public void Unmarshall_TypeFromOtherAssembly_ReadsAllMembers(string contract, Dictionary<string, AttributeValue> attributes) =>
+        CompileCopy(contract)(attributes).Should().BeEquivalentTo(attributes);
+
+    [Theory]
+    [InlineData("public record Contract { public string? Url { get; set; } public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }")]
+    [InlineData("public record Contract { public string? Url { get; set; } public Contract(string? Url = null) { this.Url = Url ?? \"none\"; } }", Label = "Optional parameter")]
+    public void Unmarshall_ConstructorFromOtherAssemblyReplacesNull_KeepsNull(string contract) =>
+        CompileCopy(contract)([]).Should().BeEmpty();
+
+    [Fact]
+    public void Unmarshall_ConstructorFromOtherAssemblyReplacesNullAndMemberIsComputed_KeepsNull() =>
+        CompileCopy("public record Contract { public string? Url { get; set; } public bool HasUrl => Url is not null; public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }")([])
+            .Should().BeEquivalentTo(new Dictionary<string, AttributeValue> { ["HasUrl"] = new() { BOOL = false } });
+
+    private static Func<Dictionary<string, AttributeValue>, Dictionary<string, AttributeValue>> CompileCopy(string contract)
+    {
+        var contracts = Emit(GeneratorRun.Compile(GeneratorRun.Parse($"#nullable enable\n{contract}")).WithAssemblyName("Contracts"));
+        var app = Emit(
+            GeneratorRun.Compile(
+                GeneratorRun.Parse(
+                    """
+                    using Amazon.DynamoDBv2.Model;
+                    #nullable enable
+                    [DynamoDBMarshaller(EntityType = typeof(Contract))]
+                    public partial class Host
+                    {
+                        public static Dictionary<string, AttributeValue> Copy(Dictionary<string, AttributeValue> attributes) =>
+                            ContractMarshaller.Marshall(ContractMarshaller.Unmarshall(attributes));
+                    }
+                    """
+                )
+            ).AddReferences(MetadataReference.CreateFromImage(contracts))
+        );
+
+        var context = new AssemblyLoadContext(nameof(ReferencedTypeTests), isCollectible: true);
+        context.LoadFromStream(new MemoryStream(contracts));
+
+        return context.LoadFromStream(new MemoryStream(app))
+            .ExportedTypes.Single(x => x.Name is "Host")
+            .GetMethods().Single(x => x.Name is "Copy")
+            .CreateDelegate<Func<Dictionary<string, AttributeValue>, Dictionary<string, AttributeValue>>>();
+    }
+
+    private static byte[] Emit(Compilation compilation)
+    {
+        var (diagnostics, assembly) = GeneratorRun.Emit(compilation);
+        diagnostics.Should().BeEmpty();
+
+        return assembly;
+    }
+}
