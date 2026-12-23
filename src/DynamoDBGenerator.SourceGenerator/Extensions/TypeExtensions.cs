@@ -35,6 +35,12 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
+        const int maxDepth = 10;
+
+        // A generic type whose members nest it in itself expands into new types forever.
+        if (Depth(type) > maxDepth)
+            throw new NotSupportedException($"'{type.ToDisplayString()}' is nested too deeply, only {maxDepth} levels of generic types are supported");
+
         if (SingleGeneric.CreateInstance(type) is { } singleGeneric)
             return singleGeneric;
 
@@ -42,6 +48,13 @@ public static class TypeExtensions
             return keyValueGeneric;
 
         return new UnknownType(type);
+
+        static int Depth(ITypeSymbol? type) => type switch
+        {
+            IArrayTypeSymbol array => 1 + Depth(array.ElementType),
+            INamedTypeSymbol named => 1 + named.TypeArguments.Append(named.ContainingType).Max(Depth),
+            _ => 0
+        };
     }
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)

@@ -119,6 +119,20 @@ public class DiagnosticTests
             .Be("Host");
     }
 
+    [Theory(Timeout = 30_000)]
+    [InlineData("public class Node<T> { public Node<List<T>> Next { get; set; } }")]
+    [InlineData("public class Node<T> { public List<Node<T[]>> Next { get; set; } }")]
+    [InlineData("public class Node<T> { public Node<T>.Inner Next { get; set; } public class Inner { public Node<Inner> Next { get; set; } } }")]
+    public async Task RunGenerators_ExpandingGenericType_ReportsReason(string node)
+    {
+        var result = await Task.Run(() => RunGenerators($"[DynamoDBMarshaller] public partial class Host {{ public Node<int> Node {{ get; set; }} }} {node}"), TestContext.Current.CancellationToken);
+
+        result.Diagnostics.Should().ContainSingle().Which.GetMessage()
+            .Should()
+            .Contain("Node<")
+            .And.EndWith("is nested too deeply, only 10 levels of generic types are supported");
+    }
+
     [Fact]
     public void RunGenerators_WarningsAreDisabled_ReportsError()
     {
