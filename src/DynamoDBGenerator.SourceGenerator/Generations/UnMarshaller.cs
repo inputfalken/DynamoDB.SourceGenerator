@@ -87,18 +87,15 @@ public static class UnMarshaller
             .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, {x.AttributeNameLiteral})", $"\"{x.DataMember.Name}\"", options)))
             .ToArray();
 
-        var constructorArguments = TryGetMatchedConstructorArguments(typeIdentifier.TypeSymbol).ToArray();
         if (assignments
-                .Select(x => x.DDB)
-                .Where(x => x.DataMember.IsAssignable || constructorArguments.Any(y => y.DataMember == x.DataMember.Name))
-                .GroupBy(x => x.AttributeName, x => x.DataMember.Name)
+                .GroupBy(x => x.DDB.AttributeName, x => x.DDB.DataMember.Name)
                 .FirstOrDefault(x => x.Count() > 1) is { } shared)
             throw new NotSupportedException($"'{typeIdentifier.TypeSymbol.ToDisplayString()}' has several members with the attribute name '{shared.Key}': {string.Join(", ", shared)}");
 
         var blockBody =
             $"if ({Dict} is null)"
                 .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember)).Concat(
-                    Assignments(typeIdentifier, assignments, constructorArguments)
+                    Assignments(typeIdentifier, assignments, TryGetMatchedConstructorArguments(typeIdentifier.TypeSymbol).ToArray())
                         .AllAndLast(x => ObjectAssignmentBlock(x.useParentheses, x.assignments, false), x => ObjectAssignmentBlock(x.useParentheses, x.assignments, true))
                         .SelectMany(x => x)
                         .DefaultIfEmpty("();")

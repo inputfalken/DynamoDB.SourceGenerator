@@ -136,6 +136,14 @@ public class DiagnosticTests
         "[DynamoDBMarshaller] public partial record Host([property: DynamoDBProperty(\"Name\")] string First, string Name);",
         "'Host': 'Host' has several members with the attribute name 'Name': First, Name"
     )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(\"pk\")] public string Id { get; set; } public string pk => Id.ToLowerInvariant(); }",
+        "'Host': 'Host' has several members with the attribute name 'pk': Id, pk"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host : Base { [DynamoDBProperty(\"pk\")] public string Id { get; set; } } public class Base { public string pk => \"a\"; }",
+        "'Host': 'Host' has several members with the attribute name 'pk': Id, pk"
+    )]
     public void RunGenerators_UnsupportedType_ReportsReason(string source, string message)
     {
         var diagnostic = RunGenerators(source).Diagnostics.Should().ContainSingle().Subject;
@@ -237,7 +245,8 @@ public class DiagnosticTests
     [InlineData("[DynamoDBMarshaller] public partial class Host { public Values<int> Value { get; set; } } public class Values<T> : IReadOnlyList<T> { public static implicit operator Values<T>(T[] items) => null; public T this[int index] => default; public int Count => 0; public IEnumerator<T> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }")]
     [InlineData("[DynamoDBMarshaller] public partial record Host(int Id, [property: DynamoDBIgnore] string Name = null, params int[] @class);")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int total, int count = 0) { Count = total; } }")]
-    [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(\"pk\")] public string Id { get; set; } public string pk => Id; }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(\"pk\")] public string Id { get; set; } [DynamoDBIgnore] public string pk => Id; }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBHashKey(\"pk\")] public string Key => $\"USER#{Id}\"; public string Id { get; set; } }")]
     [InlineData("[DynamoDBMarshaller(ArgumentType = typeof(Range))] public partial class Host; public record Range([property: DynamoDBProperty(\"Age\")] int Min, [property: DynamoDBProperty(\"Age\")] int Max);")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBPolymorphicType(\"a\", typeof(Converter))] public int Count { get; set; } }")]
     public void RunGenerators_SupportedType_ReportsNothing(string source)
