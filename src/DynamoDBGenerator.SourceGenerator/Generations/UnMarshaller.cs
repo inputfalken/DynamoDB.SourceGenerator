@@ -80,7 +80,7 @@ public static class UnMarshaller
     {
         if (options.TryReadConversion(typeIdentifier, Value) is {} conversion)
             return Method(
-                $"{Value} is null",
+                typeIdentifier.IsSupposedToBeNull ? $"{Value} is null || {Value}.NULL is true" : $"{Value} is null",
                 typeIdentifier.IsSupposedToBeNull ? conversion : $"{conversion} ?? throw {ExceptionHelper.NullExceptionMethod}({DataMember})"
             ).ToConversion();
 
