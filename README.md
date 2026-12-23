@@ -47,24 +47,34 @@ public partial record Person([property: DynamoDBHashKey] string Id, string Name)
 
 ```csharp
 using Amazon.DynamoDBv2;
+using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Extensions;
 
 var client = new AmazonDynamoDBClient();
 var john = new Person("1", "John");
 
-// Save and load
+// Save
 var item = Person.PersonMarshaller.Marshall(john); // { "Id": { "S": "1" }, "Name": { "S": "John" } }
 await client.PutItemAsync("People", item);
-var person = Person.PersonMarshaller.Unmarshall(item);
 
-// Create a key
+// Load
 var key = Person.PersonMarshaller.PrimaryKeyMarshaller.PartitionKey("1"); // { "Id": { "S": "1" } }
+var response = await client.GetItemAsync("People", key);
+var person = response.Item is null ? null : Person.PersonMarshaller.Unmarshall(response.Item);
 
-// Write an update
+// Update: db has the names in the table, arg has your values
 var update = Person.PersonMarshaller.ToAttributeExpression(
-    john,
+    john with { Name = "Johnny" },
     (db, arg) => $"SET {db.Name} = {arg.Name}" // SET #Name = :p1
 );
+await client.UpdateItemAsync(new UpdateItemRequest
+{
+    TableName = "People",
+    Key = key,
+    UpdateExpression = update.Expressions[0],
+    ExpressionAttributeNames = update.Names,
+    ExpressionAttributeValues = update.Values
+});
 ```
 
 ## Documentation
