@@ -1,6 +1,7 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Attributes;
+using DynamoDBGenerator.Exceptions;
 using DynamoDBGenerator.Options;
 using DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Marshaller.Asserters;
 
@@ -244,7 +245,7 @@ public partial class UIntEnumTests : RecordMarshalAsserter<UIntEnum>
 [DynamoDBMarshaller(EntityType = typeof(Container<ULongEnum>))]
 public partial class ULongEnumTests : RecordMarshalAsserter<ULongEnum>
 {
-    public ULongEnumTests() : base(Enum.GetValues<ULongEnum>(), x => new AttributeValue { N = ((long)x).ToString(CultureInfo.InvariantCulture) })
+    public ULongEnumTests() : base(Enum.GetValues<ULongEnum>(), x => new AttributeValue { N = ((ulong)x).ToString(CultureInfo.InvariantCulture) })
     {
     }
 
@@ -257,6 +258,30 @@ public partial class ULongEnumTests : RecordMarshalAsserter<ULongEnum>
     {
         return ContainerMarshaller.Marshall(element);
     }
+}
+
+[DynamoDBMarshaller(EntityType = typeof(OutOfRangeEnums))]
+public partial class OutOfRangeEnumTests
+{
+    [Theory]
+    [InlineData(nameof(OutOfRangeEnums.Byte), "256")]
+    [InlineData(nameof(OutOfRangeEnums.Byte), "-1")]
+    [InlineData(nameof(OutOfRangeEnums.UInt), "4294967296")]
+    [InlineData(nameof(OutOfRangeEnums.UInt), "-2147483649")]
+    [InlineData(nameof(OutOfRangeEnums.ULong), "-1")]
+    public void Unmarshall_NumberOutOfRange_ShouldThrow(string member, string number)
+    {
+        var act = () => OutOfRangeEnumsMarshaller.Unmarshall(new Dictionary<string, AttributeValue> { [member] = new() { N = number } });
+
+        act.Should().Throw<DynamoDBMarshallingException>().Which.MemberName.Should().Be(member);
+    }
+}
+
+public record OutOfRangeEnums(ByteEnum? Byte, UIntEnum? UInt, ULongEnum? ULong);
+
+public enum ByteEnum : byte
+{
+    Max = byte.MaxValue
 }
 
 public enum LongEnum : long

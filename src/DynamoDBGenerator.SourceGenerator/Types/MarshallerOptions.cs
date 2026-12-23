@@ -164,11 +164,19 @@ public sealed class MarshallerOptions
     }
     
 
-    // `long` for unsigned enums too, because earlier versions saved their large values as negative numbers, which `uint` and `ulong` can't read.
-    private static string EnumNumberType(ITypeSymbol enumType) =>
-        enumType is INamedTypeSymbol { EnumUnderlyingType.SpecialType: SpecialType.System_Int64 or SpecialType.System_UInt32 or SpecialType.System_UInt64 }
-            ? "long"
-            : "int";
+    private static string? EnumNumberType(ITypeSymbol enumType) => (enumType as INamedTypeSymbol)?.EnumUnderlyingType?.ToDisplayString();
+
+    private static string ReadEnumNumber(TypeIdentifier enumType, string number)
+    {
+        // Earlier versions saved large `uint` values as negative numbers.
+        var fallback = enumType.TypeSymbol is INamedTypeSymbol { EnumUnderlyingType.SpecialType: SpecialType.System_UInt32 }
+            ? $"{TryParse("int", "negative")} ? unchecked(({enumType.UnannotatedString}?) negative) : null"
+            : "null";
+
+        return $"({TryParse(EnumNumberType(enumType.TypeSymbol), "e")} ? ({enumType.UnannotatedString}?) e : {fallback})";
+
+        string TryParse(string? type, string result) => $"{type}.TryParse({number}, global::System.Globalization.CultureInfo.InvariantCulture, out var {result})";
+    }
 
     public string? TryWriteConversion(ITypeSymbol typeSymbol, string elementParam)
     {
@@ -202,7 +210,7 @@ public sealed class MarshallerOptions
         {
             return _enumStrategy switch 
             {
-                ConversionStrategy.Number => $"({EnumNumberType(typeIdentifier.TypeSymbol)}.TryParse({attributeValueParam}.N, global::System.Globalization.CultureInfo.InvariantCulture, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                ConversionStrategy.Number => ReadEnumNumber(typeIdentifier, $"{attributeValueParam}.N"),
                 ConversionStrategy.Name => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, false, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
                 ConversionStrategy.NameCI 
                     or ConversionStrategy.LowerCase 
