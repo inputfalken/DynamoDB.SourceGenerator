@@ -35,6 +35,8 @@
   .compare { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 24px 48px; padding: 28px; margin: 0 0 16px; }
   .hero { font-size: 60px; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }
   .compare p { margin: 8px 0 0; max-width: 34ch; }
+  .compare details { grid-column: 1 / -1; min-width: 0; }
+  pre { margin: 8px 0 0; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; }
   .trend { margin-bottom: 32px; }
   .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px 32px; align-content: center; }
   .bar { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; }
@@ -91,6 +93,24 @@ const NAMES = {
   Generate_FirstRun: 'First run', Generate_AfterPropertyEdit: 'After a property is edited', Generate_AfterMethodEdit: 'After a method body is edited',
 };
 const ITEMS = { Person_DTO: 'one person', Large_Person_DTO: 'a person with 25 neighbours' };
+const PERSON = `{
+  "Id": "Id8f6c1f0e-3b0c-4a59-9a43-5f6d2c1b7e90",
+  "Strings": ["Red", "Green", "Blue"],
+  "Numbers": [12, 123, 234],
+  "Neighbours": [],
+  "Firstname": "Astrid",
+  "Lastname": "Lindgren",
+  "BirthDate": "1990-11-14T00:00:00Z",
+  "UpdatedAt": "2026-01-02T03:04:05.678Z",
+  "InsertedAt": "2025-06-07T08:09:10.123Z",
+  "DeletedAt": null,
+  "Address": {
+    "Id": "Id1d2b7a64-90f1-4c3e-8b75-c2a9e4f60d18",
+    "Street": "Dalagatan 46",
+    "PostalCode": { "ZipCode": "113 24", "Town": "Stockholm" },
+    "Neighbours": []
+  }
+}`;
 const byId = id => document.getElementById(id);
 const time = ns => ns >= 1e6 ? `${(ns / 1e6).toFixed(2)} ms` : ns >= 1000 ? `${(ns / 1000).toFixed(2)} µs` : `${ns.toFixed(ns < 100 ? 1 : 0)} ns`;
 const memory = bytes => bytes >= 1e6 ? `${(bytes / 1e6).toFixed(2)} MB` : bytes >= 1000 ? `${(bytes / 1000).toFixed(1)} kB` : `${bytes.toFixed(0)} B`;
@@ -183,7 +203,8 @@ function comparison(runs, metric) {
         bar('Source generator', v.Generated_, max, COLORS[v.operation]),
         bar('Hand-written', v.HandWritten_, max, 'var(--other)'),
         bar('AWS SDK', v.Amazon_, max, 'var(--other)'));
-    })));
+    })),
+    el('details', {}, el('summary', { textContent: 'Show the person as JSON' }), el('pre', { tabIndex: 0, textContent: PERSON })));
 }
 
 // Both sides of a ratio come from the same machine, so it varies less than the values.
