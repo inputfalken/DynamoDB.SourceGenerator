@@ -34,7 +34,7 @@ public static class UnMarshaller
             var arguments = HasConstructor(withoutFallbacks) ? withoutFallbacks : candidates;
 
             if (HasConstructor(arguments) is false)
-                throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members");
+                throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]");
 
             var resolve = assignments
                 .GroupJoin(
