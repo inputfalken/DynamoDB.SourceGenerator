@@ -10,7 +10,7 @@ public sealed class DynamoDbDataMember
     public DynamoDbDataMember(in DataMember dataMember, IReadOnlyList<AttributeData> attributeData)
     {
         if (attributeData.Select(UnsupportedArgumentOrNull).FirstOrDefault(x => x is not null) is { } argument)
-            throw new NotSupportedException($"'{argument}' on '{dataMember.Name}' is not supported, remove it and add a custom converter");
+            throw new NotSupportedException($"'{argument}' on '{dataMember.Name}' is not supported, remove it");
 
         _attributes = attributeData;
         AttributeName = _attributes

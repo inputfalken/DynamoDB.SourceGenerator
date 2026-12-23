@@ -43,6 +43,8 @@ dotnet add package DynamoDBGenerator
 dotnet add package DynamoDBGenerator.SourceGenerator
 ```
 
+Upgrading from 2.x? See [Migrate to 3.0.0](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki/Migrate-to-3.0.0).
+
 ## Getting started
 
 Mark a top-level `public partial` class, record, struct or `record struct` with `[DynamoDBMarshaller]`
