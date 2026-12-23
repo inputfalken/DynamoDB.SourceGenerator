@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798059882792,
+  "lastUpdate": 1798068613301,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator": [
@@ -126,6 +126,48 @@ window.BENCHMARK_DATA = {
             "value": 294635.11658653844,
             "unit": "ns",
             "range": "± 1175.4658029756583"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "203c4cb9934002583e7db2729fea0a3d0167955c",
+          "message": "Support AWSConfigs.InitializeCollections when reading and saving (#264)",
+          "timestamp": "2026-12-24T00:28:46+01:00",
+          "tree_id": "38be7f57f59752f38b6add0dff161ca205b1ba7b",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/203c4cb9934002583e7db2729fea0a3d0167955c"
+        },
+        "date": 1798068612485,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 997929.4342447916,
+            "unit": "ns",
+            "range": "± 1423.4922866043055"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 976802.2140625,
+            "unit": "ns",
+            "range": "± 2803.4766333044204"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 298969.0505719866,
+            "unit": "ns",
+            "range": "± 2347.6500916054083"
           }
         ]
       }
