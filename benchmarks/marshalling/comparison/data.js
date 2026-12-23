@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798037002000,
+  "lastUpdate": 1798049205227,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5808,6 +5808,54 @@ window.BENCHMARK_DATA = {
             "value": 10398.11570332845,
             "unit": "ns",
             "range": "± 52.73104621343516"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c7ffee80d312bd86f4140981ba8ad193e506067e",
+          "message": "Improve the packages for strict builds and library authors (#260)\n\n* Avoid warnings that users can't fix in generated code\n\n* Allow marshaller options on structs\n\n* Correct the documentation of the marshaller attribute\n\n* Improve the packages for debugging, Native AOT and library authors\n\n* Fail the build when the library is not compatible with Native AOT\n\n* Avoid warnings for obsolete members with their own diagnostic id",
+          "timestamp": "2026-12-23T19:04:38+01:00",
+          "tree_id": "86699657bbf52e7fb9893c3ce3996a1508b236b4",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/c7ffee80d312bd86f4140981ba8ad193e506067e"
+        },
+        "date": 1798049204470,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 929.555195399693,
+            "unit": "ns",
+            "range": "± 4.613932405867815"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 8689.833298746746,
+            "unit": "ns",
+            "range": "± 30.469667210445042"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 1019.1743400280292,
+            "unit": "ns",
+            "range": "± 6.052555333335705"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 8653.266120402019,
+            "unit": "ns",
+            "range": "± 29.31541871545178"
           }
         ]
       }
