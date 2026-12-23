@@ -34,6 +34,25 @@ public class ReferencedRecordTests
         output.GetDiagnostics(TestContext.Current.CancellationToken).Should().BeEmpty();
     }
 
+    [Fact]
+    public void RunGenerators_RecordFromOtherAssemblyWithSettableMembers_DoesNotUseConstructorWithParameters()
+    {
+        using var stream = new MemoryStream();
+        Compile("Contracts", "public record Contract { public string? Url { get; set; } public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }", References)
+            .Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success.Should().BeTrue();
+        var compilation = Compile(
+            "App",
+            "[DynamoDBGenerator.Attributes.DynamoDBMarshaller(EntityType = typeof(Contract))] public partial class Host;",
+            [.. References, MetadataReference.CreateFromImage(stream.ToArray())]
+        );
+
+        var code = CSharpGeneratorDriver.Create(new DynamoDBDMarshaller())
+            .RunGenerators(compilation, TestContext.Current.CancellationToken)
+            .GetRunResult().GeneratedTrees.Should().ContainSingle().Subject.ToString();
+
+        code.Should().Contain("Url = _").And.NotContain("Url : _");
+    }
+
     private static CSharpCompilation Compile(string name, string source, IEnumerable<MetadataReference> references) => CSharpCompilation.Create(
         name,
         [CSharpSyntaxTree.ParseText(source)],

@@ -10,6 +10,9 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Deserial
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithFallback))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithSharedParameter))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithRequiredMember))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithTwoSources))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithOriginal))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithRequiredFallback))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithFallbackForSettableMember))]
 [DynamoDBMarshaller(EntityType = typeof(InlinedRecord))]
 [DynamoDBMarshaller(EntityType = typeof(ExplicitConstructorRecord))]
@@ -110,6 +113,30 @@ public partial class InitializationTests
 
         result.Name.Should().BeNull();
         result.Display.Should().Be("Unknown");
+    }
+
+    [Fact]
+    public void Unmarshall_MemberSetFromTwoParameters_KeepsBothMembers()
+    {
+        var result = ConstructorWithTwoSourcesMarshaller.Unmarshall(ConstructorWithTwoSourcesMarshaller.Marshall(new ConstructorWithTwoSources("a", "b")));
+
+        result.Name.Should().Be("a");
+        result.Email.Should().Be("b");
+    }
+
+    [Fact]
+    public void Unmarshall_ParameterSetsReadOnlyAndSettableMember_KeepsBothMembers()
+    {
+        var result = ConstructorWithOriginalMarshaller.Unmarshall(ConstructorWithOriginalMarshaller.Marshall(new ConstructorWithOriginal("a") { Name = "b" }));
+
+        result.Name.Should().Be("b");
+        result.Original.Should().Be("a");
+    }
+
+    [Fact]
+    public void Unmarshall_FallbackForRequiredParameter_KeepsSavedNull()
+    {
+        ConstructorWithRequiredFallbackMarshaller.Unmarshall(ConstructorWithRequiredFallbackMarshaller.Marshall(new ConstructorWithRequiredFallback("a") { Name = null })).Name.Should().BeNull();
     }
 
     [Fact]
@@ -269,6 +296,46 @@ public class ConstructorWithSharedParameter
 
     public string Display { get; }
     public string? Name { get; }
+}
+
+public class ConstructorWithTwoSources
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithTwoSources(string? name, string? email = null)
+    {
+        if (name is not null)
+            Name = name;
+        else
+            Name = email;
+        Email = email;
+    }
+
+    public string? Name { get; }
+    public string? Email { get; }
+}
+
+public class ConstructorWithOriginal
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithOriginal(string name)
+    {
+        Name = name;
+        Original = name;
+    }
+
+    public string Name { get; set; }
+    public string Original { get; }
+}
+
+public class ConstructorWithRequiredFallback
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithRequiredFallback(string? name)
+    {
+        Name = name ?? "Unknown";
+    }
+
+    public string? Name { get; set; }
 }
 
 public class ConstructorWithRequiredMember

@@ -14,15 +14,25 @@ public static class UnMarshaller
     private const string UnMarshallerClass = "___AttributeValueUnmarshaller___";
     private const string Value = "attributeValue";
     private const string ThrowNotReadable = $"throw {ExceptionHelper.NotReadableExceptionMethod}({Value}, {DataMember})";
-    private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments)
+    private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments, (string DataMember, string ParameterName, bool HasFallback)[] constructorArguments)
     {
         var type = typeIdentifier.TypeSymbol;
         if (type.IsTupleType)
             yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
-            var arguments = TryGetMatchedConstructorArguments(type)
-                .Where(x => assignments.Any(y => y.DDB.DataMember.Name == x.DataMember))
+            // The constructor of a type from another project can't be read, so it is only used when it is needed.
+            var isConstructorNeeded = type.DeclaringSyntaxReferences.IsEmpty is false
+                                      || assignments.Any(x => x.DDB.DataMember.IsAssignable is false)
+                                      || type is INamedTypeSymbol { InstanceConstructors: var constructors } && constructors.Any(x => x is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public }) is false;
+
+            // A parameter can set several members, and goes to the one that can't be set in another way.
+            var arguments = constructorArguments
+                .Where(_ => isConstructorNeeded)
+                .Join(assignments, x => x.DataMember, x => x.DDB.DataMember.Name, (x, y) => (x.DataMember, x.ParameterName, x.HasFallback, y.DDB.DataMember.IsAssignable))
+                .OrderBy(x => x.IsAssignable)
+                .ThenBy(x => x.HasFallback)
+                .GroupBy(x => x.DataMember, (_, x) => x.First())
                 .GroupBy(x => x.ParameterName, (_, x) => x.First())
                 .ToArray();
 
@@ -34,10 +44,10 @@ public static class UnMarshaller
                     arguments,
                     x => x.DDB.DataMember.Name,
                     x => x.DataMember,
-                    (x, y) => (x.MethodCall, x.DDB, ParameterName: y.Select(z => z.ParameterName).FirstOrDefault())
+                    (x, y) => (x.MethodCall, x.DDB, ParameterName: (string?)y.Select(z => z.ParameterName).FirstOrDefault(), HasFallback: y.Any(z => z.HasFallback))
                 )
-                // The compiler demands that `required` members are set, even when the constructor does it.
-                .SelectMany(x => x.ParameterName is not null && x.DDB.DataMember.IsRequired
+                // The compiler demands that `required` members are set, and a fallback in the constructor would replace a saved null.
+                .SelectMany(x => x.ParameterName is not null && (x.DDB.DataMember.IsRequired || x.HasFallback)
                     ? new[] { x, x with { ParameterName = null } }
                     : new[] { x })
                 .GroupBy(x => x.ParameterName is not null)
@@ -84,7 +94,7 @@ public static class UnMarshaller
         var blockBody =
             $"if ({Dict} is null)"
                 .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember)).Concat(
-                    Assignments(typeIdentifier, assignments)
+                    Assignments(typeIdentifier, assignments, constructorArguments)
                         .AllAndLast(x => ObjectAssignmentBlock(x.useParentheses, x.assignments, false), x => ObjectAssignmentBlock(x.useParentheses, x.assignments, true))
                         .SelectMany(x => x)
                         .DefaultIfEmpty("();")
@@ -201,20 +211,20 @@ public static class UnMarshaller
             "global::System.ArgumentNullException.ThrowIfNull(entity);",
             $"return {options.NamespacePrefix}{UnMarshallerClass}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
     }
-    internal static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
+    internal static IEnumerable<(string DataMember, string ParameterName, bool HasFallback)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
     {
 
         if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
-            return Enumerable.Empty<(string, string )>();
+            return Enumerable.Empty<(string, string, bool)>();
 
         if (namedTypeSymbol.InstanceConstructors.Length is 0)
-            return Enumerable.Empty<(string, string )>();
+            return Enumerable.Empty<(string, string, bool)>();
 
         if (namedTypeSymbol.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.KeyValuePair<TKey, TValue>")
             return namedTypeSymbol.InstanceConstructors
                 .First(x => x.Parameters.Length is 2)
                 .Parameters
-                .Select(x => (MemberName: $"{char.ToUpperInvariant(x.Name[0])}{x.Name.Substring(1)}", ParameterName: x.Name));
+                .Select(x => (MemberName: $"{char.ToUpperInvariant(x.Name[0])}{x.Name.Substring(1)}", ParameterName: x.Name, HasFallback: false));
 
         // Should not need to be looked at when it's a RecordDeclarationSyntax
         return namedTypeSymbol switch
@@ -226,14 +236,13 @@ public static class UnMarshaller
                 .Select(
                     x => x.DescendantNodes()
                         .OfType<AssignmentExpressionSyntax>()
-                        .OrderBy(y => y.Right is BinaryExpressionSyntax)
                         .SelectMany(y => AssignedMember(y.Left) is { } member
                                          && (y.Right is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } coalesce ? coalesce.Left : y.Right) is IdentifierNameSyntax { Identifier: var parameter }
-                                         && ctor.Parameters.Any(z => z.Name == parameter.ValueText && (z.IsOptional is false || y.Right is IdentifierNameSyntax || IsAssignable(member) is false))
-                            ? new[] { (MemberName: member, ParameterName: parameter.Text) }
-                            : Array.Empty<(string MemberName, string ParameterName)>())
+                                         && ctor.Parameters.Any(z => z.Name == parameter.ValueText)
+                            ? new[] { (MemberName: member, ParameterName: parameter.Text, HasFallback: y.Right is BinaryExpressionSyntax) }
+                            : Array.Empty<(string MemberName, string ParameterName, bool HasFallback)>())
                 )
-                .FirstOrDefault() ?? Enumerable.Empty<(string, string)>(),
+                .FirstOrDefault() ?? Enumerable.Empty<(string, string, bool)>(),
             {IsRecord: true} when namedTypeSymbol.InstanceConstructors[0]
                 .DeclaringSyntaxReferences
                 .Select(x => x.GetSyntax())
@@ -241,24 +250,16 @@ public static class UnMarshaller
                 .FirstOrDefault() is { } record => record
                 .DescendantNodes(x => x == record || x is ParameterListSyntax or ConstructorDeclarationSyntax)
                 .OfType<ParameterSyntax>()
-                .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text)),
+                .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text, HasFallback: false)),
             {IsRecord: true, DeclaringSyntaxReferences.IsEmpty: true} => namedTypeSymbol.InstanceConstructors
                 .Where(x => x.DeclaredAccessibility is Accessibility.Public)
                 .Where(x => x.Parameters.All(y => namedTypeSymbol.GetMembersToObject().OfType<IPropertySymbol>().Any(z => z.Name == y.Name && SymbolEqualityComparer.Default.Equals(z.Type, y.Type))))
                 .OrderByDescending(x => x.Parameters.Length)
                 .Take(1)
                 .SelectMany(x => x.Parameters)
-                .Select(x => (MemberName: x.Name, ParameterName: x.Name.ToEscapedIdentifier())),
-            _ => Array.Empty<(string, string)>()
+                .Select(x => (MemberName: x.Name, ParameterName: x.Name.ToEscapedIdentifier(), HasFallback: false)),
+            _ => Array.Empty<(string, string, bool)>()
         };
-
-        // The fallback would replace a saved null, so the member is set after the constructor when that is possible.
-        bool IsAssignable(string member) => namedTypeSymbol.GetMembersToObject().Where(x => x.Name == member).Any(x => x switch
-        {
-            IPropertySymbol property => Types.DataMember.FromProperty(property).IsAssignable,
-            IFieldSymbol field => Types.DataMember.FromField(field).IsAssignable,
-            _ => false
-        });
 
         static string? AssignedMember(ExpressionSyntax expression) => expression switch
         {
