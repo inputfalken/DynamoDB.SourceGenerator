@@ -113,6 +113,9 @@ await client.UpdateItemAsync(new UpdateItemRequest
 Nested members work too: `db.Address.City` becomes `#Address.#City`. When no expression uses a value, leave out
 `ExpressionAttributeValues`, because DynamoDB rejects an empty one.
 
+A `null` in an expression is sent as the DynamoDB type `NULL`, so `SET` stores a `NULL` instead of removing the
+attribute. To remove it, use `REMOVE {db.Email}`. To check that it is missing, use `attribute_not_exists({db.Email})`.
+
 ### Query items
 
 The same marshaller can query a table or an index:
@@ -160,12 +163,13 @@ attributes such as `[DynamoDBGlobalSecondaryIndexHashKey("ByEmail")]` ([sample](
 > DynamoDB does not allow empty sets or sets containing `null`, so marshalling one throws. To store no values, make the
 > set nullable and leave it `null`.
 
-Other .NET types, such as `Uri`, need a [custom converter](#custom-converters).
+Other .NET types, such as `Uri` and `Queue<T>`, and classes that inherit a .NET collection give a build error until you
+add a [custom converter](#custom-converters).
 
 > [!WARNING]
 > Moving from `DynamoDBContext`? By default it stores `bool` as `N`, `byte[]` as `B`, and lists of strings or numbers as
-> sets. To read those items, add [custom converters](#custom-converters). `Converter`, `StoreAsEpoch` and
-> `[DynamoDBVersion]` are not supported.
+> sets. To read those items, add [custom converters](#custom-converters). `Converter` and `StoreAsEpoch` give a build
+> error, and `[DynamoDBVersion]` only sets the name.
 
 ### Nullability
 
@@ -200,8 +204,8 @@ A type can have several `[DynamoDBMarshaller]` attributes. Each generates a stat
 
 ### Enums
 
-Enums are stored as numbers. To store names, set `EnumConversion` to `Name`, `LowerCaseName`, `UpperCaseName` or
-`CaseInsensitiveName`:
+Enums are stored as numbers. Reading a number outside the range of the enum's underlying type throws. To store names,
+set `EnumConversion` to `Name`, `LowerCaseName`, `UpperCaseName` or `CaseInsensitiveName`:
 
 ```csharp
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Name)]

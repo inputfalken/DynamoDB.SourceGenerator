@@ -87,6 +87,7 @@ internal static partial class Marshaller
                 KeyValueGeneric.SupportedType.LookUp => FromElements(AttributeValueUtilityFactory.FromLookup, x.TValue),
                 _ => throw x.UncoveredConversionException()
             }).ToConversion(x.TValue),
+            UnknownType when options.LosesValue(typeIdentifier.TypeSymbol) => throw new NotSupportedException($"'{typeIdentifier.TypeSymbol.ToDisplayString()}' is not supported, add a custom converter for it"),
             UnknownType => CreateDictionaryMethod(typeIdentifier, options),
             _ => throw typeIdentifier.UncoveredConversionException()
         };
@@ -105,7 +106,11 @@ internal static partial class Marshaller
 
     private static string CreateSignature(string returnType, TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        return $"public static {returnType}{(typeIdentifier.IsSupposedToBeNull ? "?" : null)} {typeIdentifier.AnnotatedName}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
+        var (attribute, annotation) = typeIdentifier.IsSupposedToBeNull
+            ? ($"[return: global::System.Diagnostics.CodeAnalysis.NotNullIfNotNull(\"{ParamReference}\")] ", "?")
+            : (null, null);
+
+        return $"{attribute}public static {returnType}{annotation} {typeIdentifier.AnnotatedName}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
     }
 
     private static IEnumerable<string> InitializeDictionary(IEnumerable<string> capacityCalculations)

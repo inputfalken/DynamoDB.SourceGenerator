@@ -9,6 +9,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 [DynamoDBMarshaller(EntityType = typeof(ClassWithOverriddenAttributeName))]
 [DynamoDBMarshaller(EntityType = typeof(InheritedClass))]
 [DynamoDBMarshaller(EntityType = typeof(DuplicatedNavigationProperties))]
+[DynamoDBMarshaller(EntityType = typeof(NamedAndUnnamedTuples))]
 public partial class ExpressionAttributeTrackerTests
 {
     [Fact]
@@ -116,6 +117,18 @@ public partial class ExpressionAttributeTrackerTests
         field2.Should().Be("#Person2.#CreatedAt");
         field3.Should().Be("#Person1.#Address.#Name");
         field4.Should().Be("#Person2.#Address.#Street.#Name");
+    }
+
+    [Fact]
+    public void AttributeExpressionTrackers_TupleWithAndWithoutNames_TracksBoth()
+    {
+        var nameTracker = NamedAndUnnamedTuplesMarshaller.AttributeExpressionNameTracker();
+        var valueTracker = NamedAndUnnamedTuplesMarshaller.AttributeExpressionValueTracker();
+
+        nameTracker.Unnamed.Item1.Should().Be("#Unnamed.#Item1");
+        nameTracker.Named.Item1.Should().Be("#Named.#Item1");
+        valueTracker.Unnamed.Item1.Should().Be(":p1");
+        valueTracker.Named.Item1.Should().Be(":p2");
     }
 
     [Fact]
@@ -268,6 +281,8 @@ public class ClassWithOverriddenAttributeName
     [DynamoDBProperty("SomethingElse")]
     public string Foo { get; set; } = null!;
 }
+
+public record NamedAndUnnamedTuples((string, int) Unnamed, (string Item1, int Item2) Named);
 
 public class DuplicatedNavigationProperties
 {

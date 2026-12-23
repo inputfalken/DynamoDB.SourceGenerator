@@ -1,3 +1,4 @@
+using System.Text;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
 
@@ -35,13 +36,20 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
-        if (SingleGeneric.CreateInstance(type) is { } singleGeneric)
-            return singleGeneric;
+        var typeIdentifier = SingleGeneric.CreateInstance(type) as TypeIdentifier
+                             ?? KeyValueGeneric.CreateInstance(type) as TypeIdentifier
+                             ?? new UnknownType(type);
 
-        if (KeyValueGeneric.CreateInstance(type) is { } keyValueGeneric)
-            return keyValueGeneric;
+        typeIdentifier.AnnotatedName.ThrowIfTooLong(typeIdentifier);
 
-        return new UnknownType(type);
+        return typeIdentifier;
+    }
+
+    public static void ThrowIfTooLong(this string name, TypeIdentifier type)
+    {
+        // CS7013 is given above 1023, and the compiler adds characters for lambdas and iterators.
+        if (Encoding.UTF8.GetByteCount(name) > 1013)
+            throw new NotSupportedException($"The name of '{type.TypeSymbol.ToDisplayString()}' is too long, use a record or a shorter tuple instead");
     }
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)
@@ -63,6 +71,12 @@ public static class TypeExtensions
 
     public static DynamoDbDataMember[] GetDynamoDbProperties(this ITypeSymbol symbol)
     {
+        const int maxDepth = 10;
+
+        // A generic type whose members nest it in itself expands into new types forever.
+        if (Depth(symbol) > maxDepth)
+            throw new NotSupportedException($"'{symbol.ToDisplayString()}' is nested too deeply, only {maxDepth} levels of generic types are supported");
+
         // A special rule when it comes to Tuples.
         // If we remove this we will get duplicated DataMembers when tuples are being used.
         var items = symbol is INamedTypeSymbol { IsTupleType: true } namedTypeSymbol
@@ -73,14 +87,23 @@ public static class TypeExtensions
                 .Where(x => x.DeclaredAccessibility == Accessibility.Public)
                 .Where(x => x.Kind is SymbolKind.Field or SymbolKind.Property)
                 .Where(x => x.CanBeReferencedByName)
-                .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
                 // Members come from the most derived type first, which is the one that is accessible.
-                .GroupBy(x => x.Name, (_, x) => x.First())
+                .GroupBy(x => x.Name, (_, x) => x.FirstOrDefault(y => y.IsOverride is false || DynamoDbDataMember.IsIgnored(y) is false))
+                .OfType<ISymbol>()
+                .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
                 .Select(x => x is IPropertySymbol property ? DataMember.FromProperty(property) : DataMember.FromField((IFieldSymbol)x));
 
         return items
             .Select(x => new DynamoDbDataMember(x, DynamoDbDataMember.GetDynamoDbAttributes(x.BaseSymbol)))
             .ToArray();
+
+        static int Depth(ITypeSymbol? type) => type switch
+        {
+            IArrayTypeSymbol array => 1 + Depth(array.ElementType),
+            INamedTypeSymbol { IsTupleType: true } tuple => 1 + tuple.TupleElements.Select(x => Depth(x.Type)).DefaultIfEmpty().Max(),
+            INamedTypeSymbol named => (named.TypeArguments.IsEmpty ? 0 : 1) + named.TypeArguments.Append(named.ContainingType).Max(Depth),
+            _ => 0
+        };
     }
 
     public static IEnumerable<ISymbol> GetMembersToObject(this ITypeSymbol typeSymbol)

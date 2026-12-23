@@ -48,7 +48,7 @@ public sealed class MarshallerOptions
             SymbolEqualityComparer.IncludeNullability,
             TypeExtensions.GetDynamoDbProperties
         );
-        var isMarshalled = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies)
+        var isMarshalled = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies, SymbolEqualityComparer.Default)
             .Any(x => BaseTypes(x.TypeSymbol).Prepend(x.TypeSymbol).Contains(originalType, SymbolEqualityComparer.Default));
         var marshalledMembers = isMarshalled
             ? GetDynamoDbProperties(originalType)
@@ -96,11 +96,12 @@ public sealed class MarshallerOptions
             GetDynamoDbProperties(type.TypeSymbol).Select(x => x.DataMember.TypeIdentifier);
 
         IEnumerable<string> TrackerNames(IEnumerable<TypeIdentifier> types, string suffix) =>
-            WithDependencies(types, TrackedMembers).Select(x => $"{x.UnannotatedName}{suffix}");
+            WithDependencies(types, TrackedMembers, SymbolEqualityComparer.IncludeNullability)
+                .GroupBy(x => (x.TrackerKey, x.UnannotatedName), (x, _) => $"{x.UnannotatedName}{suffix}");
 
-        IEnumerable<TypeIdentifier> TrackedMembers(TypeIdentifier type) => IsConvertable(type)
-            ? Enumerable.Empty<TypeIdentifier>()
-            : Members(type).Where(IsUnknown);
+        IEnumerable<TypeIdentifier> TrackedMembers(TypeIdentifier type) => IsUnknown(type)
+            ? Members(type).Where(IsUnknown)
+            : Enumerable.Empty<TypeIdentifier>();
     }
 
     public string QualifiedTrackerTypeName(TypeIdentifier trackedType, string suffix) => $"{_originalTypePrefix}{TrackerTypeName(trackedType, suffix)}";
@@ -116,7 +117,7 @@ public sealed class MarshallerOptions
         var name = $"{trackedType.UnannotatedName}{suffix}";
 
         return ToAvailableName(
-            _sharedTrackerNames.Contains(name) ? $"{trackedType.UnannotatedString.ToUniqueIdentifier()}{suffix}" : name,
+            _sharedTrackerNames.Contains(name) ? $"{trackedType.TrackerKey.ToUniqueIdentifier()}{suffix}" : name,
             x => _clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x)
         );
     }
@@ -136,10 +137,11 @@ public sealed class MarshallerOptions
 
     private static IEnumerable<TypeIdentifier> WithDependencies(
         IEnumerable<TypeIdentifier> types,
-        Func<TypeIdentifier, IEnumerable<TypeIdentifier>> dependencies
+        Func<TypeIdentifier, IEnumerable<TypeIdentifier>> dependencies,
+        SymbolEqualityComparer comparer
     )
     {
-        var handledTypes = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        var handledTypes = new HashSet<ITypeSymbol>(comparer);
 
         return types.SelectMany(Walk);
 
@@ -147,6 +149,26 @@ public sealed class MarshallerOptions
             handledTypes.Add(type.TypeSymbol)
                 ? dependencies(type).SelectMany(Walk).Prepend(type)
                 : Enumerable.Empty<TypeIdentifier>();
+    }
+
+    public bool LosesValue(ITypeSymbol type)
+    {
+        if (type.TypeKind is TypeKind.Dynamic)
+            return true;
+
+        var isReadBack = GetDynamoDbProperties(type).Any(x => x.DataMember.IsAssignable) || UnMarshaller.TryGetMatchedConstructorArguments(type).Any();
+
+        if (IsCollection(type) && (isReadBack is false || BaseTypes(type).Any(x => IsFrameworkType(x) && IsCollection(x))))
+            return true;
+
+        return IsFrameworkType(type)
+               && type is not (INamedTypeSymbol { IsTupleType: true } or { Name: "Tuple" or "KeyValuePair" })
+               && (type.IsReferenceType || isReadBack is false);
+
+        static bool IsCollection(ITypeSymbol type) => type.AllInterfaces.Any(x => x.SpecialType is SpecialType.System_Collections_IEnumerable);
+
+        static bool IsFrameworkType(ITypeSymbol type) =>
+            type.DeclaringSyntaxReferences.IsEmpty && type.ContainingNamespace?.ToDisplayString() is { } name && (name is "System" || name.StartsWith("System.", StringComparison.Ordinal));
     }
 
     private static IEnumerable<ITypeSymbol> BaseTypes(ITypeSymbol type)
@@ -164,11 +186,19 @@ public sealed class MarshallerOptions
     }
     
 
-    // `long` for unsigned enums too, because earlier versions saved their large values as negative numbers, which `uint` and `ulong` can't read.
-    private static string EnumNumberType(ITypeSymbol enumType) =>
-        enumType is INamedTypeSymbol { EnumUnderlyingType.SpecialType: SpecialType.System_Int64 or SpecialType.System_UInt32 or SpecialType.System_UInt64 }
-            ? "long"
-            : "int";
+    private static string? EnumNumberType(ITypeSymbol enumType) => (enumType as INamedTypeSymbol)?.EnumUnderlyingType?.ToDisplayString();
+
+    private static string ReadEnumNumber(TypeIdentifier enumType, string number)
+    {
+        // Earlier versions saved large `uint` values as negative numbers.
+        var fallback = enumType.TypeSymbol is INamedTypeSymbol { EnumUnderlyingType.SpecialType: SpecialType.System_UInt32 }
+            ? $"{TryParse("int", "negative")} ? unchecked(({enumType.UnannotatedString}?) negative) : null"
+            : "null";
+
+        return $"({TryParse(EnumNumberType(enumType.TypeSymbol), "e")} ? ({enumType.UnannotatedString}?) e : {fallback})";
+
+        string TryParse(string? type, string result) => $"{type}.TryParse({number}, global::System.Globalization.CultureInfo.InvariantCulture, out var {result})";
+    }
 
     public string? TryWriteConversion(ITypeSymbol typeSymbol, string elementParam)
     {
@@ -202,7 +232,7 @@ public sealed class MarshallerOptions
         {
             return _enumStrategy switch 
             {
-                ConversionStrategy.Number => $"({EnumNumberType(typeIdentifier.TypeSymbol)}.TryParse({attributeValueParam}.N, global::System.Globalization.CultureInfo.InvariantCulture, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                ConversionStrategy.Number => ReadEnumNumber(typeIdentifier, $"{attributeValueParam}.N"),
                 ConversionStrategy.Name => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, false, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
                 ConversionStrategy.NameCI 
                     or ConversionStrategy.LowerCase 

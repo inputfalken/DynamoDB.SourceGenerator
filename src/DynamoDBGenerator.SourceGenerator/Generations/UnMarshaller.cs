@@ -19,9 +19,16 @@ public static class UnMarshaller
             yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
+            var arguments = TryGetMatchedConstructorArguments(type)
+                .Where(x => assignments.Any(y => y.DDB.DataMember.Name == x.DataMember))
+                .ToArray();
+
+            if (type is INamedTypeSymbol named && named.InstanceConstructors.Any(IsCallable) is false)
+                throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that can be called with the values that are read");
+
             var resolve = assignments
                 .GroupJoin(
-                    TryGetMatchedConstructorArguments(type),
+                    arguments,
                     x => x.DDB.DataMember.Name,
                     x => x.DataMember,
                     (x, y) => (x.MethodCall, x.DDB, ParameterName: y.Select(z => z.ParameterName).FirstOrDefault())
@@ -37,6 +44,9 @@ public static class UnMarshaller
 
             foreach (var valueTuple in resolve)
                 yield return valueTuple;
+
+            bool IsCallable(IMethodSymbol constructor) => constructor.Parameters
+                .All(x => x.IsOptional || x.IsParams || arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name));
         }
 
     }
@@ -80,12 +90,17 @@ public static class UnMarshaller
             {
                 SingleGeneric.SupportedType.Nullable =>
                     Method($"{Value} is null || {Value}.NULL is true", InvokeUnmarshallMethod(x.T, Value, DataMember, options)).ToConversion(x.T),
-                SingleGeneric.SupportedType.List or SingleGeneric.SupportedType.ICollection => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
-                SingleGeneric.SupportedType.Array or SingleGeneric.SupportedType.IReadOnlyCollection => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
+                SingleGeneric.SupportedType.List => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
+                SingleGeneric.SupportedType.ICollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T || ConvertsFrom(x, SingleGeneric.SupportedType.List)
+                    => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
+                SingleGeneric.SupportedType.Array => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
+                SingleGeneric.SupportedType.IReadOnlyCollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T || ConvertsFrom(x, SingleGeneric.SupportedType.Array)
+                    => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
                 SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToEnumerable, "L", x.T),
+                SingleGeneric.SupportedType.Set when IsReadableSet(x) is false => throw NotSupported(x),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", "SS", x.T, null),
                 SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", "NS", x.T, $"<{x.T.UnannotatedString}>"),
-                _ => throw x.UncoveredConversionException()
+                _ => throw NotSupported(x)
             },
             KeyValueGeneric x => x.Type switch
             {
@@ -96,6 +111,22 @@ public static class UnMarshaller
             UnknownType => CreateCode(typeIdentifier, options),
             _ => throw typeIdentifier.UncoveredConversionException()
         };
+
+        static SpecialType GenericDefinition(TypeIdentifier type) => type.TypeSymbol.OriginalDefinition.SpecialType;
+
+        static bool ConvertsFrom(TypeIdentifier type, SingleGeneric.SupportedType source) => type.TypeSymbol
+            .GetMembers(WellKnownMemberNames.ImplicitConversionName)
+            .OfType<IMethodSymbol>()
+            .Any(x => SingleGeneric.CreateInstance(x.Parameters[0].Type)?.Type == source);
+
+        static bool IsReadableSet(TypeIdentifier type) => type.TypeSymbol.OriginalDefinition.ToDisplayString()
+            is "System.Collections.Generic.ISet<T>"
+            or "System.Collections.Generic.IReadOnlySet<T>"
+            or "System.Collections.Generic.HashSet<T>"
+            or "System.Collections.Generic.SortedSet<T>";
+
+        static NotSupportedException NotSupported(TypeIdentifier type) =>
+            new($"'{type.TypeSymbol.ToDisplayString()}' is not supported, add a custom converter for it");
 
         IEnumerable<string> Method(string isNull, string expression) =>
             CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValue}? {Value}", options).CreateScope(
@@ -145,7 +176,7 @@ public static class UnMarshaller
             "global::System.ArgumentNullException.ThrowIfNull(entity);",
             $"return {options.NamespacePrefix}{UnMarshallerClass}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
     }
-    private static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
+    internal static IEnumerable<(string DataMember, string ParameterName)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
     {
 
         if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
