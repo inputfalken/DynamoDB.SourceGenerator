@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797967105578,
+  "lastUpdate": 1798026103995,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5616,6 +5616,54 @@ window.BENCHMARK_DATA = {
             "value": 6554.976274108887,
             "unit": "ns",
             "range": "± 118.07163386707144"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad0649eeb87004a7b7f70153bd9abf7959082436",
+          "message": "Fix and simplify the generator (#252)\n\n* Use the right attribute for nested objects in expressions\n\nA whole nested object, as in `SET {db.Home} = {arg.Home}`, was saved in an attribute named after its type instead of the property.\n\n* Store the full value of large enums\n\nEnums based on long, uint or ulong were cut to 32 bits when saved.\n\n* Use names set with AttributeName\n\nThe name was ignored, also in the constructor of attributes such as DynamoDBAtomicCounter. Members that already get their name from an attribute keep it.\n\n* Register every index an attribute names\n\nOnly the first global index was registered. A global index without a hash key attribute now uses the hash key of the table, as DynamoDBContext does.\n\n* Support overridden and hidden properties\n\nThe member on the most derived type is used, with the attributes it inherits, as with DynamoDBContext. A member with DynamoDBIgnore does not count, as before.\n\n* Simplify how the generator describes types\n\nNothing is kept in memory between builds.\n\n* Report types that can't be generated\n\nOne such type used to stop the generator for the whole project.\n\n* Avoid more name clashes in generated code\n\nCovers types with the same name in different namespaces, members that differ only in case or by a leading underscore, keywords as names, and names that .NET, the AWS SDK or this library also use.\n\n* Write generated code with less memory\n\nCode is indented once, when it is written, instead of once for every scope around it. Signatures are joined instead of formatted.\n\n* Share repeated code in the generator\n\nThe generated code stays the same.",
+          "timestamp": "2026-12-23T12:39:02+01:00",
+          "tree_id": "97fd39c11530e39e473a573091020bb334e39b65",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/ad0649eeb87004a7b7f70153bd9abf7959082436"
+        },
+        "date": 1798026103002,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 790.3632519795344,
+            "unit": "ns",
+            "range": "± 2.0867235675520734"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 7524.667153930664,
+            "unit": "ns",
+            "range": "± 19.21795006354875"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 895.5868309656779,
+            "unit": "ns",
+            "range": "± 10.334007414464919"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 6797.912396240235,
+            "unit": "ns",
+            "range": "± 100.20829803719887"
           }
         ]
       }
