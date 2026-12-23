@@ -8,6 +8,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 [DynamoDBMarshaller(EntityType = typeof(OverriddenGenericMember))]
 [DynamoDBMarshaller(EntityType = typeof(HiddenMembers))]
 [DynamoDBMarshaller(EntityType = typeof(IgnoredOnOneSide))]
+[DynamoDBMarshaller(EntityType = typeof(IgnoredHidingMembers))]
 public partial class OverriddenPropertyTests
 {
     [Fact]
@@ -69,6 +70,16 @@ public partial class OverriddenPropertyTests
                 [nameof(HiddenMembers.Field)] = new() { N = "2" },
                 [nameof(HiddenMembers.Private)] = new() { S = "3" }
             });
+    }
+
+    [Fact]
+    public void Marshall_IgnoredHidingMembers_LeavesOutBoth()
+    {
+        IgnoredHidingMembersMarshaller
+            .Marshall(new IgnoredHidingMembers { Property = 1, Field = "2", Private = "3" })
+            .Keys
+            .Should()
+            .Equal(nameof(HiddenMembersBase.Private));
     }
 
     [Fact]
@@ -159,6 +170,15 @@ public class HiddenMembers : HiddenMembersBase
     public new int Property { get; set; }
     public new int Field;
     private new int Private { get; set; }
+}
+
+public class IgnoredHidingMembers : HiddenMembersBase
+{
+    [DynamoDBIgnore]
+    public new int Property { get; set; }
+
+    [DynamoDBIgnore]
+    public new string Field { get; set; } = "";
 }
 
 public abstract class IgnoredOnOneSideBase

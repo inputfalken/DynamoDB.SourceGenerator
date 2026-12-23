@@ -7,7 +7,7 @@ public readonly record struct DynamoDBMarshallerArguments
 {
     public DynamoDBMarshallerArguments(
         INamedTypeSymbol entityTypeSymbol,
-        INamedTypeSymbol? argumentType,
+        ITypeSymbol? argumentType,
         string? accessName
     )
     {

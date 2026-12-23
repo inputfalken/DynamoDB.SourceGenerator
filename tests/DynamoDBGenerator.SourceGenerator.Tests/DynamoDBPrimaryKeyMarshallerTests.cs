@@ -9,9 +9,22 @@ namespace DynamoDBGenerator.SourceGenerator.Tests;
 [DynamoDBMarshaller(EntityType = typeof(TypeWithRangeKeyOnly), AccessName = "TypeWithRangeOnly")]
 [DynamoDBMarshaller(EntityType = typeof(TypeWithKeys), AccessName = "TypeWithKeys")]
 [DynamoDBMarshaller(EntityType = typeof(TypeWithoutKeys), AccessName = "TypeWithoutKeys")]
+[DynamoDBMarshaller(EntityType = typeof(TypeWithNullableKeys), AccessName = "NullableKeys")]
 public partial class DynamoDBPrimaryKeyMarshallerTests
 {
     private readonly Fixture _fixture = new();
+
+    [Fact]
+    public void Keys_TypeWithNullableKeys_ShouldSucceed()
+    {
+        NullableKeys.PrimaryKeyMarshaller.Keys(1, "2")
+            .Should()
+            .BeEquivalentTo(new Dictionary<string, AttributeValue>
+            {
+                [nameof(TypeWithNullableKeys.Id)] = new() { N = "1" },
+                [nameof(TypeWithNullableKeys.Range)] = new() { S = "2" }
+            });
+    }
 
     [Fact]
     public void PartitionKey_TypeWithPartitionKeyOnly_ShouldSucceed()
@@ -224,4 +237,13 @@ public class TypeWithKeys
 public class TypeWithoutKeys
 {
     public string Id { get; set; } = null!;
+}
+
+public class TypeWithNullableKeys
+{
+    [DynamoDBHashKey]
+    public int? Id { get; set; }
+
+    [DynamoDBRangeKey]
+    public string? Range { get; set; }
 }
