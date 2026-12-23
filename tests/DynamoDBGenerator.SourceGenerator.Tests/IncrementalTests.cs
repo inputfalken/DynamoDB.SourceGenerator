@@ -30,6 +30,8 @@ public class IncrementalTests
     [InlineData("public class Item { public int A { get; set; } }", "public class Item { public long A { get; set; } }")]
     [InlineData("public class Item { [DynamoDBProperty(\"a\")] public int A { get; set; } }", "public class Item { [DynamoDBProperty(\"b\")] public int A { get; set; } }")]
     [InlineData("public class Item { [DynamoDBProperty(Name)] public int A { get; set; } const string Name = \"a\"; }", "public class Item { [DynamoDBProperty(Name)] public int A { get; set; } const string Name = \"b\"; }")]
+    [InlineData("public class Item { int X; const string Name = \"a\"; [DynamoDBProperty(Name)] public int A { get; set; } }", "public class Item { int X; const string Name = \"b\"; [DynamoDBProperty(Name)] public int A { get; set; } }")]
+    [InlineData("#if false\n#nullable enable\n#endif\npublic class Item { public string A { get; set; } }", "#if true\n#nullable enable\n#endif\npublic class Item { public string A { get; set; } }")]
     [InlineData("public class Item { public E A { get; set; } } public enum E { X }", "public class Item { public E A { get; set; } } public enum E : long { X }")]
     [InlineData("public class Item : A; public class A { public int X { get; set; } } public class B { public int Y { get; set; } }", "public class Item : B; public class A { public int X { get; set; } } public class B { public int Y { get; set; } }")]
     [InlineData("#nullable enable\npublic class Item { public string A { get; set; } }", "#nullable disable\npublic class Item { public string A { get; set; } }")]

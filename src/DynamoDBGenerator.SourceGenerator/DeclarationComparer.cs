@@ -23,14 +23,21 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
             // Roslyn ignores field initializers, but a directive inside one can change if the next members are nullable.
             && HasDirectiveInInitializer(x) is false
             && HasDirectiveInInitializer(y) is false
-            // The generated code depends on what a constructor assigns.
-            && Constructors(x).Zip(Constructors(y), (a, b) => SyntaxFactory.AreEquivalent(a, b, topLevel: false)).All(isSame => isSame));
+            // Roslyn does not compare if a directive is active.
+            && NullableDirectives(x).SequenceEqual(NullableDirectives(y))
+            // The generated code depends on what a constructor assigns, and Roslyn ignores constants after another field.
+            && ConstructorsAndConstants(x).Zip(ConstructorsAndConstants(y), (a, b) => SyntaxFactory.AreEquivalent(a, b, topLevel: false)).All(isSame => isSame));
 
     private static bool HasDirectiveInInitializer(SyntaxTree tree) => tree.GetRoot()
         .DescendantNodes(x => x.ContainsDirectives)
         .Any(x => x is EqualsValueClauseSyntax { ContainsDirectives: true });
 
-    private static IEnumerable<SyntaxNode> Constructors(SyntaxTree tree) => tree.GetRoot()
+    private static IEnumerable<bool> NullableDirectives(SyntaxTree tree) => tree.GetRoot()
+        .DescendantNodes(x => x.ContainsDirectives, descendIntoTrivia: true)
+        .OfType<NullableDirectiveTriviaSyntax>()
+        .Select(x => x.IsActive);
+
+    private static IEnumerable<SyntaxNode> ConstructorsAndConstants(SyntaxTree tree) => tree.GetRoot()
         .DescendantNodes(x => x is not BlockSyntax)
-        .OfType<ConstructorDeclarationSyntax>();
+        .Where(x => x is ConstructorDeclarationSyntax || (x is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.ConstKeyword)));
 }
