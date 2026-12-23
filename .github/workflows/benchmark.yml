@@ -16,24 +16,36 @@ concurrency:
   group: ${{ github.workflow }}
 
 jobs:
-  marshalling:
-    name: ${{ matrix.suite }} Marshalling
+  benchmark:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - suite: Comparison
-            directory: comparison
+            name: Comparison Marshalling
+            directory: marshalling/comparison
             alert: false
           - suite: Temporal
-            directory: temporal
+            name: Temporal Marshalling
+            directory: marshalling/temporal
             alert: true
           - suite: Primitive
-            directory: primitive
+            name: Primitive Marshalling
+            directory: marshalling/primitive
             alert: true
           - suite: Collection
-            directory: collection
+            name: Collection Marshalling
+            directory: marshalling/collection
+            alert: true
+          - suite: Request
+            name: Keys and Expressions
+            directory: requests
+            alert: true
+          - suite: Generator
+            name: Source Generator
+            directory: generator
             alert: true
     steps:
       - uses: actions/checkout@v7
@@ -42,17 +54,62 @@ jobs:
           dotnet-version: 10.0.x
       - name: Run
         run: dotnet run --project tests/DynamoDBGenerator.SourceGenerator.Benchmarks --configuration 'Release' -- --exporters 'JSON' --filter '*${{ matrix.suite }}Benchmarks*' --memory --job 'Default'
-      - name: Store
+      - name: Collect results
+        id: collect
+        # BenchmarkDotNet succeeds with empty results when a benchmark fails
+        run: |
+          cp BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json time.json
+          jq '[.Benchmarks[] | { name: .FullName, value: (.Memory.BytesAllocatedPerOperation // error("\(.FullName) failed")), unit: "B" }]' time.json > memory.json
+      - name: Store time
         uses: benchmark-action/github-action-benchmark@v1
         with:
-          name: ${{ matrix.suite }} Marshalling
+          name: ${{ matrix.name }}
           tool: 'benchmarkdotnet'
-          output-file-path: BenchmarkDotNet.Artifacts/results/DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.${{ matrix.suite }}Benchmarks-report-full-compressed.json
+          output-file-path: time.json
           github-token: ${{ secrets.GITHUB_TOKEN }}
           auto-push: ${{ github.ref == 'refs/heads/main' }}
-          benchmark-data-dir-path: 'benchmarks/marshalling/${{ matrix.directory }}'
+          benchmark-data-dir-path: 'benchmarks/${{ matrix.directory }}'
           # Shared runners vary by up to 3x between runs
           alert-threshold: '300%'
           comment-on-alert: ${{ matrix.alert }}
           fail-on-alert: ${{ matrix.alert }}
           alert-comment-cc-users: '@inputfalken'
+      - name: Store allocated memory
+        # An alert for time fails the previous step
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: ${{ matrix.name }} Memory
+          tool: 'customSmallerIsBetter'
+          output-file-path: memory.json
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          auto-push: ${{ github.ref == 'refs/heads/main' }}
+          benchmark-data-dir-path: 'benchmarks/memory/${{ matrix.directory }}'
+          # Other branches keep the commit from the previous step, and fetching over it fails
+          skip-fetch-gh-pages: ${{ github.ref != 'refs/heads/main' }}
+          # Allocations barely vary between runs
+          alert-threshold: '110%'
+          comment-on-alert: ${{ matrix.alert }}
+          fail-on-alert: ${{ matrix.alert }}
+          alert-comment-cc-users: '@inputfalken'
+  dashboard:
+    name: Dashboard
+    needs: benchmark
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: gh-pages
+      - name: Publish
+        run: |
+          cp tests/DynamoDBGenerator.SourceGenerator.Benchmarks/Dashboard/index.html gh-pages/index.html
+          cd gh-pages
+          git add index.html
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update benchmark dashboard'
+          git push

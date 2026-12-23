@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DynamoDB.SourceGenerator benchmarks</title>
+<meta name="description" content="Speed and memory use of DynamoDB.SourceGenerator over time, compared with hand-written code and the AWS SDK.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f7f7f6; --surface: #fff; --border: #e4e4e2; --grid: #ececea;
+    --text: #191919; --muted: #666; --link: #1b64be;
+    --marshal: #257de0; --unmarshal: #f47230; --other: #b3b3b0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #111; --surface: #191919; --border: #2e2e2e; --grid: #292929;
+      --text: #efefef; --muted: #9c9c9c; --link: #6aabf1;
+      --marshal: #338ced; --unmarshal: #e76624; --other: #6b6b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 40px 24px 64px; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 14px; margin: 0; font-weight: 600; }
+  nav { display: flex; gap: 20px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+  .compare { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 24px 48px; padding: 28px; margin: 0 0 16px; }
+  .hero { font-size: 60px; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; }
+  .compare p { margin: 8px 0 0; max-width: 34ch; }
+  .compare details { grid-column: 1 / -1; min-width: 0; }
+  pre { margin: 8px 0 0; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  .trend { margin-bottom: 32px; }
+  .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px 32px; align-content: center; }
+  .bar { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; }
+  .track { display: flex; align-items: center; gap: 8px; }
+  .fill { height: 16px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin: 24px 0; }
+  .controls label { display: flex; gap: 8px; align-items: center; }
+  select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  .key { display: inline-flex; align-items: center; gap: 8px; }
+  .key::before, .tip .row::before { content: ""; width: 16px; height: 2px; border-radius: 1px; background: var(--c); flex: none; }
+  .suite { margin-bottom: 44px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; margin: 14px 0 12px; }
+  .head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .latest { display: flex; gap: 14px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: 150px; touch-action: pan-y; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  summary { cursor: pointer; color: var(--link); width: fit-content; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; margin-top: 8px; font-size: 13px; min-width: 480px; }
+  th, td { padding: 6px 20px 6px 0; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .tip { position: fixed; z-index: 1; pointer-events: none; max-width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / .16); }
+  .tip .row { display: flex; align-items: center; gap: 8px; }
+  @media (max-width: 720px) { .compare { grid-template-columns: 1fr; padding: 20px; } .wrap { padding: 24px 16px 48px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DynamoDB.SourceGenerator benchmarks</h1>
+    <nav>
+      <a href="https://github.com/inputfalken/DynamoDB.SourceGenerator">GitHub</a>
+      <a href="https://www.nuget.org/packages/DynamoDBGenerator">NuGet</a>
+    </nav>
+  </header>
+  <main id="main"><p class="muted" id="status" role="status">Loading benchmark results…</p></main>
+</div>
+<div class="tip" id="tip" hidden></div>
+<noscript><div class="wrap">JavaScript is needed to draw the charts.</div></noscript>
+<script>
+const SUITES = [
+  { directory: 'marshalling/primitive', title: 'Primitives' },
+  { directory: 'marshalling/temporal', title: 'Dates and times' },
+  { directory: 'marshalling/collection', title: 'Collections of three elements' },
+  { directory: 'requests', title: 'Keys and expressions' },
+  { directory: 'generator', title: 'Source generator during a build' },
+];
+const COLORS = { Marshal: 'var(--marshal)', Unmarshal: 'var(--unmarshal)', Latest: 'var(--text)' };
+const NAMES = {
+  Int: 'Int32', EnumName: 'Enum stored as name', KeyValuePairList: 'List of key-value pairs',
+  StringList: 'List of strings', StringHashSet: 'Set of strings', IntHashSet: 'Set of numbers', StringReadOnlyList: 'IReadOnlyList of strings', Dictionary: 'Dictionary of numbers',
+  Expression_Update: 'Update with a condition', Expression_Query: 'Query an index', Key_Primary: 'Primary key', Key_Index: 'Index key',
+  Generate_FirstRun: 'First run', Generate_AfterPropertyEdit: 'After a property is edited', Generate_AfterMethodEdit: 'After a method body is edited',
+};
+const ITEMS = { Person_DTO: 'one person', Large_Person_DTO: 'a person with 25 neighbours' };
+const PERSON = `{
+  "Id": "Id8f6c1f0e-3b0c-4a59-9a43-5f6d2c1b7e90",
+  "Strings": ["Red", "Green", "Blue"],
+  "Numbers": [12, 123, 234],
+  "Neighbours": [],
+  "Firstname": "Astrid",
+  "Lastname": "Lindgren",
+  "BirthDate": "1990-11-14T00:00:00Z",
+  "UpdatedAt": "2026-01-02T03:04:05.678Z",
+  "InsertedAt": "2025-06-07T08:09:10.123Z",
+  "DeletedAt": null,
+  "Address": {
+    "Id": "Id1d2b7a64-90f1-4c3e-8b75-c2a9e4f60d18",
+    "Street": "Dalagatan 46",
+    "PostalCode": { "ZipCode": "113 24", "Town": "Stockholm" },
+    "Neighbours": []
+  }
+}`;
+const byId = id => document.getElementById(id);
+const time = ns => ns >= 1e6 ? `${(ns / 1e6).toFixed(2)} ms` : ns >= 1000 ? `${(ns / 1000).toFixed(2)} µs` : `${ns.toFixed(ns < 100 ? 1 : 0)} ns`;
+const memory = bytes => bytes >= 1e6 ? `${(bytes / 1e6).toFixed(2)} MB` : bytes >= 1000 ? `${(bytes / 1000).toFixed(1)} kB` : `${bytes.toFixed(0)} B`;
+const times = ratio => `${ratio.toFixed(1)}×`;
+const METRICS = {
+  time: { label: 'Time', folder: 'benchmarks', format: time, note: 'Lower is better. Shared build machines vary, so look for lasting shifts, not single spikes.',
+    hero: 'the speed of the AWS SDK, at minimum, when converting the same object to and from DynamoDB attributes.', gain: 'as fast as the AWS SDK' },
+  memory: { label: 'Allocated memory', folder: 'benchmarks/memory', format: memory, note: 'Lower is better.',
+    hero: 'as much memory is allocated by the AWS SDK, at minimum, when converting the same object to and from DynamoDB attributes.', gain: 'as much memory with the AWS SDK' },
+};
+const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function svg(tag, attrs, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+
+function keyed(operation, textContent) {
+  const node = el('span', { className: 'key', textContent });
+  node.style.setProperty('--c', COLORS[operation]);
+  return node;
+}
+
+// Each data.js assigns the same global, so they have to load one at a time.
+function load(path) {
+  return new Promise(resolve => {
+    const script = el('script', { src: `${path}/data.js` });
+    script.onload = () => resolve(Object.values(window.BENCHMARK_DATA.entries)[0]);
+    script.onerror = () => resolve([]);
+    document.head.append(script);
+  });
+}
+
+function parse(name) {
+  const method = name.split('.').pop();
+  const match = /^(Amazon_|HandWritten_)?(Un)?marshall_(.+)$/i.exec(method);
+  if (!match) return { operation: 'Latest', subject: method };
+  const [, source = 'Generated_', un, subject] = match;
+  return { source, operation: un ? 'Unmarshal' : 'Marshal', subject };
+}
+
+function group(runs) {
+  const subjects = new Map();
+  // Benchmarks that no longer run are left out.
+  const current = new Set(runs.at(-1)?.benches.map(b => b.name));
+  runs.forEach((run, i) => run.benches.filter(b => current.has(b.name)).forEach(b => {
+    const { operation, subject } = parse(b.name), title = NAMES[subject] ?? subject;
+    if (!subjects.has(title)) subjects.set(title, {});
+    (subjects.get(title)[operation] ??= []).push({ i, value: b.value });
+  }));
+  return subjects;
+}
+
+function compared(run) {
+  const values = new Map();
+  for (const b of run.benches) {
+    const { source, operation, subject } = parse(b.name), key = `${operation} ${ITEMS[subject]}`;
+    if (!values.has(key)) values.set(key, { operation, subject });
+    values.get(key)[source] = b.value;
+  }
+  return values;
+}
+
+function comparison(runs, metric) {
+  const latest = runs.at(-1), values = compared(latest);
+  const slowestGain = Math.min(...[...values.values()].map(v => v.Amazon_ / v.Generated_));
+  const bar = (label, value, max, color) => {
+    if (value === undefined) return '';
+    const fill = el('div', { className: 'fill' });
+    fill.style.cssText = `width:${value / max * 70}%;background:${color}`;
+    return el('div', { className: 'bar' }, el('span', { textContent: label }),
+      el('div', { className: 'track' }, fill, el('span', { className: 'value', textContent: metric.format(value) })));
+  };
+  return el('section', { className: 'card compare' },
+    el('div', {},
+      el('div', { className: 'hero', textContent: times(Math.floor(slowestGain * 10) / 10) }),
+      el('p', { textContent: metric.hero }),
+      el('p', { className: 'muted' }, 'Latest run, ', el('a', { href: latest.commit.url, textContent: day(latest.date) }))),
+    el('div', { className: 'bars' }, ...[...values].sort(([, a], [, b]) => a.subject === b.subject ? a.operation.localeCompare(b.operation) : 0).map(([title, v]) => {
+      const max = Math.max(v.Generated_, v.HandWritten_ ?? 0, v.Amazon_);
+      return el('div', {}, el('h3', { textContent: title }), el('div', { className: 'muted', textContent: `${times(v.Amazon_ / v.Generated_)} ${metric.gain}` }),
+        bar('Source generator', v.Generated_, max, COLORS[v.operation]),
+        bar('Hand-written', v.HandWritten_, max, 'var(--other)'),
+        bar('AWS SDK', v.Amazon_, max, 'var(--other)'));
+    })),
+    el('details', {}, el('summary', { textContent: 'Show the person as JSON' }), el('pre', { tabIndex: 0, textContent: PERSON })));
+}
+
+// Both sides of a ratio come from the same machine, so it varies less than the values.
+function trend(runs, metric) {
+  const series = {};
+  runs.forEach((run, i) => compared(run).forEach(v => {
+    if (v.subject === 'Person_DTO') (series[v.operation] ??= []).push({ i, value: v.Amazon_ / v.Generated_ });
+  }));
+  const card = chart(`One person: times ${metric.gain} (higher is better)`, series, runs, times);
+  card.classList.add('trend');
+  return card;
+}
+
+function ticks(max) {
+  const raw = max / 3, power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 10].map(m => m * power).find(s => s >= raw);
+  return [0, 1, 2, 3].map(n => n * step);
+}
+
+function chart(subject, allSeries, allRuns, format) {
+  const width = 330, height = 150, left = 44, right = 10, top = 8, bottom = 20;
+  // A benchmark that was added later starts at its first run.
+  const first = Math.min(...Object.values(allSeries).map(points => points[0].i)), runs = allRuns.slice(first);
+  const shown = Object.keys(COLORS).filter(o => allSeries[o]).map(o => [o, allSeries[o].map(p => ({ ...p, i: p.i - first }))]);
+  const scale = ticks(Math.max(...shown.flatMap(([, points]) => points.map(p => p.value))));
+  const y = v => height - bottom - v / scale.at(-1) * (height - top - bottom);
+
+  const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, tabindex: 0, role: 'img',
+    'aria-label': `${subject}: ${shown.map(([o, p]) => `${o} ${format(p.at(-1).value)}`).join(', ')}. Use arrow keys to step through runs.` });
+  const draw = () => {
+    const actual = root.clientWidth || width;
+    root.setAttribute('viewBox', `0 0 ${actual} ${height}`);
+    const px = i => left + (runs.length === 1 ? 0 : i / (runs.length - 1) * (actual - left - right));
+    root.replaceChildren(
+      ...scale.flatMap(t => [
+        svg('line', { x1: left, x2: actual - right, y1: y(t), y2: y(t), stroke: 'var(--grid)' }),
+        svg('text', { x: left - 6, y: y(t) + 4, 'text-anchor': 'end' }, format(t).replace(/\.(\d*?)0+(?=\D)/, (_, digits) => digits && `.${digits}`))]),
+      svg('text', { x: left, y: height - 4 }, day(runs[0].date)),
+      runs.length > 1 ? svg('text', { x: actual - right, y: height - 4, 'text-anchor': 'end' }, day(runs.at(-1).date)) : '',
+      ...shown.filter(([, points]) => points.length === 1).map(([o, [p]]) => svg('circle', { cx: px(p.i), cy: y(p.value), r: 4, fill: COLORS[o] })),
+      ...shown.map(([o, points]) => svg('polyline', { fill: 'none', stroke: COLORS[o], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+        points: points.map(p => `${px(p.i)},${y(p.value)}`).join(' ') })),
+      svg('g', { class: 'cursor' }));
+    root.px = px;
+  };
+  new ResizeObserver(draw).observe(root);
+
+  let current = runs.length - 1;
+  const show = (i, clientX, clientY) => {
+    current = Math.max(0, Math.min(runs.length - 1, i));
+    const at = shown.map(([o, points]) => [o, points.find(p => p.i === current)]).filter(([, p]) => p);
+    root.querySelector('.cursor').replaceChildren(
+      svg('line', { x1: root.px(current), x2: root.px(current), y1: top, y2: height - bottom, stroke: 'var(--muted)' }),
+      ...at.map(([o, p]) => svg('circle', { cx: root.px(current), cy: y(p.value), r: 4, fill: COLORS[o], stroke: 'var(--surface)', 'stroke-width': 2 })));
+    const run = runs[current], tip = byId('tip');
+    tip.replaceChildren(
+      ...at.map(([o, p]) => {
+        const row = el('div', { className: 'row' }, el('strong', { textContent: format(p.value) }), el('span', { className: 'muted', textContent: o === 'Latest' ? '' : o }));
+        row.style.setProperty('--c', COLORS[o]);
+        return row;
+      }),
+      el('div', { className: 'muted', textContent: `${day(run.date)} · ${run.commit.id.slice(0, 7)}` }),
+      el('div', { textContent: run.commit.message.split('\n')[0] }));
+    tip.hidden = false;
+    const box = root.getBoundingClientRect();
+    const cx = clientX ?? box.left + root.px(current), cy = clientY ?? box.top + top;
+    tip.style.left = `${Math.max(8, cx + 16 + tip.offsetWidth > innerWidth ? cx - tip.offsetWidth - 16 : cx + 16)}px`;
+    tip.style.top = `${Math.max(8, Math.min(cy + 16, innerHeight - tip.offsetHeight - 8))}px`;
+  };
+  const hide = () => { root.querySelector('.cursor')?.replaceChildren(); byId('tip').hidden = true; };
+  root.addEventListener('pointermove', e => {
+    const box = root.getBoundingClientRect();
+    show(Math.round((e.clientX - box.left - left) / (box.width - left - right) * (runs.length - 1)), e.clientX, e.clientY);
+  });
+  root.addEventListener('pointerleave', hide);
+  root.addEventListener('focus', () => root.matches(':focus-visible') && show(current));
+  root.addEventListener('blur', hide);
+  root.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) { e.preventDefault(); show(current + step); }
+    if (e.key === 'Escape') hide();
+  });
+  return el('article', { className: 'card' },
+    el('div', { className: 'head' }, el('h3', { textContent: subject }),
+      el('div', { className: 'latest' }, ...shown.map(([o, p]) => keyed(o, format(p.at(-1).value))))), root);
+}
+
+function table(subjects, format) {
+  const rows = [...subjects].flatMap(([subject, series]) => Object.entries(series).map(([operation, points]) => {
+    const values = points.map(p => p.value);
+    return [operation === 'Latest' ? subject : `${operation} ${subject}`, values.at(-1), median(values), Math.min(...values), Math.max(...values)];
+  }));
+  return el('details', {}, el('summary', { textContent: 'Show as table' }), el('div', { className: 'scroll' }, el('table', {},
+    el('thead', {}, el('tr', {}, ...['Benchmark', 'Latest', 'Median', 'Lowest', 'Highest'].map(h => el('th', { textContent: h, scope: 'col' })))),
+    el('tbody', {}, ...rows.map(([name, ...values]) => el('tr', {}, el('td', { textContent: name }), ...values.map(v => el('td', { textContent: format(v) }))))))));
+}
+
+(async () => {
+  const main = byId('main');
+  try {
+    const results = {};
+    for (const [key, { folder }] of Object.entries(METRICS)) {
+      results[key] = { compared: await load(`${folder}/marshalling/comparison`), suites: [] };
+      for (const { directory, title } of SUITES) results[key].suites.push({ title, runs: await load(`${folder}/${directory}`) });
+    }
+    if (results.time.compared.length === 0) throw new Error('No results');
+
+    const select = (id, options) => el('select', { id }, ...options.map(([value, textContent]) => el('option', { value, textContent })));
+    const range = select('range', [[Infinity, 'All runs'], [60, 'Last 60 runs'], [30, 'Last 30 runs']]);
+    const measure = select('measure', Object.entries(METRICS).map(([value, { label }]) => [value, label]));
+    const charts = el('div');
+    const render = () => {
+      const metric = METRICS[measure.value], { compared, suites } = results[measure.value], recent = runs => runs.slice(-Number(range.value));
+      charts.replaceChildren(
+        ...(compared.length ? [comparison(compared, metric), trend(recent(compared), metric)] : []),
+        el('p', { className: 'muted', textContent: metric.note }),
+        ...suites.map(({ title, runs }) => {
+          const slice = recent(runs), subjects = group(slice);
+          return el('section', { className: 'suite' }, el('h2', { textContent: title }), ...(slice.length
+            ? [el('div', { className: 'grid' }, ...[...subjects].map(([subject, series]) => chart(subject, series, slice, metric.format))), table(subjects, metric.format)]
+            : [el('p', { className: 'muted', textContent: 'No results available.' })]));
+        }));
+    };
+    range.addEventListener('change', render);
+    measure.addEventListener('change', render);
+    main.replaceChildren(
+      el('div', { className: 'controls' }, el('label', {}, 'Measure', measure), el('label', {}, 'Show', range), keyed('Marshal', 'Marshal'), keyed('Unmarshal', 'Unmarshal')),
+      charts);
+    render();
+  } catch (error) {
+    byId('status').textContent = 'The benchmark results could not be loaded. Reload the page to try again.';
+    throw error;
+  }
+})();
+</script>
+</body>
+</html>
