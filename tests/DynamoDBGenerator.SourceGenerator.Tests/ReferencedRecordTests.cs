@@ -56,6 +56,29 @@ public class ReferencedRecordTests
         code.Should().Contain("Url = _").And.NotContain("Url : _");
     }
 
+    [Theory]
+    [InlineData("public record Contract(string Id) { public int Total { get; init; } public Contract(string Id, int Total) : this(Id) { } }", "Total = _")]
+    [InlineData("public record Contract { public string Id { get; init; } public int Total { get; init; } public Contract(string Id) { this.Id = Id; } public Contract(string Id, int Total) : this(Id) { } }", "Total = _")]
+    [InlineData("public record Contract(string Id, int Total) { public Contract(string Id) : this(Id.Trim(), 0) { } }", "Total : _")]
+    [InlineData("public record Contract(string Id) { public int Total { get; } public Contract(string Id, int Total) : this(Id) { this.Total = Total; } }", "Total : _")]
+    public void RunGenerators_RecordFromOtherAssemblyWithSeveralConstructors_UsesPrimaryUnlessReadOnlyMemberNeedsAnother(string contract, string expected)
+    {
+        using var stream = new MemoryStream();
+        Compile("Contracts", contract, References).Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success.Should().BeTrue();
+        var compilation = Compile(
+            "App",
+            "[DynamoDBGenerator.Attributes.DynamoDBMarshaller(EntityType = typeof(Contract))] public partial class Host;",
+            [.. References, MetadataReference.CreateFromImage(stream.ToArray())]
+        );
+
+        var code = CSharpGeneratorDriver.Create(new DynamoDBDMarshaller())
+            .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _, TestContext.Current.CancellationToken)
+            .GetRunResult().GeneratedTrees.Should().ContainSingle().Subject.ToString();
+
+        output.GetDiagnostics(TestContext.Current.CancellationToken).Should().BeEmpty();
+        code.Should().Contain(expected).And.NotContain(expected is "Total = _" ? "Total : _" : "Total = _");
+    }
+
     private static CSharpCompilation Compile(string name, string source, IEnumerable<MetadataReference> references) => CSharpCompilation.Create(
         name,
         [CSharpSyntaxTree.ParseText(source)],
