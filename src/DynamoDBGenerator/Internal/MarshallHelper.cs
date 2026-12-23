@@ -65,7 +65,7 @@ public static class MarshallHelper
     {
         return IsNullOrEmpty(attributeValue)
             ? null
-            : attributeValue.M ?? throw ExceptionHelper.NotReadable(attributeValue, dataMember);
+            : attributeValue.M ?? throw ExceptionHelper.NotReadable(dataMember);
     }
 
     public static bool IsNullOrEmpty([NotNullWhen(false)] AttributeValue? attributeValue)
@@ -373,10 +373,12 @@ public static class MarshallHelper
             Func<AttributeValue, TArgument, string, T> resultSelector
         )
         {
-            foreach (var (key, (attributeValue, i)) in dictionary.SelectMany(
-                         x => (x.Value.L ?? throw ExceptionHelper.NotReadable(x.Value, $"{dataMember}[{x.Key}]")).Select(static (x, i) => (x, y: i)), static (x, y) => (x.Key, y)))
-                yield return new KeyValuePair<string, T>(key,
-                    resultSelector(attributeValue, argument, $"{dataMember}[{key}][{i}]"));
+            foreach (var (key, value) in dictionary)
+            {
+                var elements = value.L ?? throw ExceptionHelper.NotReadable(value, $"{dataMember}[{key}]");
+                for (var i = 0; i < elements.Count; i++)
+                    yield return new KeyValuePair<string, T>(key, resultSelector(elements[i], argument, $"{dataMember}[{key}][{i}]"));
+            }
         }
     }
 
