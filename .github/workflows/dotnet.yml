@@ -36,7 +36,7 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore
     - name: Build
-      run: dotnet build --configuration Release --no-restore --verbosity normal /p:Version=$VERSION
+      run: dotnet build --configuration Release --no-restore --verbosity normal /p:Version=$VERSION /p:ContinuousIntegrationBuild=true
     - name: Test
       run: dotnet test --configuration Release --no-build --verbosity normal
     - name: pack nuget packages

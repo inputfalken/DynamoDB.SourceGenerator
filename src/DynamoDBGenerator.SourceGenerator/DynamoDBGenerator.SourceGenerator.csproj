@@ -9,6 +9,7 @@
         <IncludeBuildOutput>false</IncludeBuildOutput>
         <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
         <IsPackable>true</IsPackable>
+        <DevelopmentDependency>true</DevelopmentDependency>
         <PackageVersion>0.0.0</PackageVersion>
         <Title>DynamoDBGenerator.SourceGenerator</Title>
         <Authors>Robert Andersson</Authors>
