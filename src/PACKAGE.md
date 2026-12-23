@@ -17,5 +17,4 @@ var item = Person.PersonMarshaller.Marshall(new Person("1", "John"));
 Person person = Person.PersonMarshaller.Unmarshall(item);
 ```
 
-See the [README on GitHub](https://github.com/inputfalken/DynamoDB.SourceGenerator#readme) for examples, supported types
-and configuration.
+See the [wiki](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki) for examples, supported types and configuration.
