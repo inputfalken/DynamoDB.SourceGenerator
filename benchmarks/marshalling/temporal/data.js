@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798049751649,
+  "lastUpdate": 1798053604175,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -9360,6 +9360,78 @@ window.BENCHMARK_DATA = {
             "value": 84.61484526842833,
             "unit": "ns",
             "range": "± 1.713915090297586"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ec1cbbae7b2a5f6acf7640282e3f34ee46c58d89",
+          "message": "Fix remaining values that are lost or can't be read (#259)\n\n* Report AWS converters that are still ignored\n\n* Support any character in attribute names\n\n* Read values that were saved but failed to load\n\n* Use custom converters for null and inherited interfaces\n\n* Report types that lose values and support more constructors\n\n* Report nullable members that are stored as another type\n\n* Report members of a null object in expressions\n\n* Use a converter's own interface before inherited ones\n\n* Give every attribute name its own placeholder\n\n* Keep saved values when constructors use fallbacks or required members\n\n* Remove redundant work when reading maps and lookups\n\n* Create names for generated code once per member\n\n* Call inherited converters through their interface\n\n* Keep saved values when constructors share or replace them\n\n* Avoid warnings and errors from inherited and unused converters\n\n* Only pass values that a constructor can replace when it is needed\n\n* Mention the constructor attribute in the error for constructors",
+          "timestamp": "2026-12-23T20:16:24+01:00",
+          "tree_id": "2696fb0e82f0fdfed8a9e0774c3ef5efd4190dd6",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/ec1cbbae7b2a5f6acf7640282e3f34ee46c58d89"
+        },
+        "date": 1798053602891,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 151.43090585072835,
+            "unit": "ns",
+            "range": "± 0.6512861649822866"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 55.56249889930089,
+            "unit": "ns",
+            "range": "± 0.7846011921369435"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 104.73558412790298,
+            "unit": "ns",
+            "range": "± 0.4071217081191813"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 54.04545124371847,
+            "unit": "ns",
+            "range": "± 1.1927297089074278"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 181.60967992146809,
+            "unit": "ns",
+            "range": "± 0.5889645440974393"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 60.33613074620565,
+            "unit": "ns",
+            "range": "± 0.5887379139069354"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 139.33955346743267,
+            "unit": "ns",
+            "range": "± 0.7442922305884077"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 58.387317444596974,
+            "unit": "ns",
+            "range": "± 0.488354447453737"
           }
         ]
       }
