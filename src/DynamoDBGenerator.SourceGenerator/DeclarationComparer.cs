@@ -39,5 +39,9 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
 
     private static IEnumerable<SyntaxNode> ConstructorsAndConstants(SyntaxTree tree) => tree.GetRoot()
         .DescendantNodes(x => x is not BlockSyntax)
-        .Where(x => x is ConstructorDeclarationSyntax || (x is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.ConstKeyword)));
+        .Where(x => x is ConstructorDeclarationSyntax || IsInitializedByPrimaryConstructor(x) || (x is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.ConstKeyword)));
+
+    private static bool IsInitializedByPrimaryConstructor(SyntaxNode node) =>
+        node is PropertyDeclarationSyntax { Initializer: not null } or FieldDeclarationSyntax
+        && node.Parent is TypeDeclarationSyntax { ParameterList: not null };
 }

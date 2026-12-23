@@ -43,6 +43,7 @@ public class IncrementalTests
         "public class Item { public int A { get; } public int B { get; } [DynamoDBMarshallerConstructor] public Item(int a, int b) { A = a; B = b; } }",
         "public class Item { public int A { get; } public int B { get; } [DynamoDBMarshallerConstructor] public Item(int a, int b) { A = b; B = a; } }"
     )]
+    [InlineData("public class Item(int a = 1) { public int B { get; } = 1; public int C { get; set; } = a; }", "public class Item(int a = 1) { public int B { get; } = a; public int C { get; set; } = 1; }")]
     public void RunGenerators_DeclarationsDiffer_RunsAgain(string before, string after)
     {
         var (edited, isSkipped) = Edit(Host, before, after);
