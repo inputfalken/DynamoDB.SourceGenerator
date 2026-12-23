@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Amazon.DynamoDBv2.Model;
+using DynamoDBGenerator.Exceptions;
 
 namespace DynamoDBGenerator.Internal;
 
@@ -29,6 +30,29 @@ public static class MarshallHelper
         return dict is null
             ? null
             : new AttributeValue { M = dict };
+    }
+
+    private static TResult Convert<T, TArgument, TPosition, TResult>(
+        T element,
+        TArgument argument,
+        string? dataMember,
+        TPosition position,
+        Func<T, TArgument, string?, TResult> resultSelector
+    )
+    {
+        DynamoDBMarshallingException exception;
+        try
+        {
+            return resultSelector(element, argument, null);
+        }
+        catch (DynamoDBMarshallingException e) when (e.MemberName is "<UNKNOWN>" or ['[', ..])
+        {
+            exception = e;
+        }
+
+        // Creating the name for every element takes longer than converting it, so convert again to get an error with the name.
+        _ = resultSelector(element, argument, $"{dataMember}[{position}]");
+        throw exception;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -59,7 +83,7 @@ public static class MarshallHelper
             dict = [];
 
         foreach (var (key, value) in dictionary)
-            dict[key] = resultSelector(value, argument, $"{dataMember}[{key}]");
+            dict[key] = Convert(value, argument, dataMember, key, resultSelector);
 
         return new AttributeValue { M = dict };
     }
@@ -366,7 +390,7 @@ public static class MarshallHelper
         var elements = new Dictionary<string, T>(dictionary.Count);
 
         foreach (var (key, value) in dictionary)
-            elements[key] = resultSelector(value, argument, $"{dataMember}[{key}]");
+            elements[key] = Convert(value, argument, dataMember, key, resultSelector);
 
         return elements;
     }
@@ -382,7 +406,7 @@ public static class MarshallHelper
             return new AttributeValue { L = [] };
         var attributeValues = new List<AttributeValue>(span.Length);
         for (var i = 0; i < span.Length; i++)
-            attributeValues.Add(resultSelector(span[i], argument, $"{dataMember}[{i}]"));
+            attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
         return new AttributeValue { L = attributeValues };
     }
@@ -399,7 +423,7 @@ public static class MarshallHelper
 
         var attributeValues = new List<AttributeValue>(span.Length);
         for (var i = 0; i < span.Length; i++)
-            attributeValues.Add(resultSelector(span[i], argument, $"{dataMember}[{i}]"));
+            attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
         return new AttributeValue { L = attributeValues };
     }
@@ -413,7 +437,7 @@ public static class MarshallHelper
         if (enumerable.TryGetNonEnumeratedCount(out var count) is false)
             return new AttributeValue
             {
-                L = [..enumerable.Select((element, i) => resultSelector(element, argument, $"{dataMember}[{i}]"))]
+                L = [..enumerable.Select((element, i) => Convert(element, argument, dataMember, i, resultSelector))]
             };
 
         if (count == 0)
@@ -421,7 +445,7 @@ public static class MarshallHelper
 
         var list = new List<AttributeValue>(count);
         foreach (var (element, i) in enumerable.Select((x, y) => (x, y)))
-            list.Add(resultSelector(element, argument, $"{dataMember}[{i}]"));
+            list.Add(Convert(element, argument, dataMember, i, resultSelector));
 
         return new AttributeValue { L = list };
     }
@@ -439,7 +463,7 @@ public static class MarshallHelper
 
         var elements = new List<TResult>(span.Length);
         for (var i = 0; i < span.Length; i++)
-            elements.Add(resultSelector(span[i], argument, $"{dataMember}[{i}]"));
+            elements.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
         return elements;
     }
@@ -463,7 +487,7 @@ public static class MarshallHelper
         )
         {
             for (var i = 0; i < list.Count; i++)
-                yield return resultSelector(list[i], argument, $"{dataMember}[{i}]");
+                yield return Convert(list[i], argument, dataMember, i, resultSelector);
         }
     }
 
@@ -480,7 +504,7 @@ public static class MarshallHelper
 
         var elements = new TResult[span.Length];
         for (var i = 0; i < span.Length; i++)
-            elements[i] = resultSelector(span[i], argument, $"{dataMember}[{i}]");
+            elements[i] = Convert(span[i], argument, dataMember, i, resultSelector);
 
         return elements;
     }
