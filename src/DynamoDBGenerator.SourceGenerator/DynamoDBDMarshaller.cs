@@ -104,14 +104,14 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             return attributes
                 .Where(x => x.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshaller))
                 .Select(x => new DynamoDBMarshallerArguments(
-                    TypeOrNull(x, EntityType) ?? type,
-                    TypeOrNull(x, ArgumentType),
+                    TypeOrNull<INamedTypeSymbol>(x, EntityType) ?? type,
+                    TypeOrNull<ITypeSymbol>(x, ArgumentType),
                     x.NamedArguments.FirstOrDefault(y => y.Key is AccessName).Value.Value?.ToString()
                 ));
 
-            static INamedTypeSymbol? TypeOrNull(AttributeData attribute, string argumentName) => attribute.NamedArguments
+            static T? TypeOrNull<T>(AttributeData attribute, string argumentName) where T : class, ITypeSymbol => attribute.NamedArguments
                 .Where(x => x.Key == argumentName)
-                .Select(x => x.Value.Value as INamedTypeSymbol ??
+                .Select(x => x.Value.Value as T ??
                              throw new NotSupportedException($"Could not determine type conversion from argument '{argumentName}'."))
                 .FirstOrDefault();
         }

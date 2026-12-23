@@ -44,8 +44,6 @@ public static class AttributeExpressionValue
                 // The type can be shared with a nullable member, whose null is handled by its parent.
                 { TypeSymbol.IsReferenceType: true } => $"if ({param} is null)".CreateScope(
                     $"throw {ExceptionHelper.NullExceptionMethod}(\"{structName}\");"),
-                { IsSupposedToBeNull: true } => $"if ({param} is null)".CreateScope(
-                    $"yield return new ({self}.Value, {AttributeValueUtilityFactory.Null});", "yield break;"),
                 _ => Enumerable.Empty<string>()
             })
             .Concat(dataMembers
@@ -119,11 +117,11 @@ public static class AttributeExpressionValue
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var dataMembers = options.IsConvertable(typeIdentifier)
-            ? Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB)>()
-            : options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
+        var dataMembers = options.IsUnknown(typeIdentifier)
+            ? options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
                 .Select(x => (IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier), DDB: x))
-                .ToArray();
+                .ToArray()
+            : Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB)>();
 
         var structName = options.TrackerTypeName(typeIdentifier, Suffix);
         var interfaceName = InterfaceName(typeIdentifier);

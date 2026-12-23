@@ -99,9 +99,9 @@ public sealed class MarshallerOptions
             WithDependencies(types, TrackedMembers, SymbolEqualityComparer.IncludeNullability)
                 .GroupBy(x => (x.TrackerKey, x.UnannotatedName), (x, _) => $"{x.UnannotatedName}{suffix}");
 
-        IEnumerable<TypeIdentifier> TrackedMembers(TypeIdentifier type) => IsConvertable(type)
-            ? Enumerable.Empty<TypeIdentifier>()
-            : Members(type).Where(IsUnknown);
+        IEnumerable<TypeIdentifier> TrackedMembers(TypeIdentifier type) => IsUnknown(type)
+            ? Members(type).Where(IsUnknown)
+            : Enumerable.Empty<TypeIdentifier>();
     }
 
     public string QualifiedTrackerTypeName(TypeIdentifier trackedType, string suffix) => $"{_originalTypePrefix}{TrackerTypeName(trackedType, suffix)}";
