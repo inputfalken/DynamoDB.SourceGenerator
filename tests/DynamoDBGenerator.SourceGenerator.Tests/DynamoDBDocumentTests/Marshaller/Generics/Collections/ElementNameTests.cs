@@ -41,13 +41,13 @@ public partial class ElementNameTests
     }
 
     [Fact]
-    public void Marshall_NullInSequenceThatCanOnlyBeReadOnce_ReportsError()
+    public void Marshall_NullInSequenceThatCanOnlyBeReadOnce_ReportsPosition()
     {
         var elements = new Queue<string>(["1", null!]);
 
         var act = () => NestedCollectionsMarshaller.Marshall(new NestedCollections([], [ReadOnce()]));
 
-        act.Should().Throw<DynamoDBMarshallingException>();
+        act.Should().Throw<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Sequences[0][1]");
 
         IEnumerable<string> ReadOnce()
         {

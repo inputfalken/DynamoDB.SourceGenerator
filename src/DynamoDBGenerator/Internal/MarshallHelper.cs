@@ -40,19 +40,15 @@ public static class MarshallHelper
         Func<T, TArgument, string?, TResult> resultSelector
     )
     {
-        DynamoDBMarshallingException exception;
         try
         {
             return resultSelector(element, argument, null);
         }
+        // Creating the name for every element takes longer than converting it, so the position is only added to errors.
         catch (DynamoDBMarshallingException e) when (e.MemberName is "<UNKNOWN>" or ['[', ..])
         {
-            exception = e;
+            throw new DynamoDBMarshallingException($"{dataMember}[{position}]{(e.MemberName is "<UNKNOWN>" ? null : e.MemberName)}", e.Reason);
         }
-
-        // Creating the name for every element takes longer than converting it, so convert again to get an error with the name.
-        _ = resultSelector(element, argument, $"{dataMember}[{position}]");
-        throw exception;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
