@@ -10,11 +10,11 @@
 and a C# source generator writes the code at compile time:
 
 ```mermaid
-flowchart LR
+flowchart TD
     type["[DynamoDBMarshaller]<br>record Person"] -->|generates| marshaller["Person.PersonMarshaller"]
-    marshaller --> items["Marshall, Unmarshall<br>Save and load items"]
-    marshaller --> expressions["ToAttributeExpression<br>Update and query"]
-    marshaller --> keys["PrimaryKeyMarshaller, IndexKeyMarshaller<br>Create keys"]
+    marshaller --> items["Items<br>Marshall<br>Unmarshall"]
+    marshaller --> expressions["Expressions<br>ToAttributeExpression"]
+    marshaller --> keys["Keys<br>PrimaryKeyMarshaller<br>IndexKeyMarshaller"]
 ```
 
 The generated code uses no reflection, so it is [fast](#performance) and works with
@@ -46,12 +46,15 @@ public partial record Person([property: DynamoDBHashKey] string Id, string Name)
 ```
 
 ```csharp
+using Amazon.DynamoDBv2;
 using DynamoDBGenerator.Extensions;
 
+var client = new AmazonDynamoDBClient();
 var john = new Person("1", "John");
 
 // Save and load
 var item = Person.PersonMarshaller.Marshall(john); // { "Id": { "S": "1" }, "Name": { "S": "John" } }
+await client.PutItemAsync("People", item);
 var person = Person.PersonMarshaller.Unmarshall(item);
 
 // Create a key
@@ -64,8 +67,6 @@ var update = Person.PersonMarshaller.ToAttributeExpression(
 );
 ```
 
-The results fit directly into requests for `AmazonDynamoDBClient`, such as `PutItemRequest` and `UpdateItemRequest`.
-
 ## Documentation
 
 The [wiki](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki) has diagrams and more examples:
@@ -77,6 +78,7 @@ The [wiki](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki) has dia
 | See how types are stored | [Type mapping](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki/Type-mapping) |
 | Store enums as names | [Configuration](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki/Configuration) |
 | Support another type | [Custom converters](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki/Custom-converters) |
+| Switch from `DynamoDBContext` | [Move from DynamoDBContext](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki/Move-from-DynamoDBContext) |
 
 There are also complete [samples](samples).
 
