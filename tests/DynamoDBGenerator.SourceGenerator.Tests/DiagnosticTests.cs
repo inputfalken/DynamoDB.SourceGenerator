@@ -89,6 +89,10 @@ public class DiagnosticTests
         "'Host': 'Converter' on 'Changed' is not supported, remove it"
     )]
     [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { [DynamoDBRangeKey(\"SK\"), DynamoDBProperty(typeof(Converter))] public int Created { get; set; } }",
+        "'Host': 'Converter' on 'Created' is not supported, remove it"
+    )]
+    [InlineData(
         "[DynamoDBMarshaller] public partial class Host { public Queue<int> Jobs { get; set; } }",
         "'Host': 'System.Collections.Generic.Queue<int>' is not supported, add a custom converter for it"
     )]

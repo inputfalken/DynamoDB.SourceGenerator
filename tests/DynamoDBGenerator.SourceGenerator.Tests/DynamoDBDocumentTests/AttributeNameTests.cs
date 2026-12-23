@@ -1,4 +1,3 @@
-using Amazon.DynamoDBv2.DocumentModel;
 using DynamoDBGenerator.Attributes;
 
 namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
@@ -6,7 +5,6 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 [DynamoDBMarshaller(EntityType = typeof(NamedWithArgument))]
 [DynamoDBMarshaller(EntityType = typeof(NamedWithOtherAttributes))]
 [DynamoDBMarshaller(EntityType = typeof(NamedTwice))]
-[DynamoDBMarshaller(EntityType = typeof(NamedNextToConverter))]
 public partial class AttributeNameTests
 {
     [Fact]
@@ -29,12 +27,6 @@ public partial class AttributeNameTests
     public void Marshall_SeveralNames_KeepsNameOfFirstConstructor()
     {
         NamedTwiceMarshaller.Marshall(new NamedTwice()).Keys.Should().Equal("PK", "SK", "name");
-    }
-
-    [Fact]
-    public void Marshall_NameNextToConverter_UsesName()
-    {
-        NamedNextToConverterMarshaller.Marshall(new NamedNextToConverter()).Keys.Should().Equal("PK");
     }
 }
 
@@ -89,18 +81,4 @@ public class NamedTwice
 
     [DynamoDBProperty("name", AttributeName = "unused")]
     public string Property { get; set; } = "3";
-}
-
-public class NamedNextToConverter
-{
-    [DynamoDBHashKey("PK")]
-    [DynamoDBProperty(typeof(Converter))]
-    public string HashKey { get; set; } = "1";
-
-    public class Converter : IPropertyConverter
-    {
-        public DynamoDBEntry ToEntry(object value) => new Primitive((string)value);
-
-        public object FromEntry(DynamoDBEntry entry) => entry.AsString();
-    }
 }
