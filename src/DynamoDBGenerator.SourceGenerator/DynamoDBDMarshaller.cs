@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Diagnostics;
 using System.Text;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
@@ -73,12 +72,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         var attributes = type.GetAttributes();
         var marshallerOptionNamedArguments = attributes
-            .Where(x => x.AttributeClass is
-            {
-                Name: Constants.DynamoDBGenerator.Attribute.DynamoDbMarshallerOptions,
-                ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Attributes,
-                ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
-            })
+            .Where(x => x.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDbMarshallerOptions))
             .SelectMany(x => x.NamedArguments)
             .ToArray();
 
@@ -105,46 +99,21 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         static IEnumerable<DynamoDBMarshallerArguments> Arguments(
             ImmutableArray<AttributeData> attributes,
-            ISymbol type)
+            INamedTypeSymbol type)
         {
             return attributes
-                .Where(attributeData => attributeData.AttributeClass is
-                {
-                    ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Attributes,
-                    Name: Constants.DynamoDBGenerator.Attribute.DynamoDBMarshaller,
-                    ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
-                })
-                .Select(x =>
-                {
-                    var entityType = x.NamedArguments
-                        .Where(x => x.Key is EntityType)
-                        .Cast<KeyValuePair<string, TypedConstant>?>()
-                        .FirstOrDefault() is { } entityType1
-                        ? entityType1.Value is { Value: INamedTypeSymbol et }
-                            ? et
-                            : throw new NotSupportedException(
-                                $"Could not determine type conversion from argument '{entityType1.Key}'.")
-                        : type;
+                .Where(x => x.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshaller))
+                .Select(x => new DynamoDBMarshallerArguments(
+                    TypeOrNull(x, EntityType) ?? type,
+                    TypeOrNull(x, ArgumentType),
+                    x.NamedArguments.FirstOrDefault(y => y.Key is AccessName).Value.Value?.ToString()
+                ));
 
-                    if (entityType is not INamedTypeSymbol entityTypeSymbol)
-                        throw new ArgumentException("Could not determine type conversion from attribute constructor.");
-
-                    var propertyName = x.NamedArguments.FirstOrDefault(y => y.Key is AccessName).Value;
-
-                    return new DynamoDBMarshallerArguments(
-                        entityTypeSymbol,
-                        x.NamedArguments
-                            .Where(y => y.Key is ArgumentType)
-                            .Cast<KeyValuePair<string, TypedConstant>?>()
-                            .FirstOrDefault() is { } argumentType
-                            ? argumentType.Value is { Value: INamedTypeSymbol namedTypeSymbol }
-                                ? namedTypeSymbol
-                                : throw new NotSupportedException(
-                                    $"Could not determine type conversion from argument '{argumentType.Key}'.")
-                            : null,
-                        propertyName.Value?.ToString()
-                    );
-                });
+            static INamedTypeSymbol? TypeOrNull(AttributeData attribute, string argumentName) => attribute.NamedArguments
+                .Where(x => x.Key == argumentName)
+                .Select(x => x.Value.Value as INamedTypeSymbol ??
+                             throw new NotSupportedException($"Could not determine type conversion from argument '{argumentName}'."))
+                .FirstOrDefault();
         }
     }
 }

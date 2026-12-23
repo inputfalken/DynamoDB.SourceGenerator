@@ -16,10 +16,6 @@ public static class MarshallerFactory
 
         IEnumerable<string> CollectionSelector(DynamoDBMarshallerArguments argument)
         {
-            var (expressionValueMethod, valueTrackerTypeName) =
-                AttributeExpressionValue.RootSignature(argument.ArgumentType, options);
-            var (expressionMethodName, nameTrackerTypeName) =
-                AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options);
             var implementationName = options.ImplementationName(argument);
             var constructor =
                 $"public {implementationName}({options.FullName} {MarshallerOptions.ParamReference})"
@@ -29,13 +25,20 @@ public static class MarshallerFactory
             return constructor.Concat(Marshaller.RootSignature(argument.EntityTypeSymbol, options))
                 .Concat(UnMarshaller.RootSignature(argument.EntityTypeSymbol, options))
                 .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol, options))
-                .Concat(expressionValueMethod)
-                .Append(expressionMethodName)
+                .Concat(AttributeExpressionValue.RootSignature(argument.ArgumentType, options))
+                .Append(AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options))
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)
                 .Prepend(options.FieldDeclaration)
-                .ScopeTo(
-                    $"file sealed class {implementationName}: {Constants.DynamoDBGenerator.Marshaller.Interface}<{argument.EntityTypeSymbol.AnnotatedString}, {argument.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}>");
+                .ScopeTo($"file sealed class {implementationName}: {InterfaceName(argument, options)}");
         }
+    }
+
+    private static string InterfaceName(DynamoDBMarshallerArguments argument, MarshallerOptions options)
+    {
+        var nameTracker = options.QualifiedTrackerTypeName(argument.EntityTypeSymbol, AttributeExpressionName.Suffix);
+        var valueTracker = options.QualifiedTrackerTypeName(argument.ArgumentType, AttributeExpressionValue.Suffix);
+
+        return $"{Constants.DynamoDBGenerator.Marshaller.Interface}<{argument.EntityTypeSymbol.AnnotatedString}, {argument.ArgumentType.AnnotatedString}, {nameTracker}, {valueTracker}>";
     }
 
     private static IEnumerable<string> PublicAccessibility(
@@ -46,13 +49,7 @@ public static class MarshallerFactory
         return arguments
             .Select(x =>
             {
-                var valueTrackerTypeName =
-                    AttributeExpressionValue.GloballyAccessibleName(x.ArgumentType, options);
-                var nameTrackerTypeName =
-                    AttributeExpressionName.GloballyAccessibleName(x.EntityTypeSymbol, options);
-
-                var declaration =
-                    $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {options.AccessName(x).ToEscapedIdentifier()}";
+                var declaration = $"public static {InterfaceName(x, options)} {options.AccessName(x).ToEscapedIdentifier()}";
 
                 return options.TryInstantiate() is { } instance
                     ? $"{declaration} {{ get; }} = new {options.ImplementationName(x)}({instance});"

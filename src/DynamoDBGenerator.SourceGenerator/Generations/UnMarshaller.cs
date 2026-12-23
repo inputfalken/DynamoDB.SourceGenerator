@@ -24,14 +24,14 @@ public static class UnMarshaller
                     TryGetMatchedConstructorArguments(type),
                     x => x.DDB.DataMember.Name,
                     x => x.DataMember,
-                    (x, y) => (x.MethodCall, x.DDB, Constructor: y.OfType<(string DataMember, string ParameterName)?>().FirstOrDefault())
+                    (x, y) => (x.MethodCall, x.DDB, ParameterName: y.Select(z => z.ParameterName).FirstOrDefault())
                 )
-                .GroupBy(x => x.Constructor.HasValue)
+                .GroupBy(x => x.ParameterName is not null)
                 .OrderByDescending(x => x.Key)
                 .Select(x =>
                 {
                     return x.Key
-                        ? (x.Key, x.Select(z => $"{z.Constructor!.Value.ParameterName} : {z.MethodCall}"))
+                        ? (x.Key, x.Select(z => $"{z.ParameterName} : {z.MethodCall}"))
                         : (x.Key, x.Where(z => z.DDB.DataMember.IsAssignable).Select(z => $"{z.DDB.DataMember.NameAsIdentifier} = {z.MethodCall}"));
                 });
 
@@ -134,7 +134,7 @@ public static class UnMarshaller
         var (open, close) = useParentheses ? ("(", ")") : ("{", "}");
 
         return assignments
-            .AllButLast(s => $"{s},")
+            .AllAndLast(x => $"{x},", x => x)
             .Prepend(open)
             .Append(applySemiColon ? $"{close};" : close);
     }
@@ -164,16 +164,7 @@ public static class UnMarshaller
         return namedTypeSymbol switch
         {
             _ when namedTypeSymbol.InstanceConstructors
-                .SelectMany(
-                    x => x.GetAttributes().Where(y => y.AttributeClass is
-                    {
-                        ContainingNamespace.Name: Namespace.Attributes,
-                        Name: Constants.DynamoDBGenerator.Attribute.DynamoDBMarshallerConstructor,
-                        ContainingAssembly.Name: AssemblyName
-                    }),
-                    (x, _) => x
-                )
-                .FirstOrDefault() is { } ctor => ctor.DeclaringSyntaxReferences
+                .FirstOrDefault(x => x.GetAttributes().Any(y => y.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshallerConstructor))) is { } ctor => ctor.DeclaringSyntaxReferences
                 .Select(x => x.GetSyntax())
                 .OfType<ConstructorDeclarationSyntax>()
                 .Select(

@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator.Marshaller;
@@ -41,16 +40,8 @@ public static class AttributeExpressionName
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
-        foreach (var fieldDeclaration in dataMembers)
-        {
-            var typeName = fieldDeclaration.IsUnknown
-                ? options.TrackerTypeName(fieldDeclaration.DDB.DataMember.TypeIdentifier, Suffix)
-                : "string";
-            yield return
-                $"private readonly global::System.Lazy<{typeName}> {fieldDeclaration.DDB.DataMember.NameAsPrivateField};";
-            yield return
-                $"public {typeName} {fieldDeclaration.DDB.DataMember.NameAsIdentifier} => {fieldDeclaration.DDB.DataMember.NameAsPrivateField}.Value;";
-        }
+        foreach (var member in options.TrackerMemberDeclarations(dataMembers, Suffix))
+            yield return member;
 
         yield return $"private readonly global::System.Lazy<string> {self};";
         yield return $"private readonly {AccessedNames} {SetFieldName};";
@@ -101,15 +92,9 @@ public static class AttributeExpressionName
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string GloballyAccessibleName(TypeIdentifier typeIdentifier, MarshallerOptions options) =>
-        options.QualifyWithOriginalType(options.TrackerTypeName(typeIdentifier, Suffix));
-
-    internal static (string method, string typeName) RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
+    internal static string RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var typeName = GloballyAccessibleName(typeIdentifier, options);
-        return (
-            $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null, new {AccessedNames}());",
-            typeName);
+        var typeName = options.QualifiedTrackerTypeName(typeIdentifier, Suffix);
+        return $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null, new {AccessedNames}());";
     }
 }

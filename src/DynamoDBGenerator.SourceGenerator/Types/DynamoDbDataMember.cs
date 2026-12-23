@@ -22,15 +22,9 @@ public sealed class DynamoDbDataMember
     {
         return attributeData switch
         {
-            {AttributeClass: null} => null,
-            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty, ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            {
-                AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty,
-                ConstructorArguments.Length: > 0
-            } => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is"),
-            _ => null
+            {ConstructorArguments.Length: 0} or not {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty} => null,
+            {ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
+            _ => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is")
         };
     }
 
@@ -88,18 +82,12 @@ public sealed class DynamoDbDataMember
             .SelectMany(x => x._attributes, (x, y) => (DataMember: x, Attribute: y))
             .ToArray();
 
-        var partitionKey = items
-            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey})
-            .Select(x => x.DataMember)
-            .FirstOrDefault();
+        var partitionKey = MemberOrNull(items, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
 
         if (partitionKey is null)
             return null;
 
-        var rangeKey = items
-            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey})
-            .Select(x => x.DataMember)
-            .FirstOrDefault();
+        var rangeKey = MemberOrNull(items, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey);
 
         var lsi = items
             .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey})
@@ -115,23 +103,17 @@ public sealed class DynamoDbDataMember
                 x => GetIndexNames(x.Attribute).DefaultIfEmpty(),
                 (x, y) => (x.DataMember, x.Attribute, IndexName: y ?? throw new NotSupportedException($"The index attribute on '{x.DataMember.DataMember.Name}' has no index name"))
             )
-            .GroupBy(x => x.IndexName)
-            .Select(x =>
-            {
-                var gsiPartitionKey = x
-                    .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey})
-                    .Select(y => y.DataMember)
-                    .FirstOrDefault();
-
-                var gsiRangeKey = x
-                    .Where(y => y.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey})
-                    .Select(y => y.DataMember)
-                    .FirstOrDefault();
-
-                return new GlobalSecondaryIndex(gsiPartitionKey ?? partitionKey, gsiRangeKey, x.Key);
-            });
+            .GroupBy(x => x.IndexName, x => (x.DataMember, x.Attribute))
+            .Select(x => new GlobalSecondaryIndex(
+                MemberOrNull(x, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey) ?? partitionKey,
+                MemberOrNull(x, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey),
+                x.Key
+            ));
 
         return new DynamoDBKeyStructure(partitionKey, rangeKey, lsi, gsi);
+
+        static DynamoDbDataMember? MemberOrNull(IEnumerable<(DynamoDbDataMember DataMember, AttributeData Attribute)> items, string attributeName) =>
+            items.FirstOrDefault(x => x.Attribute.AttributeClass?.Name == attributeName).DataMember;
 
         static IEnumerable<string> GetIndexNames(AttributeData attribute) =>
             attribute.NamedArguments

@@ -103,7 +103,7 @@ public sealed class MarshallerOptions
             : Members(type).Where(IsUnknown);
     }
 
-    public string QualifyWithOriginalType(string typeName) => $"{_originalTypePrefix}{typeName}";
+    public string QualifiedTrackerTypeName(TypeIdentifier trackedType, string suffix) => $"{_originalTypePrefix}{TrackerTypeName(trackedType, suffix)}";
 
     public string AccessName(DynamoDBMarshallerArguments argument) =>
         argument.AccessName ?? ToAvailableName($"{argument.EntityTypeSymbol.TypeSymbol.Name}Marshaller", _clashingAccessNames.Contains);
@@ -119,6 +119,16 @@ public sealed class MarshallerOptions
             _sharedTrackerNames.Contains(name) ? $"{trackedType.UnannotatedString.ToUniqueIdentifier()}{suffix}" : name,
             x => _clashingNames.Contains(x) || members.Any(y => y.DataMember.Name == x)
         );
+    }
+
+    public IEnumerable<string> TrackerMemberDeclarations(IEnumerable<(bool IsUnknown, DynamoDbDataMember DDB)> dataMembers, string suffix)
+    {
+        foreach (var x in dataMembers)
+        {
+            var typeName = x.IsUnknown ? TrackerTypeName(x.DDB.DataMember.TypeIdentifier, suffix) : "string";
+            yield return $"private readonly global::System.Lazy<{typeName}> {x.DDB.DataMember.NameAsPrivateField};";
+            yield return $"public {typeName} {x.DDB.DataMember.NameAsIdentifier} => {x.DDB.DataMember.NameAsPrivateField}.Value;";
+        }
     }
 
     private static string ToAvailableName(string typeName, Func<string, bool> isTaken) =>

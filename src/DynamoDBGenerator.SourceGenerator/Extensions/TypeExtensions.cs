@@ -54,6 +54,13 @@ public static class TypeExtensions
         return new CodeFactory(enumerable, new[] { typeIdentifier });
     }
 
+    public static bool IsGeneratorAttribute(this AttributeData attribute, string name) =>
+        attribute.AttributeClass is
+        {
+            ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Attributes,
+            ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
+        } attributeClass && attributeClass.Name == name;
+
     public static DynamoDbDataMember[] GetDynamoDbProperties(this ITypeSymbol symbol)
     {
         // A special rule when it comes to Tuples.
