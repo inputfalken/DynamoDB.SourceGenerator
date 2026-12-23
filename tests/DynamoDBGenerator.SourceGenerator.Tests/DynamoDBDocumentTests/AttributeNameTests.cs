@@ -1,10 +1,12 @@
 using DynamoDBGenerator.Attributes;
+using DynamoDBGenerator.Extensions;
 
 namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 
 [DynamoDBMarshaller(EntityType = typeof(NamedWithArgument))]
 [DynamoDBMarshaller(EntityType = typeof(NamedWithOtherAttributes))]
 [DynamoDBMarshaller(EntityType = typeof(NamedTwice))]
+[DynamoDBMarshaller(EntityType = typeof(NamedWithOtherCharacters))]
 public partial class AttributeNameTests
 {
     [Fact]
@@ -27,6 +29,36 @@ public partial class AttributeNameTests
     public void Marshall_SeveralNames_KeepsNameOfFirstConstructor()
     {
         NamedTwiceMarshaller.Marshall(new NamedTwice()).Keys.Should().Equal("PK", "SK", "name");
+    }
+
+    [Fact]
+    public void Unmarshall_OtherCharacters_UsesName()
+    {
+        var element = new NamedWithOtherCharacters("1", "2", "3", new NamedWithOtherCharacters.Nested("4"));
+        var attributeValues = NamedWithOtherCharactersMarshaller.Marshall(element);
+
+        attributeValues.Keys.Should().Equal("p-k", @"a\b""{c}", "a_b", "Ålder");
+        NamedWithOtherCharactersMarshaller.Unmarshall(attributeValues).Should().Be(element);
+        NamedWithOtherCharactersMarshaller.PrimaryKeyMarshaller.PartitionKey("1").Keys.Should().Equal("p-k");
+    }
+
+    [Fact]
+    public void ToAttributeExpression_OtherCharacters_UsesPlaceholdersThatAreAllowed()
+    {
+        var result = NamedWithOtherCharactersMarshaller.ToAttributeExpression(
+            new NamedWithOtherCharacters("1", "2", "3", new NamedWithOtherCharacters.Nested("4")),
+            (x, y) => $"{x.HashKey} = {y.HashKey} AND {x.Escaped} = {y.Escaped} AND {x.Plain} = {y.Plain} AND {x.Child.Value} = {y.Child.Value}"
+        );
+
+        result.Expressions.Should().Equal("#p_2D_k = :p1 AND #a_5C_b_22__7B_c_7D_ = :p2 AND #a_b = :p3 AND #_C5_lder.#x_2E_y = :p4");
+        result.Names.Should().Equal(new Dictionary<string, string>
+        {
+            ["#p_2D_k"] = "p-k",
+            ["#a_5C_b_22__7B_c_7D_"] = @"a\b""{c}",
+            ["#a_b"] = "a_b",
+            ["#_C5_lder"] = "Ålder",
+            ["#x_2E_y"] = "x.y"
+        });
     }
 }
 
@@ -81,4 +113,13 @@ public class NamedTwice
 
     [DynamoDBProperty("name", AttributeName = "unused")]
     public string Property { get; set; } = "3";
+}
+
+public record NamedWithOtherCharacters(
+    [property: DynamoDBHashKey("p-k")] string HashKey,
+    [property: DynamoDBProperty(@"a\b""{c}")] string Escaped,
+    [property: DynamoDBProperty("a_b")] string Plain,
+    [property: DynamoDBProperty("Ålder")] NamedWithOtherCharacters.Nested Child)
+{
+    public record Nested([property: DynamoDBProperty("x.y")] string Value);
 }

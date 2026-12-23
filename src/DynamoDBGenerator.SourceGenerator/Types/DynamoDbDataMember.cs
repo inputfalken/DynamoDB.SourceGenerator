@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace DynamoDBGenerator.SourceGenerator.Types;
 
@@ -65,6 +67,14 @@ public sealed class DynamoDbDataMember
     ///     https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html
     /// </example>
     public string AttributeName { get; }
+
+    public string AttributeNameLiteral => SymbolDisplay.FormatLiteral(AttributeName, quote: true);
+
+    /// <summary>
+    ///     The name used in expressions, where DynamoDB only allows letters, digits and underscores.
+    /// </summary>
+    public string Placeholder =>
+        $"#{Regex.Replace(AttributeName, "[^a-zA-Z0-9_]", x => $"_{(int)x.Value[0]:X}_")}";
 
     /// <inheritdoc cref="Types.DataMember" />
     public DataMember DataMember { get; }

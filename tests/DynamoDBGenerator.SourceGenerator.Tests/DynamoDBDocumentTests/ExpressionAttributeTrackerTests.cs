@@ -23,6 +23,16 @@ public partial class ExpressionAttributeTrackerTests
     }
 
     [Fact]
+    public void AccessedNames_CalledTwice_ReturnsSameNames()
+    {
+        var nameTracker = PersonWithTupleArgument.AttributeExpressionNameTracker();
+        _ = $"{nameTracker.FirstName} {nameTracker.Address.Street.Name}";
+        IAttributeExpressionNameTracker tracker = nameTracker;
+
+        tracker.AccessedNames().Should().NotBeEmpty().And.Equal(tracker.AccessedNames().ToArray());
+    }
+
+    [Fact]
     public void PersonWithTupleArgument_AccessingRootExpressionAttributeValue_ShouldNotThrow()
     {
         var valueTracker = PersonWithTupleArgument.AttributeExpressionValueTracker();

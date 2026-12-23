@@ -24,7 +24,7 @@ internal static partial class Marshaller
 
             var innerContent = $"if ({expression}) "
                 .CreateScope(
-                    $@"{DictionaryName}.Add(""{dataMember.AttributeName}"", {InvokeMarshallerMethod(dataMember.DataMember.TypeIdentifier, reference, $"nameof({keyReference})", options)});")
+                    $@"{DictionaryName}.Add({dataMember.AttributeNameLiteral}, {InvokeMarshallerMethod(dataMember.DataMember.TypeIdentifier, reference, $"nameof({keyReference})", options)});")
                 .Concat($"else if ({keyReference} is null) ".CreateScope(
                     $@"throw {ExceptionHelper.KeysArgumentNullExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"");"))
                 .Concat("else".CreateScope(

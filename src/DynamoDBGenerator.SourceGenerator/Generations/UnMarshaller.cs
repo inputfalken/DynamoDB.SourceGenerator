@@ -57,7 +57,7 @@ public static class UnMarshaller
     private static CodeFactory CreateCode(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         var assignments = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
-            .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, \"{x.AttributeName}\")", $"\"{x.DataMember.Name}\"", options)))
+            .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, {x.AttributeNameLiteral})", $"\"{x.DataMember.Name}\"", options)))
             .ToArray();
 
         var blockBody =

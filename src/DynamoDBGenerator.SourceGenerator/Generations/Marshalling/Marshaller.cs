@@ -26,9 +26,9 @@ internal static partial class Marshaller
 
                 var assignment = x.DataMember.TypeIdentifier.IsSupposedToBeNull
                     ? $"if ({x.DataMember.NameAsLocalVariable} is not null)"
-                        .CreateScope($"{DictionaryReference}[\"{x.AttributeName}\"] = {x.DataMember.NameAsLocalVariable};")
+                        .CreateScope($"{DictionaryReference}[{x.AttributeNameLiteral}] = {x.DataMember.NameAsLocalVariable};")
                         .Prepend($"var {x.DataMember.NameAsLocalVariable} = {marshallerInvocation};")
-                    : new[] { $"{DictionaryReference}[\"{x.AttributeName}\"] = {marshallerInvocation};" };
+                    : new[] { $"{DictionaryReference}[{x.AttributeNameLiteral}] = {marshallerInvocation};" };
                 
                 return (
                     dictionaryAssignment: assignment,
