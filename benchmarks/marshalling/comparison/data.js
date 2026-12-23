@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798049662013,
+  "lastUpdate": 1798053518177,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5904,6 +5904,54 @@ window.BENCHMARK_DATA = {
             "value": 10049.878222874233,
             "unit": "ns",
             "range": "± 28.536590144237174"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ec1cbbae7b2a5f6acf7640282e3f34ee46c58d89",
+          "message": "Fix remaining values that are lost or can't be read (#259)\n\n* Report AWS converters that are still ignored\n\n* Support any character in attribute names\n\n* Read values that were saved but failed to load\n\n* Use custom converters for null and inherited interfaces\n\n* Report types that lose values and support more constructors\n\n* Report nullable members that are stored as another type\n\n* Report members of a null object in expressions\n\n* Use a converter's own interface before inherited ones\n\n* Give every attribute name its own placeholder\n\n* Keep saved values when constructors use fallbacks or required members\n\n* Remove redundant work when reading maps and lookups\n\n* Create names for generated code once per member\n\n* Call inherited converters through their interface\n\n* Keep saved values when constructors share or replace them\n\n* Avoid warnings and errors from inherited and unused converters\n\n* Only pass values that a constructor can replace when it is needed\n\n* Mention the constructor attribute in the error for constructors",
+          "timestamp": "2026-12-23T20:16:24+01:00",
+          "tree_id": "2696fb0e82f0fdfed8a9e0774c3ef5efd4190dd6",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/ec1cbbae7b2a5f6acf7640282e3f34ee46c58d89"
+        },
+        "date": 1798053516359,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 763.2837745121548,
+            "unit": "ns",
+            "range": "± 2.346445350316158"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 8160.519485473633,
+            "unit": "ns",
+            "range": "± 69.66126599582259"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 647.1527089436848,
+            "unit": "ns",
+            "range": "± 8.381847060324116"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 7006.583280290876,
+            "unit": "ns",
+            "range": "± 75.60311590262182"
           }
         ]
       }
