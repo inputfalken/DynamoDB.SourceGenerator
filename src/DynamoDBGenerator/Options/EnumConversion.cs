@@ -9,7 +9,7 @@ public enum EnumConversion
 {
     /// <summary>
     ///     <para>
-    ///         Use the underlying <see cref="int" /> value.
+    ///         Use the underlying numeric value.
     ///     </para>
     /// </summary>
     Number = 1,

@@ -3,6 +3,7 @@ using DynamoDBGenerator.Attributes;
 namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 
 [DynamoDBMarshaller(EntityType = typeof(ReverseAccessIndexSetup))]
+[DynamoDBMarshaller(EntityType = typeof(SeveralIndexesSetup))]
 public partial class DynamoDBIndexTests
 {
     [Fact]
@@ -171,6 +172,34 @@ public partial class DynamoDBIndexTests
                 }
             );
     }
+
+    [Theory]
+    [InlineData("GSI1", "GsiHash", "GsiRange")]
+    [InlineData("GSI2", "GsiHash", "GsiRange")]
+    [InlineData("GSI3", "OrderedGsiHash", "OrderedGsiRange")]
+    [InlineData("GSI4", "OrderedGsiHash", "OrderedGsiRange")]
+    [InlineData("GSI5", "NamedGsiHash", "NamedGsiRange")]
+    [InlineData("GSI6", "NamedGsiHash", "NamedGsiRange")]
+    [InlineData("GSI7", "RepeatedGsiHash", "RepeatedGsiRange")]
+    [InlineData("GSI8", "RepeatedGsiHash", "RepeatedGsiRange")]
+    [InlineData("LSI1", "PrimaryHash", "LsiRange")]
+    [InlineData("LSI2", "PrimaryHash", "LsiRange")]
+    [InlineData("LSI3", "PrimaryHash", "NamedLsiRange")]
+    public void Keys_MemberWithSeveralIndexes_KeyAccess(string index, string partitionKey, string rangeKey)
+    {
+        SeveralIndexesSetupMarshaller.IndexKeyMarshaller(index).Keys("1", "2").Keys.Should().Equal(partitionKey, rangeKey);
+    }
+
+    [Fact]
+    public void Keys_GsiWithoutHashKeyAttribute_UsesHashKeyOfTable()
+    {
+        SeveralIndexesSetupMarshaller
+            .IndexKeyMarshaller(SeveralIndexesSetup.RangeGsiOnly)
+            .Keys("1", "2")
+            .Keys
+            .Should()
+            .Equal(nameof(SeveralIndexesSetup.PrimaryHash), nameof(SeveralIndexesSetup.RangeOnly));
+    }
 }
 
 public class ReverseAccessIndexSetup
@@ -201,4 +230,47 @@ public class ReverseAccessIndexSetup
     [DynamoDBLocalSecondaryIndexRangeKey(Lsi)]
     [DynamoDBGlobalSecondaryIndexHashKey(PartitionGsiOnly)]
     public string LsiRangeKeyAndGSiHash { get; set; } = null!;
+}
+
+public class SeveralIndexesSetup
+{
+    public const string RangeGsiOnly = "RANGE_GSI";
+
+    [DynamoDBHashKey]
+    public string PrimaryHash { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexHashKey("GSI1", "GSI2")]
+    public string GsiHash { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexRangeKey("GSI1", "GSI2")]
+    public string GsiRange { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexHashKey(0, "GSI3", "GSI4")]
+    public string OrderedGsiHash { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexRangeKey(0, "GSI3", "GSI4")]
+    public string OrderedGsiRange { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexHashKey(IndexNames = ["GSI5", "GSI6"])]
+    public string NamedGsiHash { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexRangeKey(IndexNames = ["GSI5", "GSI6"])]
+    public string NamedGsiRange { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexHashKey("GSI7")]
+    [DynamoDBGlobalSecondaryIndexHashKey("GSI8")]
+    public string RepeatedGsiHash { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexRangeKey("GSI7")]
+    [DynamoDBGlobalSecondaryIndexRangeKey("GSI8")]
+    public string RepeatedGsiRange { get; set; } = null!;
+
+    [DynamoDBLocalSecondaryIndexRangeKey("LSI1", "LSI2")]
+    public string LsiRange { get; set; } = null!;
+
+    [DynamoDBLocalSecondaryIndexRangeKey(IndexNames = ["LSI3"])]
+    public string NamedLsiRange { get; set; } = null!;
+
+    [DynamoDBGlobalSecondaryIndexRangeKey(RangeGsiOnly)]
+    public string RangeOnly { get; set; } = null!;
 }

@@ -6,6 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 [DynamoDBMarshaller(EntityType = typeof((Guid, Guid)), AccessName = "STRING", ArgumentType = typeof(string))]
 [DynamoDBMarshaller(EntityType = typeof((Guid, Guid)), AccessName = "GUID", ArgumentType = typeof(Guid))]
 [DynamoDBMarshaller(EntityType = typeof((Guid, Guid)), AccessName = "INT", ArgumentType = typeof(int))]
+[DynamoDBMarshaller(EntityType = typeof((Guid, Guid)), AccessName = "EMPTY", ArgumentType = typeof(ValueTuple))]
 public partial class PrimitiveArgumentTests
 {
     [Fact]
@@ -42,6 +43,18 @@ public partial class PrimitiveArgumentTests
         valueTracker.AccessedValues(guid).Should().BeEquivalentTo(new Dictionary<string, AttributeValue>
         {
             { ":p1", new AttributeValue { S = guid.ToString() } }
+        });
+    }
+
+    [Fact]
+    public void ExpressionValueTracker_EMPTY_ShouldBeExpandedCorrectly()
+    {
+        IAttributeExpressionValueTracker<ValueTuple> valueTracker = EMPTY.AttributeExpressionValueTracker();
+        valueTracker.ToString().Should().Be(":p1");
+
+        valueTracker.AccessedValues(default).Should().BeEquivalentTo(new Dictionary<string, AttributeValue>
+        {
+            { ":p1", new AttributeValue { M = [] } }
         });
     }
 }

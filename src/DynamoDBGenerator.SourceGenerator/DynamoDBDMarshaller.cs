@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using System.Diagnostics;
+using System.Text;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
@@ -13,6 +13,17 @@ namespace DynamoDBGenerator.SourceGenerator;
 // ReSharper disable once InconsistentNaming
 public class DynamoDBDMarshaller : IIncrementalGenerator
 {
+    private static readonly DiagnosticDescriptor GenerationFailed = new(
+        "DYNAMODBGEN001",
+        "Marshaller could not be generated",
+        "Could not generate a marshaller for '{0}': {1}",
+        Constants.DynamoDBGenerator.AssemblyName,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        // Otherwise `#pragma warning disable` hides the error.
+        customTags: WellKnownDiagnosticTags.NotConfigurable
+    );
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var updateClassDeclarations = context.SyntaxProvider
@@ -35,27 +46,33 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         if (classDeclarationSyntax.IsDefaultOrEmpty)
             return;
 
+        var code = new StringBuilder();
         foreach (var typeSymbol in compilation.GetTypeSymbols(classDeclarationSyntax))
         {
-            var (options, args) = CreateArguments(typeSymbol, compilation);
-            context.AddSource(
-                $"{typeSymbol.ToDisplayString()}.g",
-                string.Join(Constants.NewLine, MarshallerFactory.Create(typeSymbol, args, options))
-            );
+            try
+            {
+                var (options, args) = CreateArguments(typeSymbol, compilation);
+                context.AddSource(
+                    $"{typeSymbol.ToDisplayString().Replace("@", null)}.g",
+                    code.Clear().AppendIndentedLines(MarshallerFactory.Create(typeSymbol, args, options)).ToString()
+                );
+            }
+            catch (Exception e)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
+            }
         }
     }
 
     private static (MarshallerOptions, DynamoDBMarshallerArguments[]) CreateArguments(INamedTypeSymbol type,
         Compilation compilation)
     {
+        if (type is not {DeclaredAccessibility: Accessibility.Public, ContainingType: null, IsGenericType: false})
+            throw new NotSupportedException("Only public types that are neither nested nor generic are supported");
+
         var attributes = type.GetAttributes();
         var marshallerOptionNamedArguments = attributes
-            .Where(x => x.AttributeClass is
-            {
-                Name: Constants.DynamoDBGenerator.Attribute.DynamoDbMarshallerOptions,
-                ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Attributes,
-                ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
-            })
+            .Where(x => x.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDbMarshallerOptions))
             .SelectMany(x => x.NamedArguments)
             .ToArray();
 
@@ -82,46 +99,21 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         static IEnumerable<DynamoDBMarshallerArguments> Arguments(
             ImmutableArray<AttributeData> attributes,
-            ISymbol type)
+            INamedTypeSymbol type)
         {
             return attributes
-                .Where(attributeData => attributeData.AttributeClass is
-                {
-                    ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Attributes,
-                    Name: Constants.DynamoDBGenerator.Attribute.DynamoDBMarshaller,
-                    ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
-                })
-                .Select(x =>
-                {
-                    var entityType = x.NamedArguments
-                        .Where(x => x.Key is EntityType)
-                        .Cast<KeyValuePair<string, TypedConstant>?>()
-                        .FirstOrDefault() is { } entityType1
-                        ? entityType1.Value is { Value: INamedTypeSymbol et }
-                            ? et
-                            : throw new ArgumentException(
-                                $"Could not determine type conversion from argument '{entityType1.Key}'.")
-                        : type;
+                .Where(x => x.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshaller))
+                .Select(x => new DynamoDBMarshallerArguments(
+                    TypeOrNull(x, EntityType) ?? type,
+                    TypeOrNull(x, ArgumentType),
+                    x.NamedArguments.FirstOrDefault(y => y.Key is AccessName).Value.Value?.ToString()
+                ));
 
-                    if (entityType is not INamedTypeSymbol entityTypeSymbol)
-                        throw new ArgumentException("Could not determine type conversion from attribute constructor.");
-
-                    var propertyName = x.NamedArguments.FirstOrDefault(y => y.Key is AccessName).Value;
-
-                    return new DynamoDBMarshallerArguments(
-                        entityTypeSymbol,
-                        x.NamedArguments
-                            .Where(y => y.Key is ArgumentType)
-                            .Cast<KeyValuePair<string, TypedConstant>?>()
-                            .FirstOrDefault() is { } argumentType
-                            ? argumentType.Value is { Value: INamedTypeSymbol namedTypeSymbol }
-                                ? namedTypeSymbol
-                                : throw new ArgumentException(
-                                    $"Could not determine type conversion from argument '{argumentType.Key}'.")
-                            : null,
-                        propertyName.Value?.ToString()
-                    );
-                });
+            static INamedTypeSymbol? TypeOrNull(AttributeData attribute, string argumentName) => attribute.NamedArguments
+                .Where(x => x.Key == argumentName)
+                .Select(x => x.Value.Value as INamedTypeSymbol ??
+                             throw new NotSupportedException($"Could not determine type conversion from argument '{argumentName}'."))
+                .FirstOrDefault();
         }
     }
 }

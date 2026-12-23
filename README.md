@@ -45,7 +45,7 @@ dotnet add package DynamoDBGenerator.SourceGenerator
 
 ## Getting started
 
-Mark a top-level `public partial` class, record, struct or `readonly record struct` with `[DynamoDBMarshaller]`
+Mark a top-level `public partial` class, record, struct or `record struct` with `[DynamoDBMarshaller]`
 ([sample](samples/TypeSupport)). Attributes from the AWS SDK describe its members:
 
 ```csharp
@@ -245,7 +245,8 @@ If `MyConverters` takes constructor parameters, the marshaller becomes a method.
 var marshaller = Link.LinkMarshaller(new Link.MarshallerOptions(new MyConverters(dependency)));
 ```
 
-If your type already has a member named `MarshallerOptions`, use `GeneratedMarshallerOptions`.
+If your type already has a member named `MarshallerOptions`, use `GeneratedMarshallerOptions`. Other generated names that
+are taken get the same prefix, such as `GeneratedLinkMarshaller`.
 
 ## Performance
 

@@ -16,25 +16,29 @@ public static class MarshallerFactory
 
         IEnumerable<string> CollectionSelector(DynamoDBMarshallerArguments argument)
         {
-            var (expressionValueMethod, valueTrackerTypeName) =
-                AttributeExpressionValue.RootSignature(argument.ArgumentType.TypeSymbol, options);
-            var (expressionMethodName, nameTrackerTypeName) =
-                AttributeExpressionName.RootSignature(argument.EntityTypeSymbol.TypeSymbol, options);
+            var implementationName = options.ImplementationName(argument);
             var constructor =
-                $"public {argument.ImplementationName}({options.FullName} {MarshallerOptions.ParamReference})"
+                $"public {implementationName}({options.FullName} {MarshallerOptions.ParamReference})"
                     .CreateScope($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};",
-                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol.TypeSymbol, options)};");
+                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol, options)};");
 
             return constructor.Concat(Marshaller.RootSignature(argument.EntityTypeSymbol, options))
                 .Concat(UnMarshaller.RootSignature(argument.EntityTypeSymbol, options))
-                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol.TypeSymbol, options))
-                .Concat(expressionValueMethod)
-                .Append(expressionMethodName)
+                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol, options))
+                .Concat(AttributeExpressionValue.RootSignature(argument.ArgumentType, options))
+                .Append(AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options))
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)
                 .Prepend(options.FieldDeclaration)
-                .ScopeTo(
-                    $"file sealed class {argument.ImplementationName}: {Constants.DynamoDBGenerator.Marshaller.Interface}<{argument.EntityTypeSymbol.AnnotatedString}, {argument.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}>");
+                .ScopeTo($"file sealed class {implementationName}: {InterfaceName(argument, options)}");
         }
+    }
+
+    private static string InterfaceName(DynamoDBMarshallerArguments argument, MarshallerOptions options)
+    {
+        var nameTracker = options.QualifiedTrackerTypeName(argument.EntityTypeSymbol, AttributeExpressionName.Suffix);
+        var valueTracker = options.QualifiedTrackerTypeName(argument.ArgumentType, AttributeExpressionValue.Suffix);
+
+        return $"{Constants.DynamoDBGenerator.Marshaller.Interface}<{argument.EntityTypeSymbol.AnnotatedString}, {argument.ArgumentType.AnnotatedString}, {nameTracker}, {valueTracker}>";
     }
 
     private static IEnumerable<string> PublicAccessibility(
@@ -45,18 +49,11 @@ public static class MarshallerFactory
         return arguments
             .Select(x =>
             {
-                var valueTrackerTypeName =
-                    AttributeExpressionValue.GloballyAccessibleName(x.ArgumentType.TypeSymbol, options);
-                var nameTrackerTypeName =
-                    AttributeExpressionName.GloballyAccessibleName(x.EntityTypeSymbol.TypeSymbol, options);
+                var declaration = $"public static {InterfaceName(x, options)} {options.AccessName(x).ToEscapedIdentifier()}";
 
-                return options.TryInstantiate() switch
-                {
-                    { } y =>
-                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {x.AccessName} {{ get; }} = new {x.ImplementationName}({y});",
-                    null =>
-                        $"public static {Constants.DynamoDBGenerator.Marshaller.Interface}<{x.EntityTypeSymbol.AnnotatedString}, {x.ArgumentType.AnnotatedString}, {nameTrackerTypeName}, {valueTrackerTypeName}> {x.AccessName}({options.FullName} options) => new {x.ImplementationName}(options);"
-                };
+                return options.TryInstantiate() is { } instance
+                    ? $"{declaration} {{ get; }} = new {options.ImplementationName(x)}({instance});"
+                    : $"{declaration}({options.FullName} options) => new {options.ImplementationName(x)}(options);";
             });
     }
 
@@ -66,20 +63,10 @@ public static class MarshallerFactory
         MarshallerOptions options
     )
     {
-        var dynamoDbProperties = options.GetDynamoDbProperties;
         // CS0108: a base type's generated members are not visible here, so `new` can't be emitted reliably.
-        const string res = $@"// <auto-generated/>
+        const string res = @"// <auto-generated/>
 #nullable enable
-#pragma warning disable CS0108
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using {Constants.AWSSDKDynamoDBv2.Namespace.ModelFullName};
-using {Constants.DynamoDBGenerator.Namespace.Root};
-using {Constants.DynamoDBGenerator.Namespace.AttributesFullName};
-using {Constants.DynamoDBGenerator.Namespace.ExceptionsFullName};
-using {Constants.DynamoDBGenerator.Namespace.InternalFullName};";
+#pragma warning disable CS0108";
 
         return originatingType
             .NamespaceDeclaration(
@@ -88,12 +75,12 @@ using {Constants.DynamoDBGenerator.Namespace.InternalFullName};";
                     .CreateScope(
                         PublicAccessibility(arguments, options)
                             .Concat(options.ClassDeclaration)
-                            .Concat(AttributeExpressionName.CreateClasses(arguments, dynamoDbProperties, options))
-                            .Concat(AttributeExpressionValue.CreateClasses(arguments, dynamoDbProperties, options))
+                            .Concat(AttributeExpressionName.CreateClasses(arguments, options))
+                            .Concat(AttributeExpressionValue.CreateClasses(arguments, options))
                     )
                     .Concat(CreateImplementations(arguments, options))
-                    .Concat(Marshaller.CreateClass(arguments, dynamoDbProperties, options))
-                    .Concat(UnMarshaller.CreateClass(arguments, dynamoDbProperties, options))
+                    .Concat(Marshaller.CreateClass(arguments, options))
+                    .Concat(UnMarshaller.CreateClass(arguments, options))
             )
             .Prepend(res);
     }

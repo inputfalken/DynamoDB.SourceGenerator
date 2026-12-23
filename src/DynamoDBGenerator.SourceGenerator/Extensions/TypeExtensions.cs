@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
 
@@ -6,13 +5,6 @@ namespace DynamoDBGenerator.SourceGenerator.Extensions;
 
 public static class TypeExtensions
 {
-    private static readonly ConcurrentDictionary<ITypeSymbol, TypeIdentifier> TypeIdentifierDictionary =
-        new(SymbolEqualityComparer.IncludeNullability);
-
-    private static readonly SymbolDisplayFormat DisplayFormat = new(
-        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters
-    );
-
     public static IEnumerable<string> NamespaceDeclaration(this INamedTypeSymbol type, IEnumerable<string> content)
     {
         return type.ContainingNamespace.IsGlobalNamespace
@@ -22,29 +14,15 @@ public static class TypeExtensions
 
     public static string TypeDeclaration(this INamedTypeSymbol type)
     {
-        if (type.DeclaredAccessibility is not Accessibility.Public)
-            throw new NotImplementedException(
-                $"Generate accessibility of '{type.DeclaredAccessibility}' on '{type.ToDisplayParts()}' only '{type.DeclaredAccessibility == Accessibility.Public}' is supported."
-            );
-
-        return type switch
+        var kind = type switch
         {
-            { IsRecord: true, TypeKind: TypeKind.Class, IsSealed: true } =>
-                $"public {(type.IsStatic ? "static " : null)}sealed partial record {type.Name}",
-            { IsRecord: true, TypeKind: TypeKind.Class, IsSealed: false } =>
-                $"public {(type.IsStatic ? "static " : null)}partial record {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Class, IsSealed: true } =>
-                $"public {(type.IsStatic ? "static " : null)}sealed partial class {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Class, IsSealed: false } =>
-                $"public {(type.IsStatic ? "static " : null)}partial class {type.Name}",
-            { IsRecord: true, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
-                $"public {(type.IsStatic ? "static " : null)}readonly partial record struct {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: true } =>
-                $"public {(type.IsStatic ? "static " : null)}readonly partial struct {type.Name}",
-            { IsRecord: false, TypeKind: TypeKind.Struct, IsReadOnly: false } =>
-                $"public {(type.IsStatic ? "static " : null)}partial struct {type.Name}",
-            _ => throw new NotImplementedException("Could not determine whether the type is a struct, class or record.")
+            { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
+            { IsRecord: true } => "record",
+            { TypeKind: TypeKind.Struct } => "struct",
+            _ => "class"
         };
+
+        return $"public partial {kind} {type.Name.ToEscapedIdentifier()}";
     }
 
     public static Func<ITypeSymbol, T> CacheFactory<T>(IEqualityComparer<ISymbol> comparer,
@@ -57,98 +35,13 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
-        return TypeIdentifierDictionary.GetOrAdd(type, Create);
+        if (SingleGeneric.CreateInstance(type) is { } singleGeneric)
+            return singleGeneric;
 
-        static TypeIdentifier Create(ITypeSymbol typeSymbol)
-        {
-            if (SingleGeneric.CreateInstance(typeSymbol) is { } singleGeneric)
-                return singleGeneric;
+        if (KeyValueGeneric.CreateInstance(type) is { } keyValueGeneric)
+            return keyValueGeneric;
 
-            if (KeyValueGeneric.CreateInstance(typeSymbol) is { } keyValueGeneric)
-                return keyValueGeneric;
-
-            return new UnknownType(typeSymbol);
-        }
-    }
-
-    public static Func<ITypeSymbol, string> SuffixedTypeSymbolNameFactory(string? suffix,
-        IEqualityComparer<ISymbol?> comparer)
-    {
-        var dict = new ConcurrentDictionary<ITypeSymbol, string>(comparer);
-
-        if (Equals(comparer, SymbolEqualityComparer.IncludeNullability))
-            if (suffix is null)
-                return x => dict.GetOrAdd(x, NullableAnnotation);
-            else
-                return x => dict.GetOrAdd(x, y => $"{NullableAnnotation(y)}{suffix}");
-
-        if (suffix is null)
-            return x => dict.GetOrAdd(x,
-                y => y is IArrayTypeSymbol
-                    ? $"{y.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}_{y.BaseType!.ToDisplayString()}"
-                    : y.ToDisplayString(
-                        DisplayFormat).ToAlphaNumericMethodName());
-
-        return x => dict.GetOrAdd(x,
-            y => y is IArrayTypeSymbol
-                ? $"{y.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}_{y.BaseType!.ToDisplayString()}{suffix}"
-                : $"{y.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).ToAlphaNumericMethodName()}{suffix}"
-        );
-
-        static string NullableAnnotation(ITypeSymbol x)
-        {
-            return x switch
-            {
-                // Could cause a NullReference exception but very unlikely since all IArrayTypeSymbol should inherit from Array.
-                IArrayTypeSymbol
-                    {
-                        NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated
-                    } array => $"NN_{array.BaseType!.Name}_{NullableAnnotation(array.ElementType)}",
-                IArrayTypeSymbol { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } array =>
-                    $"{array.BaseType!.Name}_{NullableAnnotation(array.ElementType)}",
-                IArrayTypeSymbol { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } array
-                    => $"N_{array.BaseType!.Name}_{NullableAnnotation(array.ElementType)}",
-                INamedTypeSymbol
-                    {
-                        OriginalDefinition.SpecialType: not SpecialType.System_Nullable_T,
-                        TypeArguments.Length : > 0, IsTupleType: false
-                    } namedTypeSymbol
-                    when string.Join("_", namedTypeSymbol.TypeArguments.Select(NullableAnnotation)) is var a
-                    => namedTypeSymbol switch
-                    {
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated } =>
-                            $"NN_{namedTypeSymbol.Name}_{a}",
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } =>
-                            $"{namedTypeSymbol.Name}_{a}",
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } =>
-                            $"N_{namedTypeSymbol.Name}_{a}",
-                        _ => throw new NotImplementedException(ExceptionMessage(namedTypeSymbol))
-                    },
-                INamedTypeSymbol { IsTupleType: true } single when string.Join("_",
-                        single.TupleElements.Select(y => $"{y.Name}_{NullableAnnotation(y.Type)}")) is var tuple =>
-                    single switch
-                    {
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } => tuple,
-                        { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } => $"N_{tuple}",
-                        {
-                                NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated
-                            } => $"NN_{tuple}",
-                        _ => throw new NotImplementedException(ExceptionMessage(single))
-                    },
-                { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.NotAnnotated } =>
-                    $"NN_{x.ToDisplayString(DisplayFormat).ToAlphaNumericMethodName()}",
-                { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.None } =>
-                    $"{x.ToDisplayString(DisplayFormat).ToAlphaNumericMethodName()}",
-                { NullableAnnotation: Microsoft.CodeAnalysis.NullableAnnotation.Annotated } =>
-                    $"N_{x.ToDisplayString(DisplayFormat).ToAlphaNumericMethodName()}",
-                _ => throw new NotImplementedException(ExceptionMessage(x))
-            };
-
-            static string ExceptionMessage(ITypeSymbol typeSymbol)
-            {
-                return $"Could not apply naming suffix on type: {typeSymbol.ToDisplayString()}";
-            }
-        }
+        return new UnknownType(type);
     }
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)
@@ -161,49 +54,33 @@ public static class TypeExtensions
         return new CodeFactory(enumerable, new[] { typeIdentifier });
     }
 
-    public static INamedTypeSymbol? TryGetNullableValueType(this ITypeSymbol type)
-    {
-        return type.IsValueType && type is INamedTypeSymbol
+    public static bool IsGeneratorAttribute(this AttributeData attribute, string name) =>
+        attribute.AttributeClass is
         {
-            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
-        } symbol
-            ? symbol
-            : null;
-    }
+            ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Attributes,
+            ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
+        } attributeClass && attributeClass.Name == name;
 
     public static DynamoDbDataMember[] GetDynamoDbProperties(this ITypeSymbol symbol)
     {
         // A special rule when it comes to Tuples.
         // If we remove this we will get duplicated DataMembers when tuples are being used.
         var items = symbol is INamedTypeSymbol { IsTupleType: true } namedTypeSymbol
-            ? namedTypeSymbol.TupleElements.Select(tupleElement => Create(DataMember.FromField(tupleElement)))
-                .Where(dynamoDataMember => dynamoDataMember is not null)
-                .Select(dynamoDataMember => dynamoDataMember!.Value)
+            ? namedTypeSymbol.TupleElements.Select(tupleElement => DataMember.FromField(tupleElement))
             : symbol
                 .GetMembersToObject()
                 .Where(x => x.IsStatic is false)
                 .Where(x => x.DeclaredAccessibility == Accessibility.Public)
                 .Where(x => x.Kind is SymbolKind.Field or SymbolKind.Property)
                 .Where(x => x.CanBeReferencedByName)
-                .Select(x => x switch
-                {
-                    IPropertySymbol propertySymbol => Create(DataMember.FromProperty(in propertySymbol)),
-                    IFieldSymbol fieldSymbol => Create(DataMember.FromField(in fieldSymbol)),
-                    _ => null
-                })
-                .Where(x => x is not null)
-                .Select(x => x!.Value);
+                .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
+                // Members come from the most derived type first, which is the one that is accessible.
+                .GroupBy(x => x.Name, (_, x) => x.First())
+                .Select(x => x is IPropertySymbol property ? DataMember.FromProperty(property) : DataMember.FromField((IFieldSymbol)x));
 
-        return items.ToArray();
-
-        static DynamoDbDataMember? Create(DataMember dataMember)
-        {
-            var attributes = DynamoDbDataMember.GetDynamoDbAttributes(dataMember.BaseSymbol);
-            if (DynamoDbDataMember.IsIgnored(attributes))
-                return null;
-
-            return new DynamoDbDataMember(dataMember, attributes);
-        }
+        return items
+            .Select(x => new DynamoDbDataMember(x, DynamoDbDataMember.GetDynamoDbAttributes(x.BaseSymbol)))
+            .ToArray();
     }
 
     public static IEnumerable<ISymbol> GetMembersToObject(this ITypeSymbol typeSymbol)

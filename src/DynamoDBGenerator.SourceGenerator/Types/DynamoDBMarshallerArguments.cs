@@ -8,19 +8,17 @@ public readonly record struct DynamoDBMarshallerArguments
     public DynamoDBMarshallerArguments(
         INamedTypeSymbol entityTypeSymbol,
         INamedTypeSymbol? argumentType,
-        string? propertyName
+        string? accessName
     )
     {
         EntityTypeSymbol = entityTypeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated).TypeIdentifier();
         ArgumentType = argumentType is null
             ? EntityTypeSymbol
             : argumentType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).TypeIdentifier();
-        AccessName = propertyName ?? $"{EntityTypeSymbol.TypeSymbol.Name}Marshaller";
-        ImplementationName = $"{AccessName}Implementation";
+        AccessName = accessName?.Trim().TrimStart('@');
     }
 
-    public string ImplementationName { get; }
     public TypeIdentifier EntityTypeSymbol { get; }
     public TypeIdentifier ArgumentType { get; }
-    public string AccessName { get; }
+    public string? AccessName { get; }
 }
