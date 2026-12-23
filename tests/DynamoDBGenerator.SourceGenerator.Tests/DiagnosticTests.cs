@@ -112,6 +112,10 @@ public class DiagnosticTests
         "[DynamoDBMarshaller(ArgumentType = typeof(int[,]))] public partial class Host;",
         "'Host': 'int[*,*]' is not supported, use a jagged array instead"
     )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial record Host([property: DynamoDBIgnore] string Name);",
+        "'Host': 'Host' has no constructor that can be called with the values that are read"
+    )]
     public void RunGenerators_UnsupportedType_ReportsReason(string source, string message)
     {
         var diagnostic = RunGenerators(source).Diagnostics.Should().ContainSingle().Subject;
@@ -191,6 +195,7 @@ public class DiagnosticTests
     [InlineData("[DynamoDBMarshaller] public partial class Host { public List<List<List<List<List<List<List<List<List<List<List<int>>>>>>>>>>> Value { get; set; } }")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { public A1.A2.A3.A4.A5.A6.A7.A8.A9.A10.A11 Value { get; set; } } public class A1 { public class A2 { public class A3 { public class A4 { public class A5 { public class A6 { public class A7 { public class A8 { public class A9 { public class A10 { public class A11 { public int Value { get; set; } } } } } } } } } } } }")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { public Values<int> Value { get; set; } } public class Values<T> : IReadOnlyList<T> { public static implicit operator Values<T>(T[] items) => null; public T this[int index] => default; public int Count => 0; public IEnumerator<T> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }")]
+    [InlineData("[DynamoDBMarshaller] public partial record Host(int Id, [property: DynamoDBIgnore] string Name = null, params int[] @class);")]
     public void RunGenerators_SupportedType_ReportsNothing(string source)
     {
         RunGenerators(source).Diagnostics.Should().BeEmpty();

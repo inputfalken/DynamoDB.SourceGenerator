@@ -19,9 +19,16 @@ public static class UnMarshaller
             yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
+            var arguments = TryGetMatchedConstructorArguments(type)
+                .Where(x => assignments.Any(y => y.DDB.DataMember.Name == x.DataMember))
+                .ToArray();
+
+            if (type is INamedTypeSymbol named && named.InstanceConstructors.Any(IsCallable) is false)
+                throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that can be called with the values that are read");
+
             var resolve = assignments
                 .GroupJoin(
-                    TryGetMatchedConstructorArguments(type),
+                    arguments,
                     x => x.DDB.DataMember.Name,
                     x => x.DataMember,
                     (x, y) => (x.MethodCall, x.DDB, ParameterName: y.Select(z => z.ParameterName).FirstOrDefault())
@@ -37,6 +44,9 @@ public static class UnMarshaller
 
             foreach (var valueTuple in resolve)
                 yield return valueTuple;
+
+            bool IsCallable(IMethodSymbol constructor) => constructor.Parameters
+                .All(x => x.IsOptional || x.IsParams || arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name));
         }
 
     }
