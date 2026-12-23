@@ -115,7 +115,7 @@ public static class AttributeExpressionValue
     }
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
-        CodeFactory.Create(arguments.Select(x => x.ArgumentType), x => x.TrackerKey, x => CreateStruct(x, options));
+        CodeFactory.Create(arguments.Select(x => x.ArgumentType), x => options.TrackerTypeName(x, Suffix), x => CreateStruct(x, options));
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
