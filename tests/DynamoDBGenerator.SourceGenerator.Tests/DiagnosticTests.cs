@@ -104,6 +104,14 @@ public class DiagnosticTests
         "[DynamoDBMarshaller] public partial class Host { public Page<int> Page { get; set; } } public class Page<T> : List<T>;",
         "'Host': 'Page<int>' is not supported, add a custom converter for it"
     )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public int[,] Grid { get; set; } }",
+        "'Host': 'int[*,*]' is not supported, use a jagged array instead"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller(ArgumentType = typeof(int[,]))] public partial class Host;",
+        "'Host': 'int[*,*]' is not supported, use a jagged array instead"
+    )]
     public void RunGenerators_UnsupportedType_ReportsReason(string source, string message)
     {
         var diagnostic = RunGenerators(source).Diagnostics.Should().ContainSingle().Subject;

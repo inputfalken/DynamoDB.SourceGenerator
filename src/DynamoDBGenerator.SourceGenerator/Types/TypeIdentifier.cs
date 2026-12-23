@@ -162,6 +162,9 @@ public sealed record SingleGeneric : TypeIdentifier
 
     public static SingleGeneric? CreateInstance(ITypeSymbol typeSymbol)
     {
+        if (typeSymbol is IArrayTypeSymbol { Rank: > 1 })
+            throw new NotSupportedException($"'{typeSymbol.ToDisplayString()}' is not supported, use a jagged array instead");
+
         if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
             return new SingleGeneric(typeSymbol, arrayTypeSymbol.ElementType, SupportedType.Array);
 
