@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798037110252,
+  "lastUpdate": 1798049289952,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -9216,6 +9216,78 @@ window.BENCHMARK_DATA = {
             "value": 51.83804842016914,
             "unit": "ns",
             "range": "± 1.7105558467579485"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c7ffee80d312bd86f4140981ba8ad193e506067e",
+          "message": "Improve the packages for strict builds and library authors (#260)\n\n* Avoid warnings that users can't fix in generated code\n\n* Allow marshaller options on structs\n\n* Correct the documentation of the marshaller attribute\n\n* Improve the packages for debugging, Native AOT and library authors\n\n* Fail the build when the library is not compatible with Native AOT\n\n* Avoid warnings for obsolete members with their own diagnostic id",
+          "timestamp": "2026-12-23T19:04:38+01:00",
+          "tree_id": "86699657bbf52e7fb9893c3ce3996a1508b236b4",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/c7ffee80d312bd86f4140981ba8ad193e506067e"
+        },
+        "date": 1798049289347,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 119.62776121298472,
+            "unit": "ns",
+            "range": "± 0.5386339995288005"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 41.10415086279745,
+            "unit": "ns",
+            "range": "± 1.0573899346146478"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 70.68972730636597,
+            "unit": "ns",
+            "range": "± 0.6385875884125042"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 40.544155908482416,
+            "unit": "ns",
+            "range": "± 0.7212713643439753"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 130.97578137261527,
+            "unit": "ns",
+            "range": "± 1.3192264840377503"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 48.210675164272914,
+            "unit": "ns",
+            "range": "± 1.0893858648983827"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 99.16937309503555,
+            "unit": "ns",
+            "range": "± 1.4898917460223338"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 44.87421653336949,
+            "unit": "ns",
+            "range": "± 0.9754482404594456"
           }
         ]
       }
