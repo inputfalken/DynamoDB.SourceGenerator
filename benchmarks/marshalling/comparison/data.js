@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798026103995,
+  "lastUpdate": 1798030815649,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -5664,6 +5664,54 @@ window.BENCHMARK_DATA = {
             "value": 6797.912396240235,
             "unit": "ns",
             "range": "± 100.20829803719887"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ba419caa7658bcd72bf5570f6682ca32ce0cae92",
+          "message": "Stop losing values without an error (#254)\n\n* Reject enum numbers that are out of range\n\nNumbers are written and read with the type the enum is based on. Negative numbers that earlier versions saved for uint enums can still be read.\n\n* Report converter settings that were ignored\n\nConverter, StoreAsEpoch and StoreAsEpochLong on attributes from the AWS SDK are not supported, but only some forms gave an error.\n\n* Report types that lose their value\n\nMembers such as object, Version and classes that inherit List<T> were saved without their content.\n\n* Send null in expressions\n\nA null member was left out of the values although the expression still used it, so DynamoDB rejected the request.\n\n* Keep trackers apart for tuples with and without names\n\nTuples such as (string, int) and (string Item1, int Item2) in the same marshaller must not share one.\n\n* Fix generated code that does not compile (#255)\n\n* Avoid a warning for nullable keys\n\nCS8604 in the generated code stopped builds where warnings are errors.\n\n* Report collections that can't be read\n\nCollections such as ImmutableArray and Queue gave compiler errors in the generated code.\n\n* Support collections as ArgumentType\n\nThe whole collection is one value in the expression. Nullable numbers and other nullable values work too.\n\n* Leave out what an ignored property hides\n\nThe hidden property was used instead, which did not compile when the types differ, and otherwise saved the ignored value.\n\n* Report generic types that expand forever\n\nThe generator never finished for such types.\n\n* Report tuples with names that are too long\n\nThe compiler rejected the generated code instead, without saying which type caused it.\n\n* Allow deep types that do not expand\n\nOnly types whose members keep adding generic levels never end.\n\n* Keep collections that convert from what is read\n\nA type with an implicit conversion from an array or a list can be read.\n\n* Report arrays with several dimensions\n\n* Report constructors that need an ignored value\n\n* Measure names the way the compiler does\n\nTuples that compile were rejected, a few lengths were missed, and types that expand into long names took seconds.\n\n* Clarify nulls, unsupported types and enums in the README",
+          "timestamp": "2026-12-23T13:58:08+01:00",
+          "tree_id": "05b0f757402c4227fee4df99302c895036af425b",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/ba419caa7658bcd72bf5570f6682ca32ce0cae92"
+        },
+        "date": 1798030814426,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 1417.6071933746339,
+            "unit": "ns",
+            "range": "± 3.8689789823097893"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 11872.909043448311,
+            "unit": "ns",
+            "range": "± 44.157148519769606"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 1096.958257293701,
+            "unit": "ns",
+            "range": "± 12.187132500393734"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 10125.268520100912,
+            "unit": "ns",
+            "range": "± 133.42840128488706"
           }
         ]
       }
