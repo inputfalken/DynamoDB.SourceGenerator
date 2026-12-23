@@ -14,6 +14,9 @@ public class WarningTests
     [InlineData("public string Name { get; set; }")]
     [InlineData("[Obsolete] public string Name { get; set; }")]
     [InlineData("[Obsolete(\"Use another\")] public string Name { get; set; }")]
+    [InlineData("[Obsolete(\"Use another\", DiagnosticId = \"OLD1\")] public string Name { get; set; }")]
+    [InlineData("public string Name { get; [Obsolete(\"Use another\", DiagnosticId = \"OLD1\")] set; }")]
+    [InlineData("public List<Old.Nested> Values { get; set; } } [Obsolete(\"Use another\", DiagnosticId = \"OLD1\")] public class Old { public class Nested { public int Count { get; set; } }")]
     [InlineData("public Dictionary<string, int> Values { get; set; }")]
     [InlineData("public Dictionary<string, Dictionary<string, string>> Values { get; set; }")]
     [InlineData("public IDictionary<string, int> Values { get; set; }")]
@@ -33,7 +36,7 @@ public class WarningTests
                       using System.Collections.Generic;
                       using Amazon.DynamoDBv2.DataModel;
                       using DynamoDBGenerator.Attributes;
-                      #pragma warning disable CS1591
+                      #pragma warning disable CS1591, OLD1
                       [DynamoDBMarshaller] public partial class Host { [DynamoDBHashKey] public string Id { get; set; } {{member}} }
                       """,
                     options,
