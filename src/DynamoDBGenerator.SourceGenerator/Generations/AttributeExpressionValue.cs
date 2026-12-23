@@ -1,5 +1,6 @@
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
+using Microsoft.CodeAnalysis;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator;
 using Marshaller = DynamoDBGenerator.SourceGenerator.Generations.Marshalling.Marshaller;
 
@@ -11,6 +12,11 @@ public static class AttributeExpressionValue
 
     private const string ValueProvider = "valueIdProvider";
     private const string UsedKeys = "___usedKeys___";
+
+    // The compiler names an explicitly implemented method after its interface, and writes tuples as `ValueTuple`.
+    private static readonly SymbolDisplayFormat MetadataName = SymbolDisplayFormat.FullyQualifiedFormat
+        .WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted)
+        .WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.ExpandValueTuple);
 
     private static IEnumerable<string> TypeContents(
         TypeIdentifier typeIdentifier,
@@ -122,6 +128,8 @@ public static class AttributeExpressionValue
                 .Select(x => (IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier), DDB: x))
                 .ToArray()
             : Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB)>();
+
+        $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.TypeSymbol.ToDisplayString(MetadataName)}>.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}".ThrowIfTooLong(typeIdentifier);
 
         var structName = options.TrackerTypeName(typeIdentifier, Suffix);
         var interfaceName = InterfaceName(typeIdentifier);

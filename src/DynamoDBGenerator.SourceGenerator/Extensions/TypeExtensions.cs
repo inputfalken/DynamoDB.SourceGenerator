@@ -1,3 +1,4 @@
+using System.Text;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
 
@@ -55,6 +56,13 @@ public static class TypeExtensions
             INamedTypeSymbol named => 1 + named.TypeArguments.Append(named.ContainingType).Max(Depth),
             _ => 0
         };
+    }
+
+    public static void ThrowIfTooLong(this string name, TypeIdentifier type)
+    {
+        // Longer names give CS7013.
+        if (Encoding.UTF8.GetByteCount(name) > 1023)
+            throw new NotSupportedException($"The name of '{type.TypeSymbol.ToDisplayString()}' is too long, use a record or a shorter tuple instead");
     }
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)

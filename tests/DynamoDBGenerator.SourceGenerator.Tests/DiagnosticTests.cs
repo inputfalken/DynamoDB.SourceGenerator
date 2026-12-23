@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -131,6 +132,20 @@ public class DiagnosticTests
             .Should()
             .Contain("Node<")
             .And.EndWith("is nested too deeply, only 10 levels of generic types are supported");
+    }
+
+    [Theory]
+    [InlineData("public {0} Value {{ get; set; }}")]
+    [InlineData("public List<{0}> Value {{ get; set; }}")]
+    public void RunGenerators_LongTuple_ReportsReason(string member)
+    {
+        var name = new string('N', 100);
+        var tuple = $"({string.Join(", ", Enumerable.Range(1, 12).Select(x => $"{name} Value{x}"))})";
+
+        RunGenerators($"[DynamoDBMarshaller] public partial class Host {{ {string.Format(CultureInfo.InvariantCulture, member, tuple)} }} public class {name};")
+            .Diagnostics.Should().ContainSingle().Which.GetMessage()
+            .Should()
+            .EndWith("is too long, use a record or a shorter tuple instead");
     }
 
     [Fact]
