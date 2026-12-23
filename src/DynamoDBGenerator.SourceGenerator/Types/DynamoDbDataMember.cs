@@ -74,7 +74,8 @@ public sealed class DynamoDbDataMember
     ///     The name used in expressions, where DynamoDB only allows letters, digits and underscores.
     /// </summary>
     public string Placeholder =>
-        $"#{Regex.Replace(AttributeName, "[^a-zA-Z0-9_]", x => $"_{(int)x.Value[0]:X}_")}";
+        // An underscore that would look like an escaped character is escaped too, so that names never share a placeholder.
+        $"#{Regex.Replace(AttributeName, "[^a-zA-Z0-9_]|_(?=[0-9A-F]{4}[^a-zA-Z0-9])", x => $"_{(int)x.Value[0]:X4}_")}";
 
     /// <inheritdoc cref="Types.DataMember" />
     public DataMember DataMember { get; }

@@ -7,6 +7,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests;
 [DynamoDBMarshaller(EntityType = typeof(NamedWithOtherAttributes))]
 [DynamoDBMarshaller(EntityType = typeof(NamedTwice))]
 [DynamoDBMarshaller(EntityType = typeof(NamedWithOtherCharacters))]
+[DynamoDBMarshaller(EntityType = typeof(NamedLikePlaceholders))]
 public partial class AttributeNameTests
 {
     [Fact]
@@ -50,15 +51,27 @@ public partial class AttributeNameTests
             (x, y) => $"{x.HashKey} = {y.HashKey} AND {x.Escaped} = {y.Escaped} AND {x.Plain} = {y.Plain} AND {x.Child.Value} = {y.Child.Value}"
         );
 
-        result.Expressions.Should().Equal("#p_2D_k = :p1 AND #a_5C_b_22__7B_c_7D_ = :p2 AND #a_b = :p3 AND #_C5_lder.#x_2E_y = :p4");
+        result.Expressions.Should().Equal("#p_002D_k = :p1 AND #a_005C_b_0022__007B_c_007D_ = :p2 AND #a_b = :p3 AND #_00C5_lder.#x_002E_y = :p4");
         result.Names.Should().Equal(new Dictionary<string, string>
         {
-            ["#p_2D_k"] = "p-k",
-            ["#a_5C_b_22__7B_c_7D_"] = @"a\b""{c}",
+            ["#p_002D_k"] = "p-k",
+            ["#a_005C_b_0022__007B_c_007D_"] = @"a\b""{c}",
             ["#a_b"] = "a_b",
-            ["#_C5_lder"] = "Ålder",
-            ["#x_2E_y"] = "x.y"
+            ["#_00C5_lder"] = "Ålder",
+            ["#x_002E_y"] = "x.y"
         });
+    }
+
+    [Fact]
+    public void ToAttributeExpression_NamesThatLookLikePlaceholders_UsesDifferentPlaceholders()
+    {
+        var result = NamedLikePlaceholdersMarshaller.ToAttributeExpression(
+            new NamedLikePlaceholders("1", "2", "3", "4"),
+            (x, _) => $"{x.Dash} {x.Escaped} {x.EscapedTwice} {x.Year}"
+        );
+
+        result.Names.Values.Should().BeEquivalentTo("a-b", "a_002D_b", "a_005F_002D_b", "year_2024");
+        result.Names.Should().ContainKey("#year_2024");
     }
 }
 
@@ -114,6 +127,12 @@ public class NamedTwice
     [DynamoDBProperty("name", AttributeName = "unused")]
     public string Property { get; set; } = "3";
 }
+
+public record NamedLikePlaceholders(
+    [property: DynamoDBProperty("a-b")] string Dash,
+    [property: DynamoDBProperty("a_002D_b")] string Escaped,
+    [property: DynamoDBProperty("a_005F_002D_b")] string EscapedTwice,
+    [property: DynamoDBProperty("year_2024")] string Year);
 
 public record NamedWithOtherCharacters(
     [property: DynamoDBHashKey("p-k")] string HashKey,
