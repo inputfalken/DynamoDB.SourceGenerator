@@ -33,7 +33,9 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                 (c, _) => c.TargetNode
             );
 
-        var compilationAndClasses = context.CompilationProvider.Combine(updateClassDeclarations.Collect());
+        var compilationAndClasses = context.CompilationProvider
+            .Combine(updateClassDeclarations.Collect())
+            .WithComparer(new DeclarationComparer());
         context.RegisterSourceOutput(compilationAndClasses, Execute);
     }
 
@@ -49,6 +51,8 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         var code = new StringBuilder();
         foreach (var typeSymbol in compilation.GetTypeSymbols(classDeclarationSyntax))
         {
+            context.CancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 var (options, args) = CreateArguments(typeSymbol, compilation);
@@ -59,9 +63,13 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             }
             catch (Exception e)
             {
-                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, typeSymbol.Locations[0], typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
+                context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, LocationOf(typeSymbol), typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
             }
         }
+
+        // Other files can be edited without a new run, and Roslyn throws when an error points to a file that has been replaced.
+        Location LocationOf(ISymbol type) =>
+            type.Locations.First(x => classDeclarationSyntax.Any(y => y.SyntaxTree == x.SourceTree));
     }
 
     private static (MarshallerOptions, DynamoDBMarshallerArguments[]) CreateArguments(INamedTypeSymbol type,
