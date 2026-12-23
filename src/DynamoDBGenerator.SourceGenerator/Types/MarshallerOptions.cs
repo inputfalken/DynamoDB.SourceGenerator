@@ -15,8 +15,6 @@ public sealed class MarshallerOptions
     public const string FieldReference = "___options___";
     public const string ParamReference = "options";
     private const string ConvertersProperty = "Converters";
-    private static readonly SymbolDisplayFormat ConverterFormat = SymbolDisplayFormat.FullyQualifiedFormat
-        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
     private readonly string _converterFullPath;
     private readonly string _typeName;
     private readonly string _originalTypePrefix;
@@ -318,9 +316,11 @@ public sealed class MarshallerOptions
                 return null;
 
             var reference = $"{ParamReference}.{ConvertersProperty}.{symbol.Name.ToEscapedIdentifier()}";
-            var isExplicit = converter.GetMembers().Any(x => type.FindImplementationForInterfaceMember(x) is IMethodSymbol { MethodKind: MethodKind.ExplicitInterfaceImplementation });
+            // Members of the type can hide those that implement the interface.
+            var isHidden = converter.GetMembers().Any(x => type.FindImplementationForInterfaceMember(x) is IMethodSymbol method
+                && (method.MethodKind is MethodKind.ExplicitInterfaceImplementation || SymbolEqualityComparer.Default.Equals(method.ContainingType, type) is false));
 
-            return (symbol.Name, isExplicit ? $"(({converter.ToDisplayString(ConverterFormat)}){reference})" : reference, converter.TypeArguments[0]);
+            return (symbol.Name, isHidden ? $"((global::{converter.ContainingNamespace.ToDisplayString()}.{converter.Name}<{converter.TypeArguments[0].TypeIdentifier().AnnotatedString.TrimEnd('?')}>){reference})" : reference, converter.TypeArguments[0]);
         }
 
         static bool Predicate(ITypeSymbol x)

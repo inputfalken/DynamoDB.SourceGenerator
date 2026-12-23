@@ -89,7 +89,12 @@ public abstract class ExplicitConverter : IReferenceTypeConverter<StringBuilder>
     AttributeValue IReferenceTypeConverter<StringBuilder>.Write(StringBuilder element) => new() { S = element.ToString() };
 }
 
-public class TextBuilderConverter : ExplicitConverter;
+public class TextBuilderConverter : ExplicitConverter
+{
+    public string Read(AttributeValue _) => "Hidden";
+
+    public AttributeValue Write(object _) => new() { S = "Hidden" };
+}
 
 public class LinkConverters : AttributeValueConverters
 {
