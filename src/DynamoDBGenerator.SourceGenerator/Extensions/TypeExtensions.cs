@@ -73,9 +73,10 @@ public static class TypeExtensions
                 .Where(x => x.DeclaredAccessibility == Accessibility.Public)
                 .Where(x => x.Kind is SymbolKind.Field or SymbolKind.Property)
                 .Where(x => x.CanBeReferencedByName)
-                .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
                 // Members come from the most derived type first, which is the one that is accessible.
-                .GroupBy(x => x.Name, (_, x) => x.First())
+                .GroupBy(x => x.Name, (_, x) => x.FirstOrDefault(y => y.IsOverride is false || DynamoDbDataMember.IsIgnored(y) is false))
+                .OfType<ISymbol>()
+                .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
                 .Select(x => x is IPropertySymbol property ? DataMember.FromProperty(property) : DataMember.FromField((IFieldSymbol)x));
 
         return items
