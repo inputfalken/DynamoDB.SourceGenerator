@@ -172,16 +172,38 @@ public partial class ToAttributeExpressionTests
     }
 
     [Fact]
-    public void ToAttributeExpression_MembersOfNullObjects_SendsNull()
+    public void ToAttributeExpression_MembersOfNullObjects_ShouldThrow()
     {
-        var result = NullableNodeMarshaller.ToAttributeExpression(
-            new NullableNode("Rob", 1, null, new NullableNode.Location("Lund", new NullableNode.Region("Skane")), null),
-            (_, y) => $"{y.Next.Next.Name} {y.Next.Billing.City} {y.Shipping.Region.Name} {y.Billing.City}"
-        );
+        ShouldThrow("Next", y => $"{y.Next.Name}");
+        ShouldThrow("Next", y => $"{y.Next.Next.Name}");
+        ShouldThrow("Next", y => $"{y.Next.Billing.City}");
+        ShouldThrow("Next", y => $"{y.Next} {y.Next.Name}");
+        ShouldThrow("Shipping", y => $"{y.Shipping.Region}");
 
-        result.Values.Keys.Should().BeEquivalentTo(":p1", ":p2", ":p3", ":p4");
-        result.Values.Where(x => x.Value.NULL == true).Select(x => x.Key).Should().BeEquivalentTo(":p1", ":p2", ":p3");
-        result.Values[":p4"].S.Should().Be("Lund");
+        static void ShouldThrow(string member, Func<NullableNodeValues, string> expression)
+        {
+            var act = () => NullableNodeMarshaller.ToAttributeExpression(
+                new NullableNode("Rob", 1, null, new NullableNode.Location("Lund", new NullableNode.Region("Skane")), null),
+                (_, y) => expression(y)
+            );
+
+            act.Should().Throw<DynamoDBMarshallingException>().Which.MemberName.Should().Be(member);
+        }
+    }
+
+    [Fact]
+    public void ToAttributeExpression_MemberOfNullObjectIsNotUsed_ShouldNotThrow()
+    {
+        var node = new NullableNode("Rob", 1, null, new NullableNode.Location("Lund", new NullableNode.Region("Skane")), null);
+
+        var result = NullableNodeMarshaller.ToAttributeExpression(node, (x, y) =>
+        {
+            var region = y.Shipping.Region;
+            return node.Shipping is null ? $"REMOVE {x.Shipping}" : $"SET {x.Shipping.Region} = {region}";
+        });
+
+        result.Expressions.Should().Equal("REMOVE #Shipping");
+        result.Values.Should().BeEmpty();
     }
 
     [Fact]

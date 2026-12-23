@@ -105,6 +105,7 @@ internal static class Constants
             private const string ExceptionHelperClass = $"global::{Namespace.InternalFullName}.ExceptionHelper";
             public const string NullExceptionMethod = $"{ExceptionHelperClass}.NotNull";
             public const string NotReadableExceptionMethod = $"{ExceptionHelperClass}.NotReadable";
+            public const string MembersOfNullExceptionMethod = $"{ExceptionHelperClass}.MembersOfNull";
             public const string KeysArgumentNullExceptionMethod = $"{ExceptionHelperClass}.KeysArgumentNotNull";
             public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";

@@ -28,6 +28,11 @@ public static class ExceptionHelper
         return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it.");
     }
 
+    public static DynamoDBMarshallingException MembersOfNull(string memberName)
+    {
+        return new DynamoDBMarshallingException(memberName, "The data member is null, so its members can not be used in an expression.");
+    }
+
     internal static DynamoDBMarshallingException SetContainsNull(string? memberName)
     {
         // A set has no element positions to report, hence [UNKNOWN].
