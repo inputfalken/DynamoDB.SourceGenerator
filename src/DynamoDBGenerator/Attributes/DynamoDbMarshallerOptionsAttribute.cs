@@ -10,7 +10,7 @@ namespace DynamoDBGenerator.Attributes;
 ///         <see cref="Type" />.
 ///     </para>
 /// </summary>
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
 public class DynamoDbMarshallerOptionsAttribute : Attribute
 {
     /// <summary>
