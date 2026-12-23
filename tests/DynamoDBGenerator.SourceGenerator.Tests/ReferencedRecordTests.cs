@@ -1,0 +1,41 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace DynamoDBGenerator.SourceGenerator.Tests;
+
+public class ReferencedRecordTests
+{
+    private static readonly PortableExecutableReference[] References = $"{AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")}"
+        .Split(Path.PathSeparator)
+        .Select(x => MetadataReference.CreateFromFile(x))
+        .ToArray();
+
+    [Theory]
+    [InlineData("public record Contract(string Id, int @class);")]
+    [InlineData("public record Contract(string Id, int Total) { public Contract(string id) : this(id, 0) { } }")]
+    [InlineData("public record Base(string Id); public record Contract(string Id, int Total) : Base(Id);")]
+    [InlineData("public class Contract { public string Url { get; set; } = null!; public Contract() { } public Contract(int Url) { } }")]
+    public void RunGenerators_TypeFromOtherAssembly_Compiles(string contract)
+    {
+        using var stream = new MemoryStream();
+        Compile("Contracts", contract, References).Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success.Should().BeTrue();
+        var compilation = Compile(
+            "App",
+            "[DynamoDBGenerator.Attributes.DynamoDBMarshaller(EntityType = typeof(Contract))] public partial class Host;",
+            [.. References, MetadataReference.CreateFromImage(stream.ToArray())]
+        );
+
+        CSharpGeneratorDriver.Create(new DynamoDBDMarshaller())
+            .RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, TestContext.Current.CancellationToken);
+
+        diagnostics.Should().BeEmpty();
+        output.GetDiagnostics(TestContext.Current.CancellationToken).Should().BeEmpty();
+    }
+
+    private static CSharpCompilation Compile(string name, string source, IEnumerable<MetadataReference> references) => CSharpCompilation.Create(
+        name,
+        [CSharpSyntaxTree.ParseText(source)],
+        references,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+    );
+}

@@ -7,6 +7,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Deserial
 [DynamoDBMarshaller(EntityType = typeof(ObjectInitializerOnlyClass))]
 [DynamoDBMarshaller(EntityType = typeof(ObjectInitializerMixedWithConstructorClass))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorClassWithMixedName))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithFallback))]
 [DynamoDBMarshaller(EntityType = typeof(InlinedRecord))]
 [DynamoDBMarshaller(EntityType = typeof(ExplicitConstructorRecord))]
 [DynamoDBMarshaller(EntityType = typeof(InlineRecordWithNestedRecord))]
@@ -88,6 +89,15 @@ public partial class InitializationTests
         });
 
         result.SomethingElse.Should().Be("Hello");
+    }
+
+    [Fact]
+    public void Unmarshall_ConstructorWithFallback_UsesSavedValues()
+    {
+        var result = ConstructorWithFallbackMarshaller.Unmarshall(ConstructorWithFallbackMarshaller.Marshall(new ConstructorWithFallback("a", 5)));
+
+        result.Id.Should().Be("a");
+        result.Count.Should().Be(5);
     }
 
     [Fact]
@@ -204,4 +214,17 @@ public class ConstructorClassWithMixedName
     }
 
     public string SomethingElse { get; }
+}
+
+public class ConstructorWithFallback
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithFallback(string id, int? count = null)
+    {
+        Id = id ?? throw new ArgumentNullException(nameof(id));
+        Count = count ?? 1;
+    }
+
+    public string Id { get; }
+    public int Count { get; }
 }

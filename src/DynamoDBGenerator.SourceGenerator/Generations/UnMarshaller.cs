@@ -1,6 +1,7 @@
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator;
 
@@ -46,7 +47,12 @@ public static class UnMarshaller
                 yield return valueTuple;
 
             bool IsCallable(IMethodSymbol constructor) => constructor.Parameters
-                .All(x => x.IsOptional || x.IsParams || arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name));
+                .All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && IsReadOnlyMember(x.Name) is false));
+
+            // Its value would be saved, but replaced by the default of the parameter when it is read.
+            bool IsReadOnlyMember(string parameter) => assignments
+                .Where(x => x.DDB.DataMember.IsAssignable is false && arguments.All(y => y.DataMember != x.DDB.DataMember.Name))
+                .Any(x => string.Equals(x.DDB.DataMember.Name, parameter, StringComparison.OrdinalIgnoreCase));
         }
 
     }
@@ -59,6 +65,14 @@ public static class UnMarshaller
         var assignments = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x => (DDB: x, MethodCall: InvokeUnmarshallMethod(x.DataMember.TypeIdentifier, $"{AttributeValueUtilityFactory.GetAttributeValueOrNull}({Dict}, {x.AttributeNameLiteral})", $"\"{x.DataMember.Name}\"", options)))
             .ToArray();
+
+        var constructorArguments = TryGetMatchedConstructorArguments(typeIdentifier.TypeSymbol).ToArray();
+        if (assignments
+                .Select(x => x.DDB)
+                .Where(x => x.DataMember.IsAssignable || constructorArguments.Any(y => y.DataMember == x.DataMember.Name))
+                .GroupBy(x => x.AttributeName, x => x.DataMember.Name)
+                .FirstOrDefault(x => x.Count() > 1) is { } shared)
+            throw new NotSupportedException($"'{typeIdentifier.TypeSymbol.ToDisplayString()}' has several members with the attribute name '{shared.Key}': {string.Join(", ", shared)}");
 
         var blockBody =
             $"if ({Dict} is null)"
@@ -202,7 +216,7 @@ public static class UnMarshaller
                     x => x.DescendantNodes()
                         .OfType<AssignmentExpressionSyntax>()
                         .SelectMany(y => AssignedMember(y.Left) is { } member
-                                         && y.Right is IdentifierNameSyntax { Identifier: var parameter }
+                                         && (y.Right is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } coalesce ? coalesce.Left : y.Right) is IdentifierNameSyntax { Identifier: var parameter }
                                          && ctor.Parameters.Any(z => z.Name == parameter.ValueText)
                             ? new[] { (MemberName: member, ParameterName: parameter.Text) }
                             : Array.Empty<(string MemberName, string ParameterName)>())
@@ -216,6 +230,13 @@ public static class UnMarshaller
                 .DescendantNodes(x => x == record || x is ParameterListSyntax or ConstructorDeclarationSyntax)
                 .OfType<ParameterSyntax>()
                 .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text)),
+            {IsRecord: true, DeclaringSyntaxReferences.IsEmpty: true} => namedTypeSymbol.InstanceConstructors
+                .Where(x => x.DeclaredAccessibility is Accessibility.Public)
+                .Where(x => x.Parameters.All(y => namedTypeSymbol.GetMembersToObject().OfType<IPropertySymbol>().Any(z => z.Name == y.Name && SymbolEqualityComparer.Default.Equals(z.Type, y.Type))))
+                .OrderByDescending(x => x.Parameters.Length)
+                .Take(1)
+                .SelectMany(x => x.Parameters)
+                .Select(x => (MemberName: x.Name, ParameterName: x.Name.ToEscapedIdentifier())),
             _ => Array.Empty<(string, string)>()
         };
 
