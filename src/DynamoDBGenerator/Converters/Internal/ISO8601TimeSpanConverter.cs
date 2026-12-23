@@ -14,7 +14,7 @@ internal sealed class ISO8601TimeSpanConverter : IValueTypeConverter<TimeSpan>, 
         if (string.IsNullOrWhiteSpace(@string))
             return null;
 
-        if (@string[0] is not 'P')
+        if (@string.Contains('P') is false)
             return TimeSpan.TryParse(@string, CultureInfo.InvariantCulture, out var timespan) 
                 ? timespan 
                 : null;

@@ -12,11 +12,25 @@ public partial class CharTests : RecordMarshalAsserter<char>
     {
     }
 
-    [Fact(Skip = "TODO")]
+    [Fact]
     public void Unmarshall_EmptyString_ShouldThrow()
     {
         var act = () => ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue>
             { { nameof(Container<bool>.Element), new AttributeValue { S = "" } } });
+        act.Should().Throw<DynamoDBMarshallingException>();
+    }
+
+    [Fact]
+    public void Unmarshall_SeveralCharacters_ShouldThrow()
+    {
+        var act = () => ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue> { ["Element"] = new() { S = "AB" } });
+        act.Should().Throw<DynamoDBMarshallingException>();
+    }
+
+    [Fact]
+    public void Unmarshall_Number_ShouldThrow()
+    {
+        var act = () => ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue> { ["Element"] = new() { N = "1" } });
         act.Should().Throw<DynamoDBMarshallingException>();
     }
 
@@ -39,11 +53,25 @@ public partial class NullableCharTests : RecordMarshalAsserter<char?>
     {
     }
 
-    [Fact(Skip = "TODO")]
+    [Fact]
     public void Unmarshall_EmptyString_ShouldThrow()
     {
         var act = () => ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue>
             { { nameof(Container<bool>.Element), new AttributeValue { S = "" } } });
+        act.Should().Throw<DynamoDBMarshallingException>();
+    }
+
+    [Fact]
+    public void Unmarshall_SeveralCharacters_ShouldThrow()
+    {
+        var act = () => ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue> { ["Element"] = new() { S = "AB" } });
+        act.Should().Throw<DynamoDBMarshallingException>();
+    }
+
+    [Fact]
+    public void Unmarshall_Number_ShouldThrow()
+    {
+        var act = () => ContainerMarshaller.Unmarshall(new Dictionary<string, AttributeValue> { ["Element"] = new() { N = "1" } });
         act.Should().Throw<DynamoDBMarshallingException>();
     }
 

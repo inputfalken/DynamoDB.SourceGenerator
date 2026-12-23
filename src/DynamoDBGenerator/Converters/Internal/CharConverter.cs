@@ -7,7 +7,7 @@ internal sealed class CharConverter : IValueTypeConverter<char>, IStaticSingleto
 {
     public char? Read(AttributeValue attributeValue)
     {
-        return attributeValue.S.Length > 0 ? attributeValue.S[0] : null;
+        return attributeValue.S is [var @char] ? @char : null;
     }
 
     public AttributeValue Write(char element)

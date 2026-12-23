@@ -11,6 +11,17 @@ public partial class TimeSpanTests : RecordMarshalAsserter<TimeSpan>
     {
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-15_000_000)]
+    [InlineData(long.MinValue)]
+    public void Unmarshall_Negative_IsReadBack(long ticks)
+    {
+        var element = new Container<TimeSpan>(new TimeSpan(ticks));
+
+        ContainerMarshaller.Unmarshall(ContainerMarshaller.Marshall(element)).Should().Be(element);
+    }
+
     protected override Container<TimeSpan> UnmarshallImplementation(Dictionary<string, AttributeValue> attributeValues)
     {
         return ContainerMarshaller.Unmarshall(attributeValues);
