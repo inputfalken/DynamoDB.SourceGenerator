@@ -89,6 +89,10 @@ public class DiagnosticTests
         "'Host': 'Converter' on 'Changed' is not supported, remove it"
     )]
     [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { [DynamoDBRangeKey(\"SK\"), DynamoDBProperty(typeof(Converter))] public int Created { get; set; } }",
+        "'Host': 'Converter' on 'Created' is not supported, remove it"
+    )]
+    [InlineData(
         "[DynamoDBMarshaller] public partial class Host { public Queue<int> Jobs { get; set; } }",
         "'Host': 'System.Collections.Generic.Queue<int>' is not supported, add a custom converter for it"
     )]
@@ -114,7 +118,23 @@ public class DiagnosticTests
     )]
     [InlineData(
         "[DynamoDBMarshaller] public partial record Host([property: DynamoDBIgnore] string Name);",
-        "'Host': 'Host' has no constructor that can be called with the values that are read"
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = Math.Abs(count); } }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(AttributeName = \"Name\")] public string First { get; set; } public string Name { get; set; } }",
+        "'Host': 'Host' has several members with the attribute name 'Name': First, Name"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial record Host([property: DynamoDBProperty(\"Name\")] string First, string Name);",
+        "'Host': 'Host' has several members with the attribute name 'Name': First, Name"
     )]
     public void RunGenerators_UnsupportedType_ReportsReason(string source, string message)
     {
@@ -216,6 +236,10 @@ public class DiagnosticTests
     [InlineData("[DynamoDBMarshaller] public partial class Host { public A1.A2.A3.A4.A5.A6.A7.A8.A9.A10.A11 Value { get; set; } } public class A1 { public class A2 { public class A3 { public class A4 { public class A5 { public class A6 { public class A7 { public class A8 { public class A9 { public class A10 { public class A11 { public int Value { get; set; } } } } } } } } } } } }")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { public Values<int> Value { get; set; } } public class Values<T> : IReadOnlyList<T> { public static implicit operator Values<T>(T[] items) => null; public T this[int index] => default; public int Count => 0; public IEnumerator<T> GetEnumerator() => null; System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => null; }")]
     [InlineData("[DynamoDBMarshaller] public partial record Host(int Id, [property: DynamoDBIgnore] string Name = null, params int[] @class);")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int total, int count = 0) { Count = total; } }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(\"pk\")] public string Id { get; set; } public string pk => Id; }")]
+    [InlineData("[DynamoDBMarshaller(ArgumentType = typeof(Range))] public partial class Host; public record Range([property: DynamoDBProperty(\"Age\")] int Min, [property: DynamoDBProperty(\"Age\")] int Max);")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBPolymorphicType(\"a\", typeof(Converter))] public int Count { get; set; } }")]
     public void RunGenerators_SupportedType_ReportsNothing(string source)
     {
         RunGenerators(source).Diagnostics.Should().BeEmpty();

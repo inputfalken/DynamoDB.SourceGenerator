@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Exceptions;
 namespace DynamoDBGenerator.Internal;
 
@@ -17,13 +18,28 @@ public static class ExceptionHelper
         return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "The data member is not supposed to be null, to allow this; make the data member nullable.");
     }
 
-    public static DynamoDBMarshallingException SetContainsNull(string? memberName)
+    public static DynamoDBMarshallingException NotReadable(AttributeValue attributeValue, string? memberName)
+    {
+        return MarshallHelper.IsNullOrEmpty(attributeValue) ? NotNull(memberName) : NotReadable(memberName);
+    }
+
+    internal static DynamoDBMarshallingException NotReadable(string? memberName)
+    {
+        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it.");
+    }
+
+    public static DynamoDBMarshallingException MembersOfNull(string memberName)
+    {
+        return new DynamoDBMarshallingException(memberName, "The data member is null, so its members can not be used in an expression.");
+    }
+
+    internal static DynamoDBMarshallingException SetContainsNull(string? memberName)
     {
         // A set has no element positions to report, hence [UNKNOWN].
         return new DynamoDBMarshallingException($"{memberName}[UNKNOWN]", "A set can not contain null, DynamoDB does not allow null elements in sets.");
     }
 
-    public static DynamoDBMarshallingException SetIsEmpty(string? memberName)
+    internal static DynamoDBMarshallingException SetIsEmpty(string? memberName)
     {
         return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null.");
     }

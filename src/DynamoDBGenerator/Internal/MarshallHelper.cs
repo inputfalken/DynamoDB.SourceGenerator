@@ -61,6 +61,20 @@ public static class MarshallHelper
             : attributeValue;
     }
 
+    public static Dictionary<string, AttributeValue>? GetMapOrNull(AttributeValue? attributeValue, string? dataMember)
+    {
+        return IsNullOrEmpty(attributeValue)
+            ? null
+            : attributeValue.M ?? throw ExceptionHelper.NotReadable(dataMember);
+    }
+
+    public static bool IsNullOrEmpty([NotNullWhen(false)] AttributeValue? attributeValue)
+    {
+        return attributeValue is null
+            or { NULL: true }
+            or { S: null, N: null, BOOL: null, M: null, L: null, SS: null, NS: null, B: null, BS: null };
+    }
+
     public static AttributeValue FromDictionary<T, TArgument>(
         IEnumerable<KeyValuePair<string, T>> dictionary,
         TArgument argument,
@@ -193,7 +207,7 @@ public static class MarshallHelper
             if (number is null)
                 throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
 
-            set.Add(TNumber.Parse(number, CultureInfo.InvariantCulture));
+            set.Add(ParseNumber<TNumber>(number, dataMember));
         }
 
         return set;
@@ -202,7 +216,7 @@ public static class MarshallHelper
     private static TSet ToNullableNumberSet<TNumber, TSet>(
         List<string?> numbers,
         Func<int, TSet> factory,
-        string? _
+        string? dataMember
     )
         where TSet : ICollection<TNumber?>
         where TNumber : struct, INumber<TNumber>
@@ -215,10 +229,18 @@ public static class MarshallHelper
             if (number is null)
                 set.Add(null);
             else
-                set.Add(TNumber.Parse(number, CultureInfo.InvariantCulture));
+                set.Add(ParseNumber<TNumber>(number, dataMember));
         }
 
         return set;
+    }
+
+    private static TNumber ParseNumber<TNumber>(string number, string? dataMember)
+        where TNumber : struct, INumber<TNumber>
+    {
+        return TNumber.TryParse(number, CultureInfo.InvariantCulture, out var result)
+            ? result
+            : throw ExceptionHelper.NotReadable($"{dataMember}[UNKNOWN]");
     }
 
     public static ISet<string> ToStringISet(List<string> ss, string? dataMember)
@@ -304,7 +326,7 @@ public static class MarshallHelper
             if (se is null)
                 throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
 
-            set.Add(TNumber.Parse(se, CultureInfo.InvariantCulture));
+            set.Add(ParseNumber<TNumber>(se, dataMember));
         }
 
         return set;
@@ -328,10 +350,10 @@ public static class MarshallHelper
         return ToNullableNumberSet<TNumber, HashSet<TNumber?>>(ns, i => new HashSet<TNumber?>(i), dataMember);
     }
 
-    public static SortedSet<TNumber?> ToNullableNumberSortedSet<TNumber>(List<string?> ns, string? _)
+    public static SortedSet<TNumber?> ToNullableNumberSortedSet<TNumber>(List<string?> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return new SortedSet<TNumber?>(ns.Select(x => x is null ? (TNumber?)null : TNumber.Parse(x, CultureInfo.InvariantCulture)));
+        return new SortedSet<TNumber?>(ns.Select(x => x is null ? (TNumber?)null : ParseNumber<TNumber>(x, dataMember)));
     }
 
     public static ILookup<string, T> ToLookup<T, TArgument>(
@@ -351,10 +373,12 @@ public static class MarshallHelper
             Func<AttributeValue, TArgument, string, T> resultSelector
         )
         {
-            foreach (var (key, (attributeValue, i)) in dictionary.SelectMany(
-                         static x => x.Value.L.Select(static (x, i) => (x, y: i)), static (x, y) => (x.Key, y)))
-                yield return new KeyValuePair<string, T>(key,
-                    resultSelector(attributeValue, argument, $"{dataMember}[{key}][{i}]"));
+            foreach (var (key, value) in dictionary)
+            {
+                var elements = value.L ?? throw ExceptionHelper.NotReadable(value, $"{dataMember}[{key}]");
+                for (var i = 0; i < elements.Count; i++)
+                    yield return new KeyValuePair<string, T>(key, resultSelector(elements[i], argument, $"{dataMember}[{key}][{i}]"));
+            }
         }
     }
 

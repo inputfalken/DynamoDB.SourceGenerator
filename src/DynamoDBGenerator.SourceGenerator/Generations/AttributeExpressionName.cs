@@ -7,11 +7,10 @@ namespace DynamoDBGenerator.SourceGenerator.Generations;
 public static class AttributeExpressionName
 {
     private const string ConstructorAttributeName = "nameRef";
-    private const string ConstructorSetName = "set";
-    private const string SetFieldName = "___set___";
+    private const string UsedNames = "___usedNames___";
     internal const string Suffix = "Names";
     private const string AccessedName = "global::System.Collections.Generic.KeyValuePair<string, string>";
-    private const string AccessedNames = $"global::System.Collections.Generic.HashSet<{AccessedName}>";
+    private const string AccessedNames = $"global::System.Collections.Generic.IEnumerable<{AccessedName}>";
 
     internal static IEnumerable<string> CreateClasses(DynamoDBMarshallerArguments[] arguments, MarshallerOptions options) =>
         CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => options.TrackerTypeName(x, Suffix), x => CreateStruct(x, options));
@@ -26,17 +25,16 @@ public static class AttributeExpressionName
             .Select(x =>
             {
                 var ternaryExpressionName =
-                    $"{ConstructorAttributeName} is null ? {@$"""#{x.DDB.AttributeName}"""}: {@$"$""{{{ConstructorAttributeName}}}.#{x.DDB.AttributeName}"""}";
+                    $"{ConstructorAttributeName} is null ? {@$"""{x.DDB.Placeholder}"""}: {@$"$""{{{ConstructorAttributeName}}}.{x.DDB.Placeholder}"""}";
                 return x.IsUnknown
-                    ? $"{x.DDB.DataMember.NameAsPrivateField} = new (() => new ({ternaryExpressionName}, {ConstructorSetName}));"
+                    ? $"{x.DDB.DataMember.NameAsPrivateField} = new (() => new ({ternaryExpressionName}));"
                     : $"{x.DDB.DataMember.NameAsPrivateField} = new (() => {ternaryExpressionName});";
             })
-            .Append($"{SetFieldName} = {ConstructorSetName};")
             .Append(
                 $@"{self} = new(() => {ConstructorAttributeName} ?? throw new global::System.NotImplementedException(""Root element AttributeExpressionName reference.""));");
 
         foreach (var fieldAssignment in
-                 $"public {structName}(string? {ConstructorAttributeName}, {AccessedNames} {ConstructorSetName})"
+                 $"public {structName}(string? {ConstructorAttributeName})"
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
@@ -44,38 +42,26 @@ public static class AttributeExpressionName
             yield return member;
 
         yield return $"private readonly global::System.Lazy<string> {self};";
-        yield return $"private readonly {AccessedNames} {SetFieldName};";
 
         var yields = dataMembers
             .SelectMany(YieldSelector)
             .DefaultIfEmpty("yield break;");
 
-        foreach (var s in
-                 $"global::System.Collections.Generic.IEnumerable<{AccessedName}> {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}()"
-                     .CreateScope(yields))
+        foreach (var s in $"internal {AccessedNames} {UsedNames}()".CreateScope(yields))
             yield return s;
+
+        yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.Distinct({UsedNames}());";
 
         yield return $"public override string ToString() => {self}.Value;";
     }
 
-    private static IEnumerable<string> YieldSelector(
-        (bool IsUnknown, DynamoDbDataMember DDB) x)
+    private static IEnumerable<string> YieldSelector((bool IsUnknown, DynamoDbDataMember DDB) x)
     {
-        var localVariable = x.DDB.DataMember.NameAsLocalVariable;
-        if (x.IsUnknown)
-        {
-            var scope =
-                $@"if (new {AccessedName}(""#{x.DDB.AttributeName}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
-                    .CreateScope($"yield return {localVariable};")
-                    .Concat(
-                        $"foreach (var x in (this.{x.DDB.DataMember.NameAsIdentifier} as {AttributeExpressionNameTrackerInterface}).{AttributeExpressionNameTrackerInterfaceAccessedNames}())"
-                            .CreateScope("yield return x;"));
-            return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(scope);
-        }
+        var name = $"yield return new {AccessedName}(\"{x.DDB.Placeholder}\", {x.DDB.AttributeNameLiteral});";
 
-        return
-            $@"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated && new {AccessedName}(""#{x.DDB.AttributeName}"", ""{x.DDB.AttributeName}"") is var {localVariable} && {SetFieldName}.Add({localVariable}))"
-                .CreateScope($"yield return {localVariable};");
+        return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(x.IsUnknown
+            ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{UsedNames}())".CreateScope("yield return x;").Prepend(name)
+            : new[] { name });
     }
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
@@ -95,6 +81,6 @@ public static class AttributeExpressionName
     internal static string RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         var typeName = options.QualifiedTrackerTypeName(typeIdentifier, Suffix);
-        return $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null, new {AccessedNames}());";
+        return $"public {typeName} {AttributeExpressionNameTrackerMethodName}() => new {typeName}(null);";
     }
 }

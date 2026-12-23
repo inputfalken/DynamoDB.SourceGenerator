@@ -11,7 +11,7 @@ public static class AttributeExpressionValue
     internal const string Suffix = "Values";
 
     private const string ValueProvider = "valueIdProvider";
-    private const string UsedKeys = "___usedKeys___";
+    private const string ValuesOfNull = "___valuesOfNull___";
 
     // The compiler names an explicitly implemented method after its interface, and writes tuples as `ValueTuple`.
     private static readonly SymbolDisplayFormat MetadataName = SymbolDisplayFormat.FullyQualifiedFormat
@@ -68,13 +68,14 @@ public static class AttributeExpressionValue
         foreach (var yield in yields)
             yield return yield;
 
-        var usedKeys = dataMembers
+        const string throwMembersOfNull = $"throw {ExceptionHelper.MembersOfNullExceptionMethod}(dataMember);";
+        var valuesOfNull = dataMembers
             .SelectMany(x => $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(x.IsUnknown
-                ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{UsedKeys}())".CreateScope("yield return x;")
-                : new[] { $"yield return {x.DDB.DataMember.NameAsPrivateField}.Value;" }))
-            .Concat($"if ({self}.IsValueCreated)".CreateScope($"yield return {self}.Value;"));
+                ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{ValuesOfNull}(dataMember))".CreateScope(throwMembersOfNull)
+                : new[] { throwMembersOfNull }))
+            .Concat($"if ({self}.IsValueCreated)".CreateScope($"yield return new ({self}.Value, {AttributeValueUtilityFactory.Null});"));
 
-        foreach (var line in $"internal global::System.Collections.Generic.IEnumerable<string> {UsedKeys}()".CreateScope(usedKeys))
+        foreach (var line in $"internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>> {ValuesOfNull}(string dataMember)".CreateScope(valuesOfNull))
             yield return line;
 
         yield return $"public override string ToString() => {self}.Value;";
@@ -94,7 +95,7 @@ public static class AttributeExpressionValue
             return notNull;
 
         var whenNull = typeIdentifier.IsSupposedToBeNull
-            ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{UsedKeys}())".CreateScope($"yield return new (x, {AttributeValueUtilityFactory.Null});")
+            ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{ValuesOfNull}(\"{x.DDB.DataMember.Name}\"))".CreateScope("yield return x;")
             : new[] { typeIdentifier.ReturnNullOrThrow($"nameof({accessPattern})") };
 
         return $"if ({accessPattern} is not null)".CreateScope(notNull).Concat("else".CreateScope(whenNull));
