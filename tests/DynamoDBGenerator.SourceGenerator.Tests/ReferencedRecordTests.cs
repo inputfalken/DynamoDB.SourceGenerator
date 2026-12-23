@@ -14,6 +14,8 @@ public class ReferencedRecordTests
     [InlineData("public record Contract(string Id, int @class);")]
     [InlineData("public record Contract(string Id, int Total) { public Contract(string id) : this(id, 0) { } }")]
     [InlineData("public record Base(string Id); public record Contract(string Id, int Total) : Base(Id);")]
+    [InlineData("public record Contract { public required string Id { get; init; } public Contract() { } public Contract(string Id) { this.Id = Id; } }")]
+    [InlineData("public record Contract { public required string Id { get; init; } public int Total { get; } public Contract() { } public Contract(string Id, int Total) { this.Id = Id; this.Total = Total; } }")]
     [InlineData("public class Contract { public string Url { get; set; } = null!; public Contract() { } public Contract(int Url) { } }")]
     public void RunGenerators_TypeFromOtherAssembly_Compiles(string contract)
     {

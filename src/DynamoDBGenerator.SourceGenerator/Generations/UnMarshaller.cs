@@ -23,10 +23,11 @@ public static class UnMarshaller
         {
             var arguments = TryGetMatchedConstructorArguments(type)
                 .Where(x => assignments.Any(y => y.DDB.DataMember.Name == x.DataMember))
+                .GroupBy(x => x.ParameterName, (_, x) => x.First())
                 .ToArray();
 
             if (type is INamedTypeSymbol named && named.InstanceConstructors.Any(IsCallable) is false)
-                throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that can be called with the values that are read");
+                throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members");
 
             var resolve = assignments
                 .GroupJoin(
@@ -35,6 +36,10 @@ public static class UnMarshaller
                     x => x.DataMember,
                     (x, y) => (x.MethodCall, x.DDB, ParameterName: y.Select(z => z.ParameterName).FirstOrDefault())
                 )
+                // The compiler demands that `required` members are set, even when the constructor does it.
+                .SelectMany(x => x.ParameterName is not null && x.DDB.DataMember.IsRequired
+                    ? new[] { x, x with { ParameterName = null } }
+                    : new[] { x })
                 .GroupBy(x => x.ParameterName is not null)
                 .OrderByDescending(x => x.Key)
                 .Select(x =>
@@ -47,8 +52,9 @@ public static class UnMarshaller
             foreach (var valueTuple in resolve)
                 yield return valueTuple;
 
-            bool IsCallable(IMethodSymbol constructor) => constructor.Parameters
-                .All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && IsReadOnlyMember(x.Name) is false));
+            bool IsCallable(IMethodSymbol constructor) =>
+                arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@')))
+                && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && IsReadOnlyMember(x.Name) is false));
 
             // Its value would be saved, but replaced by the default of the parameter when it is read.
             bool IsReadOnlyMember(string parameter) => assignments
@@ -220,9 +226,10 @@ public static class UnMarshaller
                 .Select(
                     x => x.DescendantNodes()
                         .OfType<AssignmentExpressionSyntax>()
+                        .OrderBy(y => y.Right is BinaryExpressionSyntax)
                         .SelectMany(y => AssignedMember(y.Left) is { } member
                                          && (y.Right is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } coalesce ? coalesce.Left : y.Right) is IdentifierNameSyntax { Identifier: var parameter }
-                                         && ctor.Parameters.Any(z => z.Name == parameter.ValueText)
+                                         && ctor.Parameters.Any(z => z.Name == parameter.ValueText && (z.IsOptional is false || y.Right is IdentifierNameSyntax || IsAssignable(member) is false))
                             ? new[] { (MemberName: member, ParameterName: parameter.Text) }
                             : Array.Empty<(string MemberName, string ParameterName)>())
                 )
@@ -244,6 +251,14 @@ public static class UnMarshaller
                 .Select(x => (MemberName: x.Name, ParameterName: x.Name.ToEscapedIdentifier())),
             _ => Array.Empty<(string, string)>()
         };
+
+        // The fallback would replace a saved null, so the member is set after the constructor when that is possible.
+        bool IsAssignable(string member) => namedTypeSymbol.GetMembersToObject().Where(x => x.Name == member).Any(x => x switch
+        {
+            IPropertySymbol property => Types.DataMember.FromProperty(property).IsAssignable,
+            IFieldSymbol field => Types.DataMember.FromField(field).IsAssignable,
+            _ => false
+        });
 
         static string? AssignedMember(ExpressionSyntax expression) => expression switch
         {

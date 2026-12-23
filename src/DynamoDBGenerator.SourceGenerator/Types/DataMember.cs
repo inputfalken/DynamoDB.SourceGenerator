@@ -56,4 +56,6 @@ public readonly struct DataMember
     public string NameAsPrivateField { get; }
     public string NameAsLocalVariable { get; }
     public bool IsAssignable { get; }
+
+    public bool IsRequired => BaseSymbol is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true };
 }

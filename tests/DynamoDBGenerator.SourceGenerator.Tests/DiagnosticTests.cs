@@ -118,11 +118,15 @@ public class DiagnosticTests
     )]
     [InlineData(
         "[DynamoDBMarshaller] public partial record Host([property: DynamoDBIgnore] string Name);",
-        "'Host': 'Host' has no constructor that can be called with the values that are read"
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members"
     )]
     [InlineData(
         "[DynamoDBMarshaller] public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = Math.Abs(count); } }",
-        "'Host': 'Host' has no constructor that can be called with the values that are read"
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members"
+    )]
+    [InlineData(
+        "[DynamoDBMarshaller] public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }",
+        "'Host': 'Host' has no constructor that takes the values that are read and assigns them to their members"
     )]
     [InlineData(
         "[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(AttributeName = \"Name\")] public string First { get; set; } public string Name { get; set; } }",

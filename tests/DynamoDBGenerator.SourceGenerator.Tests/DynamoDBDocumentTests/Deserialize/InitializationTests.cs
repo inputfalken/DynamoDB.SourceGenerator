@@ -8,6 +8,9 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.DynamoDBDocumentTests.Deserial
 [DynamoDBMarshaller(EntityType = typeof(ObjectInitializerMixedWithConstructorClass))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorClassWithMixedName))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithFallback))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithSharedParameter))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithRequiredMember))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithFallbackForSettableMember))]
 [DynamoDBMarshaller(EntityType = typeof(InlinedRecord))]
 [DynamoDBMarshaller(EntityType = typeof(ExplicitConstructorRecord))]
 [DynamoDBMarshaller(EntityType = typeof(InlineRecordWithNestedRecord))]
@@ -98,6 +101,32 @@ public partial class InitializationTests
 
         result.Id.Should().Be("a");
         result.Count.Should().Be(5);
+    }
+
+    [Fact]
+    public void Unmarshall_ParameterThatSetsTwoMembers_UsesDirectAssignment()
+    {
+        var result = ConstructorWithSharedParameterMarshaller.Unmarshall(ConstructorWithSharedParameterMarshaller.Marshall(new ConstructorWithSharedParameter(null)));
+
+        result.Name.Should().BeNull();
+        result.Display.Should().Be("Unknown");
+    }
+
+    [Fact]
+    public void Unmarshall_ConstructorSetsRequiredMember_UsesSavedValues()
+    {
+        var result = ConstructorWithRequiredMemberMarshaller.Unmarshall(ConstructorWithRequiredMemberMarshaller.Marshall(new ConstructorWithRequiredMember("a", 5) { Name = "a" }));
+
+        result.Name.Should().Be("a");
+        result.Count.Should().Be(5);
+    }
+
+    [Fact]
+    public void Unmarshall_FallbackForSettableMember_KeepsSavedNull()
+    {
+        var attributeValues = ConstructorWithFallbackForSettableMemberMarshaller.Marshall(new ConstructorWithFallbackForSettableMember { Name = null });
+
+        ConstructorWithFallbackForSettableMemberMarshaller.Unmarshall(attributeValues).Name.Should().BeNull();
     }
 
     [Fact]
@@ -227,4 +256,41 @@ public class ConstructorWithFallback
 
     public string Id { get; }
     public int Count { get; }
+}
+
+public class ConstructorWithSharedParameter
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithSharedParameter(string? name)
+    {
+        Display = name ?? "Unknown";
+        Name = name;
+    }
+
+    public string Display { get; }
+    public string? Name { get; }
+}
+
+public class ConstructorWithRequiredMember
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithRequiredMember(string name, int count)
+    {
+        Name = name;
+        Count = count;
+    }
+
+    public required string Name { get; init; }
+    public int Count { get; }
+}
+
+public class ConstructorWithFallbackForSettableMember
+{
+    [DynamoDBMarshallerConstructor]
+    public ConstructorWithFallbackForSettableMember(string? name = null)
+    {
+        Name = name ?? "Unknown";
+    }
+
+    public string? Name { get; set; }
 }
