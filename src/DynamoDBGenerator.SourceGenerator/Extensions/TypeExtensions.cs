@@ -36,12 +36,6 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
-        const int maxDepth = 10;
-
-        // A generic type whose members nest it in itself expands into new types forever.
-        if (Depth(type) > maxDepth)
-            throw new NotSupportedException($"'{type.ToDisplayString()}' is nested too deeply, only {maxDepth} levels of generic types are supported");
-
         if (SingleGeneric.CreateInstance(type) is { } singleGeneric)
             return singleGeneric;
 
@@ -49,13 +43,6 @@ public static class TypeExtensions
             return keyValueGeneric;
 
         return new UnknownType(type);
-
-        static int Depth(ITypeSymbol? type) => type switch
-        {
-            IArrayTypeSymbol array => 1 + Depth(array.ElementType),
-            INamedTypeSymbol named => 1 + named.TypeArguments.Append(named.ContainingType).Max(Depth),
-            _ => 0
-        };
     }
 
     public static void ThrowIfTooLong(this string name, TypeIdentifier type)
@@ -84,6 +71,12 @@ public static class TypeExtensions
 
     public static DynamoDbDataMember[] GetDynamoDbProperties(this ITypeSymbol symbol)
     {
+        const int maxDepth = 10;
+
+        // A generic type whose members nest it in itself expands into new types forever.
+        if (Depth(symbol) > maxDepth)
+            throw new NotSupportedException($"'{symbol.ToDisplayString()}' is nested too deeply, only {maxDepth} levels of generic types are supported");
+
         // A special rule when it comes to Tuples.
         // If we remove this we will get duplicated DataMembers when tuples are being used.
         var items = symbol is INamedTypeSymbol { IsTupleType: true } namedTypeSymbol
@@ -103,6 +96,14 @@ public static class TypeExtensions
         return items
             .Select(x => new DynamoDbDataMember(x, DynamoDbDataMember.GetDynamoDbAttributes(x.BaseSymbol)))
             .ToArray();
+
+        static int Depth(ITypeSymbol? type) => type switch
+        {
+            IArrayTypeSymbol array => 1 + Depth(array.ElementType),
+            INamedTypeSymbol { IsTupleType: true } tuple => 1 + tuple.TupleElements.Select(x => Depth(x.Type)).DefaultIfEmpty().Max(),
+            INamedTypeSymbol named => (named.TypeArguments.IsEmpty ? 0 : 1) + named.TypeArguments.Append(named.ContainingType).Max(Depth),
+            _ => 0
+        };
     }
 
     public static IEnumerable<ISymbol> GetMembersToObject(this ITypeSymbol typeSymbol)

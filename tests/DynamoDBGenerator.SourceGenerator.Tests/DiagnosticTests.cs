@@ -180,6 +180,8 @@ public class DiagnosticTests
     [InlineData("[DynamoDBMarshaller(ArgumentType = typeof((Queue<int> Jobs, System.Collections.Immutable.ImmutableArray<string> Tags)))] public partial class Host;")]
     [InlineData("[DynamoDBMarshaller(ArgumentType = typeof(Tuple<string, int>))] public partial class Host;")]
     [InlineData("[DynamoDBMarshaller] public partial class Host { [DynamoDBProperty(StoreAsEpoch = false, Converter = null)] public DateTime Created { get; set; } }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public List<List<List<List<List<List<List<List<List<List<List<int>>>>>>>>>>> Value { get; set; } }")]
+    [InlineData("[DynamoDBMarshaller] public partial class Host { public A1.A2.A3.A4.A5.A6.A7.A8.A9.A10.A11 Value { get; set; } } public class A1 { public class A2 { public class A3 { public class A4 { public class A5 { public class A6 { public class A7 { public class A8 { public class A9 { public class A10 { public class A11 { public int Value { get; set; } } } } } } } } } } } }")]
     public void RunGenerators_SupportedType_ReportsNothing(string source)
     {
         RunGenerators(source).Diagnostics.Should().BeEmpty();
