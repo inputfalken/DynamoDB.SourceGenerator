@@ -60,8 +60,6 @@ internal static partial class Marshaller
 
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        typeIdentifier.AnnotatedName.ThrowIfTooLong(typeIdentifier);
-
         if (options.TryWriteConversion(typeIdentifier.TypeSymbol, ParamReference) is {} conversion)
             return Method(conversion).ToConversion();
 

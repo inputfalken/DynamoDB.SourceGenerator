@@ -129,7 +129,7 @@ public static class AttributeExpressionValue
                 .ToArray()
             : Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB)>();
 
-        $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.TypeSymbol.ToDisplayString(MetadataName)}>.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}".ThrowIfTooLong(typeIdentifier);
+        $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.TypeSymbol.ToDisplayString(MetadataName).Replace(", ", ",")}>.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}".ThrowIfTooLong(typeIdentifier);
 
         var structName = options.TrackerTypeName(typeIdentifier, Suffix);
         var interfaceName = InterfaceName(typeIdentifier);

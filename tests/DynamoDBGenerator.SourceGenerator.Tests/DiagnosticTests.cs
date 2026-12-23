@@ -160,6 +160,26 @@ public class DiagnosticTests
             .EndWith("is too long, use a record or a shorter tuple instead");
     }
 
+    [Fact(Timeout = 30_000)]
+    public async Task RunGenerators_WideExpandingType_ReportsReason()
+    {
+        const string source = "[DynamoDBMarshaller] public partial class Host { public Node<int> Node { get; set; } } public class Node<T> { public Node<(T, T, T, T, T)> Next { get; set; } }";
+
+        var result = await Task.Run(() => RunGenerators(source), TestContext.Current.CancellationToken);
+
+        result.Diagnostics.Should().ContainSingle().Which.GetMessage().Should().EndWith("is too long, use a record or a shorter tuple instead");
+    }
+
+    [Theory]
+    [InlineData(59, 0)]
+    [InlineData(60, 1)]
+    public void RunGenerators_LongTupleArgument_ReportsReasonAboveLimit(int count, int expected)
+    {
+        var tuple = string.Join(", ", Enumerable.Range(1, count).Select(x => $"int A{x}"));
+
+        RunGenerators($"[DynamoDBMarshaller(ArgumentType = typeof(({tuple})))] public partial class Host;").Diagnostics.Should().HaveCount(expected);
+    }
+
     [Fact]
     public void RunGenerators_WarningsAreDisabled_ReportsError()
     {

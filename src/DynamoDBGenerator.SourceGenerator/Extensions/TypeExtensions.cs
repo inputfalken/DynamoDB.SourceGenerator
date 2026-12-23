@@ -36,19 +36,19 @@ public static class TypeExtensions
 
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
-        if (SingleGeneric.CreateInstance(type) is { } singleGeneric)
-            return singleGeneric;
+        var typeIdentifier = SingleGeneric.CreateInstance(type) as TypeIdentifier
+                             ?? KeyValueGeneric.CreateInstance(type) as TypeIdentifier
+                             ?? new UnknownType(type);
 
-        if (KeyValueGeneric.CreateInstance(type) is { } keyValueGeneric)
-            return keyValueGeneric;
+        typeIdentifier.AnnotatedName.ThrowIfTooLong(typeIdentifier);
 
-        return new UnknownType(type);
+        return typeIdentifier;
     }
 
     public static void ThrowIfTooLong(this string name, TypeIdentifier type)
     {
-        // Longer names give CS7013.
-        if (Encoding.UTF8.GetByteCount(name) > 1023)
+        // CS7013 is given above 1023, and the compiler adds characters for lambdas and iterators.
+        if (Encoding.UTF8.GetByteCount(name) > 1013)
             throw new NotSupportedException($"The name of '{type.TypeSymbol.ToDisplayString()}' is too long, use a record or a shorter tuple instead");
     }
 
