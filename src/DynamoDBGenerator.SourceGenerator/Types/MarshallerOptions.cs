@@ -34,7 +34,7 @@ public sealed class MarshallerOptions
     private MarshallerOptions(
         INamedTypeSymbol originalType,
         INamedTypeSymbol convertersType,
-        IEnumerable<(string Name, string Reference, ITypeSymbol Type)> converters,
+        IEnumerable<(string Name, string? Interface, ITypeSymbol Type)> converters,
         int enumStrategy,
         IEnumerable<DynamoDBMarshallerArguments> arguments
     )
@@ -43,7 +43,7 @@ public sealed class MarshallerOptions
             .GroupBy(x => x.Type, SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
-                x => x.Count() is 1 ? x.First().Reference : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
+                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
                 SymbolEqualityComparer.Default
             );
         GetDynamoDbProperties = TypeExtensions.CacheFactory(
@@ -223,11 +223,21 @@ public sealed class MarshallerOptions
         string TryParse(string? type, string result) => $"{type}.TryParse({number}, global::System.Globalization.CultureInfo.InvariantCulture, out var {result})";
     }
 
-    public string? TryWriteConversion(ITypeSymbol typeSymbol, string elementParam)
+    private string? ConverterOrNull(TypeIdentifier type)
     {
+        if (Converters.TryGetValue(type.TypeSymbol, out var converter) is false)
+            return null;
+
+        var reference = $"{ParamReference}.{ConvertersProperty}.{converter.Name}";
+        return converter.Interface is null ? reference : $"(({converter.Interface}<{type.AnnotatedString.TrimEnd('?')}>){reference})";
+    }
+
+    public string? TryWriteConversion(TypeIdentifier typeIdentifier, string elementParam)
+    {
+        var typeSymbol = typeIdentifier.TypeSymbol;
         // Converters comes first so that you your customized converters are always prioritized.
-        if (Converters.TryGetValue(typeSymbol, out var match))
-            return $"{match}.Write({elementParam})";
+        if (ConverterOrNull(typeIdentifier) is { } converter)
+            return $"{converter}.Write({elementParam})";
 
         if (typeSymbol.TypeKind is TypeKind.Enum)
         {
@@ -248,8 +258,8 @@ public sealed class MarshallerOptions
     public string? TryReadConversion(TypeIdentifier typeIdentifier, string attributeValueParam)
     {
         // Converters comes first so that you your customized converters are always prioritized.
-        if (Converters.TryGetValue(typeIdentifier.TypeSymbol, out var match))
-            return $"{match}.Read({attributeValueParam})";
+        if (ConverterOrNull(typeIdentifier) is { } converter)
+            return $"{converter}.Read({attributeValueParam})";
 
         if (typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum)
         {
@@ -269,7 +279,7 @@ public sealed class MarshallerOptions
     }
 
 
-    private Dictionary<ISymbol?, string> Converters { get; }
+    private Dictionary<ISymbol?, (string Name, string? Interface)> Converters { get; }
 
     public IEnumerable<string> ClassDeclaration
     {
@@ -300,7 +310,7 @@ public sealed class MarshallerOptions
         return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments);
     }
 
-    private static (string Name, string Reference, ITypeSymbol Type)? ConverterDataMemberOrNull(ISymbol symbol)
+    private static (string Name, string? Interface, ITypeSymbol Type)? ConverterDataMemberOrNull(ISymbol symbol)
     {
         return symbol switch
         {
@@ -310,17 +320,16 @@ public sealed class MarshallerOptions
             _ => null
         };
 
-        (string, string, ITypeSymbol)? FromType(ITypeSymbol type)
+        (string, string?, ITypeSymbol)? FromType(ITypeSymbol type)
         {
             if (type.Interfaces.Concat(type.AllInterfaces).Prepend(type).FirstOrDefault(Predicate) is not INamedTypeSymbol converter)
                 return null;
 
-            var reference = $"{ParamReference}.{ConvertersProperty}.{symbol.Name.ToEscapedIdentifier()}";
             // Members of the type can hide those that implement the interface.
             var isHidden = converter.GetMembers().Any(x => type.FindImplementationForInterfaceMember(x) is IMethodSymbol method
                 && (method.MethodKind is MethodKind.ExplicitInterfaceImplementation || SymbolEqualityComparer.Default.Equals(method.ContainingType, type) is false));
 
-            return (symbol.Name, isHidden ? $"((global::{converter.ContainingNamespace.ToDisplayString()}.{converter.Name}<{converter.TypeArguments[0].TypeIdentifier().AnnotatedString.TrimEnd('?')}>){reference})" : reference, converter.TypeArguments[0]);
+            return (symbol.Name, isHidden ? $"global::{converter.ContainingNamespace.ToDisplayString()}.{converter.Name}" : null, converter.TypeArguments[0]);
         }
 
         static bool Predicate(ITypeSymbol x)

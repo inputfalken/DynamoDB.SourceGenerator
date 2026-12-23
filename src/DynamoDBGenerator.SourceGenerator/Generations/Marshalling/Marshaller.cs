@@ -60,7 +60,7 @@ internal static partial class Marshaller
 
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        if (options.TryWriteConversion(typeIdentifier.TypeSymbol, ParamReference) is {} conversion)
+        if (options.TryWriteConversion(typeIdentifier, ParamReference) is {} conversion)
             return Method(conversion).ToConversion();
 
         return typeIdentifier switch

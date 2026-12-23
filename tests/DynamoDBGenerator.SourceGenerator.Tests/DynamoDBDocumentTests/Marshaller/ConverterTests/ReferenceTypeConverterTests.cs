@@ -96,9 +96,17 @@ public class TextBuilderConverter : ExplicitConverter
     public AttributeValue Write(object _) => new() { S = "Hidden" };
 }
 
+public class UnusedConverter : IReferenceTypeConverter<int[,]>
+{
+    int[,]? IReferenceTypeConverter<int[,]>.Read(AttributeValue attributeValue) => null;
+
+    AttributeValue IReferenceTypeConverter<int[,]>.Write(int[,] element) => new();
+}
+
 public class LinkConverters : AttributeValueConverters
 {
     public LinkConverter LinkConverter { get; } = new();
     public VersionConverter VersionConverter { get; } = new();
     public TextBuilderConverter TextBuilderConverter { get; } = new();
+    public UnusedConverter UnusedConverter { get; } = new();
 }
