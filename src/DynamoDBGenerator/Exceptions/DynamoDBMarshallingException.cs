@@ -14,10 +14,13 @@ public class DynamoDBMarshallingException : InvalidOperationException
     public DynamoDBMarshallingException(string memberName, string message) : base($"{message} (Data member '{memberName}')")
     {
         MemberName = memberName;
+        Reason = message;
     }
 
     /// <summary>
     /// Gets the name of the data member associated with the exception.
     /// </summary>
     public string MemberName { get; }
+
+    internal string Reason { get; }
 }

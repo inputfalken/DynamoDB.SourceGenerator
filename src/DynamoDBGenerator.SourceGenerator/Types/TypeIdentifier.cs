@@ -76,8 +76,9 @@ public abstract record TypeIdentifier
             _ => $"{displayString}{suffix}"
         };
 
+        // A key is otherwise written as nullable in projects without nullable reference types.
         static string? TypeArguments(INamedTypeSymbol type) =>
-            type.TypeArguments.Length > 0 ? $"<{string.Join(", ", type.TypeArguments.Select(ToAnnotatedString))}>" : null;
+            type.TypeArguments.Length > 0 ? $"<{string.Join(", ", type.TypeArguments.Select((x, i) => ToAnnotatedString(i is 0 && x.NullableAnnotation is NullableAnnotation.None && KeyValueGeneric.IsSupported(type) ? x.WithNullableAnnotation(NullableAnnotation.NotAnnotated) : x)))}>" : null;
     }
 
     public string ReturnNullOrThrow(string dataMember)
@@ -124,18 +125,21 @@ public sealed record KeyValueGeneric : TypeIdentifier
         if (typeSymbol is not INamedTypeSymbol { TypeArguments.Length: 2 } type)
             return null;
 
-        SupportedType? supported = type.OriginalDefinition.ToDisplayString() switch
-        {
-            "System.Linq.ILookup<TKey, TElement>" => SupportedType.LookUp,
-            "System.Collections.Generic.Dictionary<TKey, TValue>"
-                or "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>"
-                or "System.Collections.Generic.IDictionary<TKey, TValue>" => SupportedType.Dictionary,
-            _ => null
-        };
-        return supported is null
-            ? null
-            : new KeyValueGeneric(typeSymbol, type.TypeArguments[0], type.TypeArguments[1], supported.Value);
+        return SupportedTypeOrNull(type) is { } supported
+            ? new KeyValueGeneric(typeSymbol, type.TypeArguments[0], type.TypeArguments[1], supported)
+            : null;
     }
+
+    internal static bool IsSupported(INamedTypeSymbol type) => SupportedTypeOrNull(type) is not null;
+
+    private static SupportedType? SupportedTypeOrNull(INamedTypeSymbol type) => type.OriginalDefinition.ToDisplayString() switch
+    {
+        "System.Linq.ILookup<TKey, TElement>" => SupportedType.LookUp,
+        "System.Collections.Generic.Dictionary<TKey, TValue>"
+            or "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>"
+            or "System.Collections.Generic.IDictionary<TKey, TValue>" => SupportedType.Dictionary,
+        _ => null
+    };
 }
 
 public sealed record SingleGeneric : TypeIdentifier

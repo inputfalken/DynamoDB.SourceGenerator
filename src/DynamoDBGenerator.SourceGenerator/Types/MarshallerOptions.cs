@@ -1,6 +1,7 @@
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Generations;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator.Attribute.DynamoDbMarshallerOptionsArgument;
 
 namespace DynamoDBGenerator.SourceGenerator.Types;
@@ -25,6 +26,7 @@ public sealed class MarshallerOptions
     public Func<ITypeSymbol, DynamoDbDataMember[]> GetDynamoDbProperties { get; }
     public string FullName { get; }
     public string FieldDeclaration { get; }
+    public IReadOnlyList<string> ObsoleteDiagnosticIds { get; }
 
     public string NamespacePrefix { get; }
     public bool IsUnknown(TypeIdentifier typeIdentifier) => typeIdentifier is UnknownType && IsConvertable(typeIdentifier) is false;
@@ -50,7 +52,22 @@ public sealed class MarshallerOptions
             SymbolEqualityComparer.IncludeNullability,
             TypeExtensions.GetDynamoDbProperties
         );
-        var isMarshalled = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies, SymbolEqualityComparer.Default)
+        var marshalledTypes = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies, SymbolEqualityComparer.Default)
+            .ToArray();
+        ObsoleteDiagnosticIds = marshalledTypes
+            .Where(IsUnknown)
+            .SelectMany(x => x.TypeSymbol.GetMembersToObject())
+            .Concat(marshalledTypes.Select(x => x.TypeSymbol).Append(originalType).Append(convertersType).SelectMany(WithContainingTypes))
+            .SelectMany(x => x.GetAttributes())
+            .Where(x => x.AttributeClass is { Name: nameof(ObsoleteAttribute), ContainingNamespace.Name: nameof(System) })
+            .SelectMany(x => x.NamedArguments)
+            .Where(x => x.Key is "DiagnosticId")
+            .Select(x => x.Value.Value)
+            .OfType<string>()
+            .Where(SyntaxFacts.IsValidIdentifier)
+            .Distinct()
+            .ToArray();
+        var isMarshalled = marshalledTypes
             .Any(x => BaseTypes(x.TypeSymbol).Prepend(x.TypeSymbol).Contains(originalType, SymbolEqualityComparer.Default));
         var marshalledMembers = isMarshalled
             ? GetDynamoDbProperties(originalType)
@@ -177,6 +194,12 @@ public sealed class MarshallerOptions
     {
         for (var baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)
             yield return baseType;
+    }
+
+    private static IEnumerable<ISymbol> WithContainingTypes(ITypeSymbol type)
+    {
+        for (var containing = type; containing is not null; containing = containing.ContainingType)
+            yield return containing;
     }
 
     public string? TryInstantiate()

@@ -4,6 +4,8 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <IsPackable>true</IsPackable>
+        <IsAotCompatible>true</IsAotCompatible>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <PackageVersion>0.0.0</PackageVersion>
         <Title>DynamoDBGenerator</Title>
         <Authors>Robert Andersson</Authors>
