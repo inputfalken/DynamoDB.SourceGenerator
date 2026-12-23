@@ -172,12 +172,15 @@ public static class UnMarshaller
             _ => $"{Value} is null || {Value}.NULL is true"
         };
 
+        static string ReadCollection(string attribute) =>
+            $"{Value}.{attribute} is {{ Count: > 0 }} elements ? elements : {AttributeValueUtilityFactory.EmptyOrThrow}({Value}.{attribute}, {Value}.Is{attribute}Set, {Value}, {DataMember})";
+
         CodeFactory ToElements(string factoryMethod, string attribute, TypeIdentifier element) =>
-            Method($"{factoryMethod}({Value}.{attribute} ?? {ThrowNotReadable}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(element, "a", "d", options, "o")})")
+            Method($"{factoryMethod}({ReadCollection(attribute)}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o, d) => {InvokeUnmarshallMethod(element, "a", "d", options, "o")})")
                 .ToConversion(element);
 
         CodeFactory ToSet(string elementKind, string attribute, TypeIdentifier element, string? typeArgument) =>
-            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{typeIdentifier.TypeSymbol.Name}{typeArgument}({Value}.{attribute} ?? {ThrowNotReadable}, {DataMember})")
+            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{typeIdentifier.TypeSymbol.Name}{typeArgument}({ReadCollection(attribute)}, {DataMember})")
                 .ToConversion();
     }
 

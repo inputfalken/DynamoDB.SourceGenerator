@@ -99,6 +99,7 @@ internal static class Constants
             public const string GetAttributeValueOrNull = $"{ClassName}.GetAttributeValueOrNull";
             public const string GetMapOrNull = $"{ClassName}.GetMapOrNull";
             public const string IsNullOrEmpty = $"{ClassName}.IsNullOrEmpty";
+            public const string EmptyOrThrow = $"{ClassName}.EmptyOrThrow";
         }
         public static class ExceptionHelper
         {
