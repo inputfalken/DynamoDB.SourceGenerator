@@ -106,7 +106,7 @@ public sealed partial class IndexKeyTests
     [MemberData(nameof(KeysWithSeveralAttributes))]
     public void Keys_PartWithSeveralAttributes_ReportsArgumentAndIndex(Func<object> createKeys, string argument, string index) =>
         createKeys.Should().ThrowExactly<NotSupportedException>()
-            .WithMessage($"Argument '{argument}' is not supported for index '{index}', because that part of the key has several attributes.");
+            .WithMessage($"Argument '{argument}' can not be used for the index '{index}', because that part of the key has several attributes.");
 
     [Fact]
     public void Keys_OtherPartHasSeveralAttributes_WritesPartWithOne()

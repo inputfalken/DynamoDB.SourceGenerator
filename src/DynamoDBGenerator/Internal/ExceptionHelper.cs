@@ -40,12 +40,12 @@ public static class ExceptionHelper
 
     internal static DynamoDBMarshallingException SetContainsNull(string? memberName)
     {
-        return new DynamoDBMarshallingException(UnknownElementOf(memberName), "A set can not contain null, DynamoDB does not allow null elements in sets.");
+        return new DynamoDBMarshallingException(UnknownElementOf(memberName), "A set can not contain null, because DynamoDB does not allow it.");
     }
 
     internal static DynamoDBMarshallingException SetIsEmpty(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null.");
+        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "A set can not be empty, because DynamoDB does not allow it. To store no values, make the data member nullable and set it to null.");
     }
 
     internal static DynamoDBMarshallingException KeyIsNull(string? memberName)
@@ -55,7 +55,7 @@ public static class ExceptionHelper
 
     internal static DynamoDBMarshallingException NumberOutOfRange(string memberName, IFormattable number)
     {
-        return new DynamoDBMarshallingException(memberName, $"The number '{number.ToString(null, CultureInfo.InvariantCulture)}' can not be stored, DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125, positive or negative. To store it in another way, add a custom converter.");
+        return new DynamoDBMarshallingException(memberName, $"The number '{number.ToString(null, CultureInfo.InvariantCulture)}' can not be stored, because DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125, positive or negative. To store it in another way, add a custom converter.");
     }
 
     internal static DynamoDBMarshallingException HalfOfSurrogatePair(char character)
@@ -65,7 +65,7 @@ public static class ExceptionHelper
 
     public static NotSupportedException KeyHasSeveralAttributes(string index, string argumentName)
     {
-        return new NotSupportedException($"Argument '{argumentName}' is not supported for index '{index}', because that part of the key has several attributes.");
+        return new NotSupportedException($"Argument '{argumentName}' can not be used for the index '{index}', because that part of the key has several attributes.");
     }
 
     public static DynamoDBMarshallingException KeysArgumentNotNull(string memberName, string argumentName)
@@ -96,7 +96,7 @@ public static class ExceptionHelper
     // Only called by code that 2.x generated.
     public static Exception ShouldNeverHappen()
     {
-        return new UnreachableException("Should never happen.");
+        return new UnreachableException("The generated code reached a state that should not be possible.");
     }
 
     public static ArgumentOutOfRangeException MissMatchedIndex(string paramName, string value)

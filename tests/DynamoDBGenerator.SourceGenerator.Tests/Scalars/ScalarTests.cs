@@ -179,7 +179,7 @@ public sealed class ScalarTests
     [MemberData(nameof(UnstorableNumbers))]
     public void Marshall_NumberOutsideRangeOfDynamoDB_ReportsMember(Action marshall) =>
         marshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The number '*' can not be stored, DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125*")
+            .WithMessage("The number '*' can not be stored, because DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125*")
             .Which.MemberName.Should().Be("Element");
 
     [Theory]

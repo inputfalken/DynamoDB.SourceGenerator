@@ -57,7 +57,7 @@ public sealed class MarshallerOptions
             .GroupBy(x => x.Type, SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
-                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}. Keep only one, and set the property of a default converter to replace it"),
+                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}. Keep only one, and set the property of a default converter to replace it."),
                 SymbolEqualityComparer.Default
             );
         var properties = new Dictionary<ITypeSymbol, DynamoDbDataMember[]>(SymbolEqualityComparer.IncludeNullability);

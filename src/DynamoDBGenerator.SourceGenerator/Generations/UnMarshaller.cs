@@ -36,7 +36,7 @@ public static class UnMarshaller
                 .Prepend(candidates)
                 .Prepend(withoutFallbacks)
                 .FirstOrDefault(HasConstructor)
-                ?? throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor must be public or internal, and that of a class or struct also needs [DynamoDBMarshallerConstructor]");
+                ?? throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor must be public or internal, and that of a class or struct also needs [DynamoDBMarshallerConstructor].");
 
             var resolve = assignments
                 .GroupJoin(

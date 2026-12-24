@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
 
 public sealed class UnsupportedTypeTests
 {
-    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor must be public or internal, and that of a class or struct also needs [DynamoDBMarshallerConstructor]";
+    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor must be public or internal, and that of a class or struct also needs [DynamoDBMarshallerConstructor].";
 
     [Fact]
     public void RunGenerators_UnsupportedMember_ReportsErrorOnTypeName()
@@ -66,7 +66,7 @@ public sealed class UnsupportedTypeTests
     [InlineData("Queue<int>", "'System.Collections.Generic.Queue<int>' is not supported, add a custom converter for it")]
     [InlineData("System.Collections.Immutable.ImmutableArray<string>", "'System.Collections.Immutable.ImmutableArray<string>' is not supported, add a custom converter for it")]
     [InlineData("System.Collections.Immutable.ImmutableHashSet<string>", "'System.Collections.Immutable.ImmutableHashSet<string>' is not supported, add a custom converter for it")]
-    [InlineData("HashSet<Guid>", "'System.Collections.Generic.HashSet<System.Guid>' is not supported, only sets of strings or numbers are")]
+    [InlineData("HashSet<Guid>", "'System.Collections.Generic.HashSet<System.Guid>' is not supported, its elements must be strings or numbers")]
     [InlineData("Dictionary<int, string>", "'System.Collections.Generic.Dictionary<int, string>' is not supported, its keys must be strings")]
     [InlineData("int[,]", "'int[*,*]' is not supported, use a jagged array instead")]
     [InlineData("IShape", $"'IShape' {NoConstructor}")]
@@ -120,7 +120,7 @@ public sealed class UnsupportedTypeTests
     {
         foreach (var attribute in (string[])["DynamoDBHashKey", "DynamoDBRangeKey", "DynamoDBLocalSecondaryIndexRangeKey(\"Index\")", "DynamoDBGlobalSecondaryIndexHashKey(\"Index\")", "DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")"])
             Messages($"[DynamoDBMarshaller] public partial class Host {{ [{attribute}] public {type} Value {{ get; set; }} }} public class Address {{ public string City {{ get; set; }} }}")
-                .Should().Equal($"Could not generate a marshaller for 'Host': 'Value' can not be a key, because '{reportedType}' is not stored as a string, number or binary value. Remove the key attribute, or add a custom converter if the table has this key");
+                .Should().Equal($"Could not generate a marshaller for 'Host': 'Value' can not be a key, because '{reportedType}' is not stored as a string, number or binary value. Remove the key attribute, or add a custom converter if the table has this key.");
     }
 
     [Theory]
@@ -132,8 +132,8 @@ public sealed class UnsupportedTypeTests
     [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string C { get; set; }", "Several indexes have the name 'Index'")]
     [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(\"Index\")] public string C { get; set; }", "Several indexes have the name 'Index'")]
     [InlineData("[DynamoDBHashKey, DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")] public string A { get; set; }", "'A' can not be both the partition key and the sort key of the index 'Index'")]
-    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(0, \"Index\")] public string K0 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(1, \"Index\")] public string K1 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(2, \"Index\")] public string K2 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(3, \"Index\")] public string K3 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(4, \"Index\")] public string K4 { get; set; }", "The index 'Index' has too many keys, DynamoDB allows at most 4 partition keys and 4 sort keys")]
-    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(0, \"Index\")] public string K0 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(1, \"Index\")] public string K1 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(2, \"Index\")] public string K2 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(3, \"Index\")] public string K3 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(4, \"Index\")] public string K4 { get; set; }", "The index 'Index' has too many keys, DynamoDB allows at most 4 partition keys and 4 sort keys")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(0, \"Index\")] public string K0 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(1, \"Index\")] public string K1 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(2, \"Index\")] public string K2 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(3, \"Index\")] public string K3 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(4, \"Index\")] public string K4 { get; set; }", "The index 'Index' has too many keys, because DynamoDB allows at most 4 partition keys and 4 sort keys")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(0, \"Index\")] public string K0 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(1, \"Index\")] public string K1 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(2, \"Index\")] public string K2 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(3, \"Index\")] public string K3 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(4, \"Index\")] public string K4 { get; set; }", "The index 'Index' has too many keys, because DynamoDB allows at most 4 partition keys and 4 sort keys")]
     [InlineData("[DynamoDBLocalSecondaryIndexRangeKey] public string A { get; set; }", "The index attribute on 'A' has no index name")]
     public void RunGenerators_KeysThatNoTableCanHave_ReportsThem(string members, string reason) =>
         Messages($"[DynamoDBMarshaller] public partial class Host {{ {members} }}").Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
@@ -334,7 +334,7 @@ public sealed class UnsupportedTypeTests
             [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host;
             public class Converters : AttributeValueConverters { public IValueTypeConverter<DateTime> UnixTime { get; } }
             """
-        ).Should().Equal("Could not generate a marshaller for 'Host': 'System.DateTime' has several converters: UnixTime, DateTimeConverter. Keep only one, and set the property of a default converter to replace it");
+        ).Should().Equal("Could not generate a marshaller for 'Host': 'System.DateTime' has several converters: UnixTime, DateTimeConverter. Keep only one, and set the property of a default converter to replace it.");
 
     [Theory]
     [InlineData("public class Converters : AttributeValueConverters { private IReferenceTypeConverter<Version> Version { get; } }", "Version", "System.Version", Label = "Private converter")]

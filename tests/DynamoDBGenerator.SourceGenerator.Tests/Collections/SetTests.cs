@@ -165,7 +165,7 @@ public sealed partial class SetTests
     [MemberData(nameof(EmptySets))]
     public void Marshall_EmptySet_SuggestsNullableMember(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null. (Data member 'Element')")
+            .WithMessage("A set can not be empty, because DynamoDB does not allow it. To store no values, make the data member nullable and set it to null. (Data member 'Element')")
             .Which.MemberName.Should().Be("Element");
 
     [Fact]
@@ -199,7 +199,7 @@ public sealed partial class SetTests
     [MemberData(nameof(SetsWithNull))]
     public void Marshall_NullInSet_ReportsThatSetsCanNotContainNull(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A set can not contain null, DynamoDB does not allow null elements in sets. (Data member 'Element[UNKNOWN]')")
+            .WithMessage("A set can not contain null, because DynamoDB does not allow it. (Data member 'Element[UNKNOWN]')")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
     public static IEnumerable<TheoryDataRow<Action>> SetsWithUnstorableNumber =>

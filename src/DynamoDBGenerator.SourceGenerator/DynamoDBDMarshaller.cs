@@ -100,7 +100,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                         compilation.GetTypeByMetadataName(Constants.DynamoDBGenerator.DynamoDBConverterFullName);
 
         if (converter is null)
-            throw new ArgumentException("Could not find converter implementation");
+            throw new ArgumentException($"The type '{Constants.DynamoDBGenerator.DynamoDBConverterFullName}' was not found");
 
         var arguments = Arguments(attributes, type).ToArray();
 
