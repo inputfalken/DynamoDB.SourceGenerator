@@ -3,35 +3,48 @@ using Amazon.DynamoDBv2.Model;
 namespace DynamoDBGenerator.Converters;
 
 /// <summary>
-/// Represents a converter for <see cref="AttributeValue"/> where <typeparamref name="T"/> must be a reference type.
+/// Defines how a reference type is stored in and read from DynamoDB.
 /// </summary>
+/// <remarks>
+/// Expose the converter as a property or field on the type in <see cref="Attributes.DynamoDbMarshallerOptionsAttribute.Converters"/>.
+/// The same instance is used for every conversion, so it must be thread-safe. For value types, use <see cref="IValueTypeConverter{T}"/>.
+/// </remarks>
 /// <typeparam name="T">
-/// The type to convert To and From.
+/// The type to convert.
 /// </typeparam>
+/// <example>
+///     <code>
+///         public class UriConverter : IReferenceTypeConverter&lt;Uri&gt;
+///         {
+///             public Uri? Read(AttributeValue attributeValue) =>
+///                 Uri.TryCreate(attributeValue.S, UriKind.Absolute, out var uri) ? uri : null;
+///
+///             public AttributeValue Write(Uri element) => new() { S = element.AbsoluteUri };
+///         }
+///     </code>
+/// </example>
 public interface IReferenceTypeConverter<T> where T : class
 {
     /// <summary>
-    /// A function responsible for converting <see cref="AttributeValue"/> towards <typeparamref name="T"/>.
+    /// Converts a stored value into <typeparamref name="T"/>.
     /// </summary>
     /// <param name="attributeValue">
-    /// The value map into <typeparamref name="T"/>.
+    /// The stored value. Missing values never reach the converter, and neither does a stored <c>NULL</c> when the data member is nullable.
     /// </param>
     /// <returns>
-    /// The <typeparamref name="T"/> or <see langword="null" />.
+    /// The converted value, or <see langword="null"/> when <paramref name="attributeValue"/> can not be converted.
+    /// Returning <see langword="null"/> makes the marshaller throw a <see cref="Exceptions.DynamoDBMarshallingException"/>, also for nullable data members.
     /// </returns>
-    /// <remarks>
-    /// You should return <see langword="null" /> if you're unable to perform the mapping.
-    /// </remarks>
     public T? Read(AttributeValue attributeValue);
     
     /// <summary>
-    /// A function responsible for converting <typeparamref name="T"/> towards <see cref="AttributeValue"/>
+    /// Converts <paramref name="element"/> into the value to store.
     /// </summary>
     /// <param name="element">
-    /// The value to write into an <see cref="AttributeValue"/>.
+    /// The value to store. Never <see langword="null"/>, because null values are handled before the converter is called.
     /// </param>
     /// <returns>
-    /// A mapped <see cref="AttributeValue"/>.
+    /// An <see cref="AttributeValue"/> that <see cref="Read"/> can convert back.
     /// </returns>
     public AttributeValue Write(T element);
 }

@@ -2,13 +2,17 @@ using System.Collections.Generic;
 namespace DynamoDBGenerator;
 
 /// <summary>
-/// Represents a tracker for attribute names used in DynamoDB expression.
+/// Tracks which attribute names an expression uses. Implemented by generated types that have a property for each data member.
 /// </summary>
+/// <remarks>
+/// Using a property in a string gives its placeholder, such as <c>#Name</c>.
+/// </remarks>
 public interface IAttributeExpressionNameTracker
 {
 
     /// <summary>
-    ///     An <see cref="IEnumerable{T}" /> whose elements are retrieved when the names have been programmatically accessed.
+    /// Gets the attribute names that have been used so far, by placeholder. Call it after the expressions are built.
     /// </summary>
+    /// <returns>Pairs of a placeholder and the attribute name that it stands for.</returns>
     public IEnumerable<KeyValuePair<string, string>> AccessedNames();
 }

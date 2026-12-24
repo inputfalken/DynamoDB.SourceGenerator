@@ -3,38 +3,59 @@ using Amazon.DynamoDBv2.Model;
 namespace DynamoDBGenerator;
 
 /// <summary>
-/// Represents a marshaller responsible for converting .NET based types into a format suitable for DynamoDB.
+/// Creates the key of a table or an index, for example to get, update or delete an item.
 /// </summary>
+/// <example>
+///     <code>
+///         [DynamoDBMarshaller]
+///         public partial record Order([property: DynamoDBHashKey] string CustomerId, [property: DynamoDBRangeKey] int Number);
+///
+///         var key = Order.OrderMarshaller.PrimaryKeyMarshaller.Keys("c1", 5);
+///         // { "CustomerId": { "S": "c1" }, "Number": { "N": "5" } }
+///     </code>
+/// </example>
 public interface IDynamoDBKeyMarshaller
 {
     /// <summary>
-    /// Marshalls both the <paramref name="partitionKey"/> and <paramref name="rangeKey"/> into AttributeValues
+    /// Creates a key from a partition key and a range key.
     /// </summary>
-    /// <param name="partitionKey">The partition key to be marshalled.</param>
-    /// <param name="rangeKey">The range key to be marshalled.</param>
-    /// <returns>A Dictionary containing marshalled AttributeValues for both keys.</returns>
+    /// <param name="partitionKey">The value of the partition key.</param>
+    /// <param name="rangeKey">The value of the range key.</param>
+    /// <returns>Both key values by attribute name.</returns>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value is null or has another type than its data member.</exception>
+    /// <exception cref="System.InvalidOperationException">The table or index has no such key.</exception>
     public Dictionary<string, AttributeValue> Keys(object partitionKey, object rangeKey);
 
     /// <summary>
-    /// Marshalls a partition key into AttributeValues
+    /// Creates a key from only a partition key, for tables and indexes without a range key.
     /// </summary>
-    /// <param name="key">The partition key to be marshalled.</param>
-    /// <returns>A Dictionary containing marshalled AttributeValues for the partition key.</returns>
+    /// <param name="key">The value of the partition key.</param>
+    /// <returns>The key value by attribute name.</returns>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">The value is null or has another type than its data member.</exception>
+    /// <exception cref="System.InvalidOperationException">The type has no partition key.</exception>
     public Dictionary<string, AttributeValue> PartitionKey(object key);
 
     /// <summary>
-    /// Marshalls a range key into AttributeValues
+    /// Creates only the range key part of a key.
     /// </summary>
-    /// <param name="key">The range key to be marshalled.</param>
-    /// <returns>A Dictionary containing marshalled AttributeValues for the range key.</returns>
+    /// <param name="key">The value of the range key.</param>
+    /// <returns>The key value by attribute name.</returns>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">The value is null or has another type than its data member.</exception>
+    /// <exception cref="System.InvalidOperationException">The table or index has no range key.</exception>
     public Dictionary<string, AttributeValue> RangeKey(object key);
 }
 
-/// <inheritdoc cref="IDynamoDBKeyMarshaller"/>
+/// <summary>
+/// Creates the key of a secondary index, for example to continue a query on the index together with the primary key.
+/// </summary>
+/// <remarks>
+/// The methods throw an <see cref="System.ArgumentOutOfRangeException"/> when no index has the name <see cref="Index"/>,
+/// and a <see cref="System.NotSupportedException"/> when the requested part of the key has several attributes.
+/// </remarks>
 public interface IDynamoDBIndexKeyMarshaller : IDynamoDBKeyMarshaller
 {
     /// <summary>
-    /// Gets the index associated with the marshalling process.
+    /// Gets the name of the index that the keys are created for.
     /// </summary>
     public string Index { get; }
 }

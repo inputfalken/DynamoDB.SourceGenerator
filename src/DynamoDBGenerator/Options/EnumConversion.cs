@@ -1,58 +1,42 @@
-using System;
-
 namespace DynamoDBGenerator.Options;
 
 /// <summary>
-///     The strategy to persist and read <see cref="Enum" />.
+/// Specifies how enums are stored and read.
 /// </summary>
+/// <remarks>
+/// With <c>enum OrderStatus { New = 1, Paid = 2 }</c>, the value <c>OrderStatus.Paid</c> is stored like this:
+/// <list type="table">
+///   <listheader><term>Conversion</term><description>Stored as</description></listheader>
+///   <item><term><see cref="Number"/></term><description>The number <c>2</c></description></item>
+///   <item><term><see cref="Name"/>, <see cref="CaseInsensitiveName"/></term><description>The string <c>Paid</c></description></item>
+///   <item><term><see cref="LowerCaseName"/></term><description>The string <c>paid</c></description></item>
+///   <item><term><see cref="UpperCaseName"/></term><description>The string <c>PAID</c></description></item>
+/// </list>
+/// </remarks>
 public enum EnumConversion
 {
     /// <summary>
-    ///     <para>
-    ///         Use the underlying numeric value.
-    ///     </para>
+    /// Stores the underlying number, so names can be changed but numbers can not.
     /// </summary>
     Number = 1,
 
     /// <summary>
-    ///     <para>
-    ///         Use the name representation by calling <see cref="Enum.ToString()" />.
-    ///     </para>
-    ///     <remarks>
-    ///         This will be case sensitive when parsing the <see cref="Enum" />.
-    ///     </remarks>
+    /// Stores the name, such as <c>Paid</c>. Reading is case-sensitive.
     /// </summary>
     Name = 2,
 
     /// <summary>
-    ///     <para>
-    ///         Use the name representation by calling <see cref="Enum.ToString()" />.
-    ///     </para>
-    ///     <remarks>
-    ///         This will be case insensitive when parsing the <see cref="Enum" />.
-    ///     </remarks>
+    /// Stores the name, such as <c>Paid</c>. Reading ignores case.
     /// </summary>
     CaseInsensitiveName = 3,
 
     /// <summary>
-    ///     <para>
-    ///         Use the name representation by calling <see cref="Enum.ToString()" /> followed by
-    ///         <see cref="string.ToLowerInvariant()" />.
-    ///     </para>
-    ///     <remarks>
-    ///         This will be case insensitive when parsing the <see cref="Enum" />.
-    ///     </remarks>
+    /// Stores the name in lower case, such as <c>paid</c>. Reading ignores case.
     /// </summary>
     LowerCaseName = 4,
 
     /// <summary>
-    ///     <para>
-    ///         Use the name representation by calling <see cref="Enum.ToString()" /> followed by
-    ///         <see cref="string.ToUpperInvariant()" />.
-    ///     </para>
-    ///     <remarks>
-    ///         This will be case insensitive when parsing the <see cref="Enum" />.
-    ///     </remarks>
+    /// Stores the name in upper case, such as <c>PAID</c>. Reading ignores case.
     /// </summary>
     UpperCaseName = 5
 }
