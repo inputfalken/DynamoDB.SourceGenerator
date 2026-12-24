@@ -70,6 +70,24 @@ public sealed class SupportedTypeTests
         GeneratorRun.Diagnose("[DynamoDBMarshaller] public partial class Host { public int Id { get; set; } } [DynamoDBMarshaller] public partial class HOST { public int Id { get; set; } }")
             .Should().BeEmpty();
 
+    [Fact]
+    public void RunGenerators_UnusedStaticConverter_Compiles() =>
+        GeneratorRun.Diagnose(
+            """
+            [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public int Id { get; set; } }
+            public class Converters : AttributeValueConverters { public static IReferenceTypeConverter<Version> Shared { get; } }
+            """
+        ).Should().BeEmpty();
+
+    [Fact]
+    public void RunGenerators_OtherBaseConstructorTakesSameNumberOfArguments_Compiles() =>
+        GeneratorRun.Diagnose(
+            """
+            [DynamoDBMarshaller] public partial class Host : Base { [DynamoDBMarshallerConstructor] public Host(int number = 1) : base(number) { } }
+            public class Base { public string Kind { get; } = "x"; public int Count { get; set; } public Base(int count) => Count = count; public Base(string kind) => Kind = kind; }
+            """
+        ).Should().BeEmpty();
+
     [Theory]
     [InlineData("public abstract class Converters : AttributeValueConverters { public Converters() { } }", Label = "Abstract")]
     [InlineData("public class Converters : AttributeValueConverters { private Converters() { } public static Converters Create() => new(); }", Label = "Private constructor")]

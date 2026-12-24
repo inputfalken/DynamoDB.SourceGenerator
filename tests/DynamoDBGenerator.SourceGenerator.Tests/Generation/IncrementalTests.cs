@@ -58,6 +58,16 @@ public sealed class IncrementalTests
         Label = "Field that a property of a record uses"
     )]
     [InlineData(
+        "public partial class Item(int a = 1); public partial class Item { public int B { get; } = 1; public int C { get; set; } = a; }",
+        "public partial class Item(int a = 1); public partial class Item { public int B { get; } = a; public int C { get; set; } = 1; }",
+        Label = "Property initializers in another part of a class"
+    )]
+    [InlineData(
+        "public class Item { public int A { get => 1; } public Item(int a = 1) { } }",
+        "public class Item { public int A { get => field; } public Item(int a = 1) { } }",
+        Label = "Property that gets a field"
+    )]
+    [InlineData(
         "public record Item(int A) : Base(1); public record Base { public int A { get; set; } public Base(int a) => A = a; }",
         "public record Item(int A) : Base(A); public record Base { public int A { get; set; } public Base(int a) => A = a; }",
         Label = "Argument for the base type"

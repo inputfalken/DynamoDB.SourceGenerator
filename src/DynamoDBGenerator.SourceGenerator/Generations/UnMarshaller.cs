@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
@@ -80,18 +81,18 @@ public static class UnMarshaller
                 bool IsCallable(IMethodSymbol constructor) =>
                     constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
                     && arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@') && options.IsImplicit(assignments.First(z => z.DDB.DataMember.Name == x.DataMember).DDB.DataMember.TypeIdentifier.TypeSymbol, y.Type)))
-                    && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && SetsReadOnlyMember(constructor, x.Name, Enumerable.Empty<IMethodSymbol>()) is false));
+                    && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && SetsReadOnlyMember(constructor, x.Name, new HashSet<(IMethodSymbol, string)>()) is false));
 
                 // Its value would be saved, but replaced by the default of the parameter when it is read.
-                bool SetsReadOnlyMember(IMethodSymbol constructor, string parameter, IEnumerable<IMethodSymbol> callers) => assignments
+                bool SetsReadOnlyMember(IMethodSymbol constructor, string parameter, HashSet<(IMethodSymbol, string)> visited) => assignments
                     .Select(x => x.DDB.DataMember)
                     .Where(x => x.IsAssignable is false && x.IsComputed is false && arguments.All(y => y.DataMember != x.Name))
                     .Any(x => string.Equals(x.Name, parameter, StringComparison.OrdinalIgnoreCase)
                               || AssignedMembers(constructor).Any(y => y.Member == x.Name && y.Value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(z => z.Identifier.ValueText == parameter)))
                     // Constructors that call each other in a circle are only reported by the compiler.
-                    || PassedOn(constructor, parameter)
-                        .Where(x => callers.Contains(x.Constructor, SymbolEqualityComparer.Default) is false)
-                        .Any(x => SetsReadOnlyMember(x.Constructor, x.Parameter, callers.Append(constructor)));
+                    || PassedOn(constructor, parameter, options)
+                        .Where(visited.Add)
+                        .Any(x => SetsReadOnlyMember(x.Constructor, x.Parameter, visited));
             }
         }
 
@@ -253,7 +254,7 @@ public static class UnMarshaller
         // Should not need to be looked at when it's a RecordDeclarationSyntax
         return namedTypeSymbol switch
         {
-            _ when marked is { } ctor && (namedTypeSymbol.IsRecord && ctor.DeclaringSyntaxReferences.Any(x => x.GetSyntax() is TypeDeclarationSyntax)) is false => AssignedMembers(ctor)
+            _ when marked is { } ctor && (namedTypeSymbol.IsRecord && ctor.DeclaringSyntaxReferences.All(x => x.GetSyntax() is TypeDeclarationSyntax)) is false => AssignedMembers(ctor)
                 .SelectMany(x => (x.Value is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } coalesce ? coalesce.Left : x.Value) is IdentifierNameSyntax { Identifier: var parameter }
                                  && ctor.Parameters.Any(y => y.Name == parameter.ValueText)
                     ? new[] { (MemberName: x.Member, ParameterName: parameter.Text, HasFallback: x.Value is BinaryExpressionSyntax) }
@@ -275,7 +276,8 @@ public static class UnMarshaller
             {IsRecord: true, DeclaringSyntaxReferences.IsEmpty: true} => namedTypeSymbol.InstanceConstructors
                 .Where(x => x.DeclaredAccessibility is Accessibility.Public)
                 .Where(x => x.Parameters.All(y => namedTypeSymbol.GetMembersToObject().OfType<IPropertySymbol>().Any(z => z.Name == y.Name && SymbolEqualityComparer.Default.Equals(z.Type, y.Type))))
-                .OrderByDescending(x => x.Parameters.Count(y => IsReadOnly(y.Name)))
+                .OrderByDescending(x => SymbolEqualityComparer.Default.Equals(x, marked))
+                .ThenByDescending(x => x.Parameters.Count(y => IsReadOnly(y.Name)))
                 .ThenByDescending(IsPrimary)
                 .ThenBy(x => x.Parameters.Length)
                 .Take(1)
@@ -340,27 +342,30 @@ public static class UnMarshaller
                       && x.Parameters.Select(y => y.Type).SequenceEqual(constructor.Parameters.Select(y => y.Type), SymbolEqualityComparer.Default));
     }
 
-    private static IEnumerable<(IMethodSymbol Constructor, string Parameter)> PassedOn(IMethodSymbol constructor, string parameter)
+    private static IEnumerable<(IMethodSymbol Constructor, string Parameter)> PassedOn(IMethodSymbol constructor, string parameter, MarshallerOptions options)
     {
         return constructor.DeclaringSyntaxReferences
             .Select(x => x.GetSyntax())
             .SelectMany(x => x switch
             {
-                ConstructorDeclarationSyntax { Initializer: { } y } => Parameters(y.IsKind(SyntaxKind.ThisConstructorInitializer) ? constructor.ContainingType : constructor.ContainingType.BaseType, y.ArgumentList),
-                TypeDeclarationSyntax { BaseList: { } y } => y.Types.OfType<PrimaryConstructorBaseTypeSyntax>().SelectMany(z => Parameters(constructor.ContainingType.BaseType, z.ArgumentList)),
+                ConstructorDeclarationSyntax { Initializer: { } y } => Parameters(y, y.ArgumentList),
+                TypeDeclarationSyntax { BaseList: { } y } => y.Types.OfType<PrimaryConstructorBaseTypeSyntax>().SelectMany(z => Parameters(z, z.ArgumentList)),
                 _ => Enumerable.Empty<(IMethodSymbol, string)>()
             });
 
-        IEnumerable<(IMethodSymbol, string)> Parameters(INamedTypeSymbol? type, ArgumentListSyntax list) => (type?.InstanceConstructors ?? Enumerable.Empty<IMethodSymbol>())
-            .Where(x => x.Parameters.Length >= list.Arguments.Count && x.Parameters.Skip(list.Arguments.Count).All(y => y.IsOptional || y.IsParams))
-            .SelectMany(x => list.Arguments
-                .Select((y, i) => (Argument: y, Name: y.NameColon?.Name.Identifier.ValueText ?? x.Parameters[i].Name))
-                .Where(y => y.Argument.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(z => z.Identifier.ValueText == parameter))
-                .Select(y => (x, y.Name)));
+        IEnumerable<(IMethodSymbol, string)> Parameters(SyntaxNode call, ArgumentListSyntax list) => options.CalledMethodOrNull(call) is { } called
+            ? list.Arguments
+                .Select((x, i) => (Argument: x, Name: x.NameColon?.Name.Identifier.ValueText ?? called.Parameters[Math.Min(i, called.Parameters.Length - 1)].Name))
+                .Where(x => x.Argument.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(y => y.Identifier.ValueText == parameter))
+                .Select(x => (called, x.Name))
+            : Enumerable.Empty<(IMethodSymbol, string)>();
     }
 
     private static IEnumerable<(string Member, ExpressionSyntax Value)> AssignedMembers(IMethodSymbol constructor) =>
-        constructor.DeclaringSyntaxReferences.SelectMany(x => AssignedMembers(x.GetSyntax()));
+        constructor.DeclaringSyntaxReferences
+            // Every part of a type can use the parameters of its primary constructor.
+            .SelectMany(x => x.GetSyntax() is TypeDeclarationSyntax ? constructor.ContainingType.DeclaringSyntaxReferences : ImmutableArray.Create(x))
+            .SelectMany(x => AssignedMembers(x.GetSyntax()));
 
     private static IEnumerable<(string Member, ExpressionSyntax Value)> AssignedMembers(SyntaxNode declaration)
     {
