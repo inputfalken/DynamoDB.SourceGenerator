@@ -51,7 +51,7 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
     private static bool CanStoreParameter(SyntaxNode node) => node.Parent switch
     {
         RecordDeclarationSyntax => node is PropertyDeclarationSyntax or FieldDeclarationSyntax,
-        TypeDeclarationSyntax x when x.ParameterList is not null || x.Modifiers.Any(SyntaxKind.PartialKeyword) => node is PropertyDeclarationSyntax { Initializer: not null } or FieldDeclarationSyntax,
+        TypeDeclarationSyntax x when x.ParameterList is not null || x.Modifiers.Any(SyntaxKind.PartialKeyword) => node is FieldDeclarationSyntax,
         _ => false
     };
 }

@@ -11,12 +11,6 @@ public struct DynamoExpressionValueIncrementer
 #pragma warning disable CS1591
     private int _current;
 
-    public string GetNext()
-    {
-        unchecked
-        {
-            return $":p{++_current}";
-        }
-    }
+    public string GetNext() => $":p{++_current}";
 #pragma warning restore CS1591
 }

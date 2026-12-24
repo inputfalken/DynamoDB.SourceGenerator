@@ -46,9 +46,6 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
     {
         var (compilation, classDeclarationSyntax) = tuple;
 
-        if (classDeclarationSyntax.IsDefaultOrEmpty)
-            return;
-
         var code = new StringBuilder();
         // Roslyn ignores the casing of file names.
         var fileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -94,13 +91,13 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             .Where(x => x.Value.Kind is TypedConstantKind.Enum)
             .Select(x => x.Value.Value)
             .OfType<int?>()
-            .FirstOrDefault(x => x is not null) ?? ConversionStrategy.Number;
+            .FirstOrDefault() ?? ConversionStrategy.Number;
 
         var converter = marshallerOptionNamedArguments
                             .Where(x => x.Key is Converters)
                             .Select(x => x.Value.Value)
                             .OfType<INamedTypeSymbol>()
-                            .FirstOrDefault(x => x is not null) ??
+                            .FirstOrDefault() ??
                         compilation.GetTypeByMetadataName(Constants.DynamoDBGenerator.DynamoDBConverterFullName);
 
         if (converter is null)
