@@ -3,13 +3,18 @@ using Amazon.DynamoDBv2.Model;
 namespace DynamoDBGenerator;
 
 /// <summary>
-/// Represents a tracker for attribute values used in DynamoDB expression.
+/// Tracks which values an expression uses. Implemented by generated types that have a property for each data member.
 /// </summary>
-/// <typeparam name="TArgument">The type of argument used in DynamoDB operations.</typeparam>
+/// <remarks>
+/// Using a property, or the tracker itself for the whole argument, in a string gives its placeholder, such as <c>:p1</c>.
+/// </remarks>
+/// <typeparam name="TArgument">The type that holds the values.</typeparam>
 public interface IAttributeExpressionValueTracker<in TArgument>
 {
     /// <summary>
-    ///     An <see cref="IEnumerable{T}" /> whose elements are retrieved when the values have been programmatically accessed.
+    /// Gets the values that have been used so far, by placeholder. Call it after the expressions are built.
     /// </summary>
+    /// <param name="arg">The object to read the values from.</param>
+    /// <returns>Pairs of a placeholder and the value that it stands for.</returns>
     public IEnumerable<KeyValuePair<string, AttributeValue>> AccessedValues(TArgument arg);
 }

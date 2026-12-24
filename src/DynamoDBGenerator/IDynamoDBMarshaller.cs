@@ -3,46 +3,68 @@ using Amazon.DynamoDBv2.Model;
 namespace DynamoDBGenerator;
 
 /// <summary>
-/// Represents a marshaller responsible for converting objects of type <typeparamref name="TEntity"/> and <typeparamref name="TArgument"/>
-/// into a <see cref="Dictionary{TKey,TValue}"/> containing AttributeValues.
+/// Converts <typeparamref name="TEntity"/> to and from DynamoDB items, and creates its keys and expressions.
 /// </summary>
-/// <typeparam name="TEntity">The type of entity to be marshalled.</typeparam>
-/// <typeparam name="TArgument">The type of argument used for marshalling.</typeparam>
-/// <typeparam name="TEntityAttributeNameTracker">The type for tracking attribute names related to <typeparamref name="TEntity"/>.</typeparam>
-/// <typeparam name="TArgumentAttributeValueTracker">The type for tracking argument attribute values related to <typeparamref name="TArgument"/>.</typeparam>
+/// <remarks>
+/// Add <see cref="Attributes.DynamoDBMarshallerAttribute"/> to a type to generate an implementation.
+/// <list type="table">
+///   <listheader><term>To create</term><description>Use</description></listheader>
+///   <item><term>Items</term><description><see cref="Marshall"/> and <see cref="Unmarshall"/></description></item>
+///   <item><term>Keys</term><description><see cref="PrimaryKeyMarshaller"/> and <see cref="IndexKeyMarshaller"/></description></item>
+///   <item><term>Expressions</term><description><see cref="Extensions.DynamoDBMarshallerExtensions.ToAttributeExpression{T,TArg,TReferences,TArgumentReferences}"/></description></item>
+/// </list>
+/// </remarks>
+/// <typeparam name="TEntity">The type to save and load.</typeparam>
+/// <typeparam name="TArgument">The type that holds the values for expressions.</typeparam>
+/// <typeparam name="TEntityAttributeNameTracker">The generated type with the attribute names of <typeparamref name="TEntity"/>.</typeparam>
+/// <typeparam name="TArgumentAttributeValueTracker">The generated type with the values of <typeparamref name="TArgument"/>.</typeparam>
 public interface IDynamoDBMarshaller<TEntity, in TArgument, out TEntityAttributeNameTracker, out TArgumentAttributeValueTracker>
     where TEntityAttributeNameTracker : IAttributeExpressionNameTracker
     where TArgumentAttributeValueTracker : IAttributeExpressionValueTracker<TArgument>
 {
     /// <summary>
-    /// Creates a tracker for managing argument attribute values of type <typeparamref name="TArgument"/> for DynamoDB operations.
+    /// Creates a tracker for the values of <typeparamref name="TArgument"/> that expressions use.
     /// </summary>
-    /// <returns>A tracker for argument attribute values.</returns>
+    /// <returns>A new tracker without used values.</returns>
     public TArgumentAttributeValueTracker AttributeExpressionValueTracker();
 
     /// <summary>
-    /// Creates a tracker for managing attribute names related to <typeparamref name="TEntity"/>.
+    /// Creates a tracker for the attribute names of <typeparamref name="TEntity"/> that expressions use.
     /// </summary>
-    /// <returns>A tracker for attribute names.</returns>
+    /// <returns>A new tracker without used names.</returns>
     public TEntityAttributeNameTracker AttributeExpressionNameTracker();
 
     /// <summary>
-    /// Marshals an object of type <typeparamref name="TEntity"/> into a collection of AttributeValues.
+    /// Converts <paramref name="entity"/> into an item to save.
     /// </summary>
-    /// <param name="entity">The entity to be serialized.</param>
-    /// <returns>A Dictionary containing AttributeValues.</returns>
+    /// <remarks>
+    /// Reference types count as nullable in code where nullable reference types are disabled.
+    /// </remarks>
+    /// <param name="entity">The object to convert.</param>
+    /// <returns>The values by attribute name. Nullable data members that are null are left out.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="entity"/> is null.</exception>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value can not be stored, or is null without being nullable.</exception>
     public Dictionary<string, AttributeValue> Marshall(TEntity entity);
 
     /// <summary>
-    /// Unmarshalls a collection of AttributeValues into an object of type <typeparamref name="TEntity"/>.
+    /// Converts a loaded item into <typeparamref name="TEntity"/>.
     /// </summary>
-    /// <param name="attributes">The AttributeValues to be deserialized.</param>
-    /// <returns>An object of type <typeparamref name="TEntity"/>.</returns>
+    /// <param name="attributes">The values by attribute name, such as <c>GetItemResponse.Item</c>. Attributes without a data member are ignored.</param>
+    /// <returns>The converted object.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="attributes"/> is null.</exception>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value can not be converted, or is missing for a data member that is not nullable.</exception>
     public TEntity Unmarshall(Dictionary<string, AttributeValue> attributes);
 
-    /// <inheritdoc cref="IDynamoDBKeyMarshaller"/>
+    /// <summary>
+    /// Gets the marshaller for the primary key of the table, which <c>[DynamoDBHashKey]</c> and <c>[DynamoDBRangeKey]</c> define.
+    /// </summary>
     public IDynamoDBKeyMarshaller PrimaryKeyMarshaller { get; }
 
-    /// <inheritdoc cref="IDynamoDBKeyMarshaller"/> 
+    /// <summary>
+    /// Creates a marshaller for the key of a global or local secondary index, which the index attributes of the AWS SDK define.
+    /// </summary>
+    /// <param name="index">The name of the index. An unknown name throws when a key is created.</param>
+    /// <returns>A marshaller for the key of the index.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="index"/> is null.</exception>
     public IDynamoDBIndexKeyMarshaller IndexKeyMarshaller(string index);
 }

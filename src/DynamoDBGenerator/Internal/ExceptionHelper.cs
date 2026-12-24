@@ -14,9 +14,13 @@ namespace DynamoDBGenerator.Internal;
 public static class ExceptionHelper
 {
 #pragma warning disable CS1591
+    internal const string UnknownMember = "<UNKNOWN>";
+
+    internal static string UnknownElementOf(string? memberName) => $"{memberName}[UNKNOWN]";
+
     public static DynamoDBMarshallingException NotNull(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "The data member is not supposed to be null, to allow this; make the data member nullable.");
+        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "The data member is not supposed to be null, to allow this; make the data member nullable.");
     }
 
     public static DynamoDBMarshallingException NotReadable(AttributeValue? attributeValue, string? memberName)
@@ -26,7 +30,7 @@ public static class ExceptionHelper
 
     internal static DynamoDBMarshallingException NotReadable(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it.");
+        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it.");
     }
 
     public static DynamoDBMarshallingException MembersOfNull(string memberName)
@@ -36,18 +40,17 @@ public static class ExceptionHelper
 
     internal static DynamoDBMarshallingException SetContainsNull(string? memberName)
     {
-        // A set has no element positions to report, hence [UNKNOWN].
-        return new DynamoDBMarshallingException($"{memberName}[UNKNOWN]", "A set can not contain null, DynamoDB does not allow null elements in sets.");
+        return new DynamoDBMarshallingException(UnknownElementOf(memberName), "A set can not contain null, DynamoDB does not allow null elements in sets.");
     }
 
     internal static DynamoDBMarshallingException SetIsEmpty(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null.");
+        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null.");
     }
 
     internal static DynamoDBMarshallingException KeyIsNull(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A key can not be null, because it is the name of an attribute.");
+        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "A key can not be null, because it is the name of an attribute.");
     }
 
     internal static DynamoDBMarshallingException NumberOutOfRange(string memberName, IFormattable number)
@@ -57,7 +60,7 @@ public static class ExceptionHelper
 
     internal static DynamoDBMarshallingException HalfOfSurrogatePair(char character)
     {
-        return new DynamoDBMarshallingException("<UNKNOWN>", $"The character 'U+{(int)character:X4}' is half of a surrogate pair and can not be stored, because DynamoDB stores strings as UTF-8. Use a string for the whole pair.");
+        return new DynamoDBMarshallingException(UnknownMember, $"The character 'U+{(int)character:X4}' is half of a surrogate pair and can not be stored, because DynamoDB stores strings as UTF-8. Use a string for the whole pair.");
     }
 
     public static NotSupportedException KeyHasSeveralAttributes(string index, string argumentName)
