@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
 
 public sealed class UnsupportedTypeTests
 {
-    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]";
+    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor of a class or struct also needs [DynamoDBMarshallerConstructor]";
 
     [Fact]
     public void RunGenerators_UnsupportedMember_ReportsErrorOnTypeName()
@@ -295,6 +295,9 @@ public sealed class UnsupportedTypeTests
     [InlineData("public partial class Host { public int[] Values { get; } [DynamoDBMarshallerConstructor] public Host(params int[] values) { } }", Label = "Params parameter that is not assigned")]
     [InlineData("public partial class Host { public string Id { get; } public Host(string id) { Id = id; } }", Label = "Constructor without the attribute")]
     [InlineData("public partial class Host { public int Count { get; } public Host(int number = 1) => Count = number; }", Label = "Optional parameter without the attribute")]
+    [InlineData("public partial struct Host { public string Id { get; } public Host(string id) { Id = id; } }", Label = "Struct constructor without the attribute")]
+    [InlineData("public partial struct Host { public string Id { get; } public string Name { get; set; } public Host(string id) { Id = id; } }", Label = "Struct constructor without the attribute next to a settable member")]
+    [InlineData("public readonly partial struct Host(string id) { public readonly string Id = id; }", Label = "Primary constructor of a struct without the attribute")]
     [InlineData("public partial class Host { public int Count { get; private set; } public Host(int number = 1) { this.Count = Math.Abs(number); } }", Label = "Private setter and changed value without the attribute")]
     [InlineData("public partial class Host { public int Count { get; } public string Name { get; } public Host(int number = 1, string text = null) => (Count, Name) = (number, text); }", Label = "Optional parameters assigned at once without the attribute")]
     [InlineData("public partial class Host : Base { [DynamoDBMarshallerConstructor] public Host(int number = 1) : base(number) { } } public class Base { public int Count { get; } public Base(int value) => Count = value; }", Label = "Optional parameter passed to the base type")]
