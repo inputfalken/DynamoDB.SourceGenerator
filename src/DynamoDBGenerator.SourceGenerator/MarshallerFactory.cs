@@ -8,6 +8,8 @@ namespace DynamoDBGenerator.SourceGenerator;
 
 public static class MarshallerFactory
 {
+    private const string Instance = "___instance___";
+
     private static IEnumerable<string> CreateImplementations(
         DynamoDBMarshallerArguments[] arguments,
         MarshallerOptions options)
@@ -29,7 +31,14 @@ public static class MarshallerFactory
                 .Append(AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options))
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)
                 .Prepend(options.FieldDeclaration)
+                .Concat(InstanceDeclaration(implementationName))
                 .ScopeTo($"file sealed class {implementationName}: {InterfaceName(argument, options)}");
+        }
+
+        IEnumerable<string> InstanceDeclaration(string implementationName)
+        {
+            if (options.TryInstantiate() is { } instance)
+                yield return $"internal static readonly {implementationName} {Instance} = new({instance});";
         }
     }
 
@@ -51,8 +60,9 @@ public static class MarshallerFactory
             {
                 var declaration = $"public static {InterfaceName(x, options)} {options.AccessName(x).ToEscapedIdentifier()}";
 
-                return options.TryInstantiate() is { } instance
-                    ? $"{declaration} {{ get; }} = new {options.ImplementationName(x)}({instance});"
+                // Static fields of the user's type can be initialized before those that are generated in it.
+                return options.TryInstantiate() is not null
+                    ? $"{declaration} => {options.ImplementationName(x)}.{Instance};"
                     : $"{declaration}({options.FullName} options) => new {options.ImplementationName(x)}(options);";
             });
     }
