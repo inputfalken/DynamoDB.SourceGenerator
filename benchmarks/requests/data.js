@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798111193231,
+  "lastUpdate": 1798112878058,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Keys and Expressions": [
@@ -384,6 +384,54 @@ window.BENCHMARK_DATA = {
             "value": 72.72474343776703,
             "unit": "ns",
             "range": "± 1.1259007870273487"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a15a608acdd08e127df534107474bab76e64f9fd",
+          "message": "Remove dead code and use built-in .NET and Roslyn features (#279)\n\nDrop checks that can never fail, and replace own helpers with what the framework offers. Generated code no longer repeats null checks. Behavior stays the same.",
+          "timestamp": "2026-12-24T12:45:43+01:00",
+          "tree_id": "fdcef118507897dc3edac09b73d0158eeff07cd7",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/a15a608acdd08e127df534107474bab76e64f9fd"
+        },
+        "date": 1798112877463,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Expression_Update",
+            "value": 889.9444268544515,
+            "unit": "ns",
+            "range": "± 12.87071825674044"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Expression_Query",
+            "value": 1248.6487077985491,
+            "unit": "ns",
+            "range": "± 16.857067717120295"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Key_Primary",
+            "value": 52.46920416355133,
+            "unit": "ns",
+            "range": "± 0.809551290208663"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Key_Index",
+            "value": 132.03993697166442,
+            "unit": "ns",
+            "range": "± 1.4777312553780968"
           }
         ]
       }
