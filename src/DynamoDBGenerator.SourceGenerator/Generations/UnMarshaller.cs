@@ -293,7 +293,8 @@ public static class UnMarshaller
             if (parameter.Parent?.Parent is ConstructorDeclarationSyntax constructor)
                 return UsesParameter(constructor.Initializer)
                        || constructor.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(x => UsesParameter(x.ArgumentList) && CanAssign(x.Expression))
-                       || ((AssignsMember(constructor) || AssignedMembers(constructor).Any(IsValueOfMember)) && (UsesParameter(constructor.Body) || UsesParameter(constructor.ExpressionBody)));
+                       // A read-only member can't be set afterwards, so any use counts.
+                       || ((IsReadOnly(name) || AssignsMember(constructor) || AssignedMembers(constructor).Any(IsValueOfMember)) && (UsesParameter(constructor.Body) || UsesParameter(constructor.ExpressionBody)));
 
             if (SymbolEqualityComparer.Default.Equals(member.ContainingType, namedTypeSymbol) is false)
                 return UsesParameter(record.BaseList);

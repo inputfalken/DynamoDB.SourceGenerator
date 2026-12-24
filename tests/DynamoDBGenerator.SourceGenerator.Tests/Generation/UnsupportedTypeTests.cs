@@ -124,13 +124,16 @@ public sealed class UnsupportedTypeTests
     }
 
     [Theory]
-    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBHashKey] public string B { get; set; }", "A table can only have one partition key, but several members are marked as it: A, B")]
-    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBRangeKey] public string B { get; set; } [DynamoDBRangeKey] public string C { get; set; }", "A table can only have one sort key, but several members are marked as it: B, C")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBHashKey] public string B { get; set; }", "A table can only have one partition key, but several members have its attribute: A, B")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBRangeKey] public string B { get; set; } [DynamoDBRangeKey] public string C { get; set; }", "A table can only have one sort key, but several members have its attribute: B, C")]
     [InlineData("[DynamoDBHashKey, DynamoDBRangeKey] public string A { get; set; }", "'A' can not be both the partition key and the sort key of the table")]
     [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(\"Index\"), DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; }", "'B' can not be both the partition key and the sort key of the index 'Index'")]
     [InlineData("[DynamoDBHashKey, DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string A { get; set; }", "'A' can not be both the partition key and the sort key of the index 'Index'")]
     [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string C { get; set; }", "Several indexes have the name 'Index'")]
     [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(\"Index\")] public string C { get; set; }", "Several indexes have the name 'Index'")]
+    [InlineData("[DynamoDBHashKey, DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")] public string A { get; set; }", "'A' can not be both the partition key and the sort key of the index 'Index'")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(0, \"Index\")] public string K0 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(1, \"Index\")] public string K1 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(2, \"Index\")] public string K2 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(3, \"Index\")] public string K3 { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(4, \"Index\")] public string K4 { get; set; }", "The index 'Index' has too many keys, DynamoDB allows at most 4 partition keys and 4 sort keys")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(0, \"Index\")] public string K0 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(1, \"Index\")] public string K1 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(2, \"Index\")] public string K2 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(3, \"Index\")] public string K3 { get; set; } [DynamoDBGlobalSecondaryIndexRangeKey(4, \"Index\")] public string K4 { get; set; }", "The index 'Index' has too many keys, DynamoDB allows at most 4 partition keys and 4 sort keys")]
     [InlineData("[DynamoDBLocalSecondaryIndexRangeKey] public string A { get; set; }", "The index attribute on 'A' has no index name")]
     public void RunGenerators_KeysThatNoTableCanHave_ReportsThem(string members, string reason) =>
         Messages($"[DynamoDBMarshaller] public partial class Host {{ {members} }}").Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
@@ -147,7 +150,7 @@ public sealed class UnsupportedTypeTests
         var literal = SymbolDisplay.FormatLiteral(name, true);
 
         Messages($"[DynamoDBMarshaller] public partial class Host {{ [DynamoDBHashKey] public string A {{ get; set; }} [DynamoDBLocalSecondaryIndexRangeKey({literal})] public string B {{ get; set; }} }}")
-            .Should().Equal($"Could not generate a marshaller for 'Host': The index name '{name}' is not valid, only 3 to 255 characters of letters, digits, '_', '-' and '.' are");
+            .Should().Equal($"Could not generate a marshaller for 'Host': The index name '{name}' is not valid, it must have 3 to 255 characters and only letters, digits, '_', '-' and '.'");
     }
 
     [Theory]
