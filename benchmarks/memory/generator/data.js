@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798111164283,
+  "lastUpdate": 1798112828684,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator Memory": [
@@ -311,6 +311,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
             "value": 60553,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a15a608acdd08e127df534107474bab76e64f9fd",
+          "message": "Remove dead code and use built-in .NET and Roslyn features (#279)\n\nDrop checks that can never fail, and replace own helpers with what the framework offers. Generated code no longer repeats null checks. Behavior stays the same.",
+          "timestamp": "2026-12-24T12:45:43+01:00",
+          "tree_id": "fdcef118507897dc3edac09b73d0158eeff07cd7",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/a15a608acdd08e127df534107474bab76e64f9fd"
+        },
+        "date": 1798112828294,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 524930,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 519608,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 60555,
             "unit": "B"
           }
         ]
