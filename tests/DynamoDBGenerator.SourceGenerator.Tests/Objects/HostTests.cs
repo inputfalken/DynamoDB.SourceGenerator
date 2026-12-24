@@ -1,3 +1,4 @@
+using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Attributes;
 using DynamoDBGenerator.Options;
 using DynamoDBGenerator.SourceGenerator.Tests.Support;
@@ -65,6 +66,14 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects
         public void Unmarshall_TypeWithMarshaller_ReadsItsMembers(StoredCase stored) =>
             stored.Unmarshall().Should().BeEquivalentTo(stored.Value);
 
+        [Fact]
+        public void Marshaller_UsedByStaticFieldOfHost_IsInitialized() =>
+            HostWithStaticField.Key.Should().BeEquivalentTo(new Dictionary<string, AttributeValue> { ["Id"] = new() { S = "a" } });
+
+        [Fact]
+        public void Marshaller_ReadTwice_IsSameInstance() =>
+            RecordHost.RecordHostMarshaller.Should().BeSameAs(RecordHost.RecordHostMarshaller);
+
         [Theory]
         [InlineData(typeof(HostNamespaceA.Host))]
         [InlineData(typeof(HostNamespaceB.Host))]
@@ -103,6 +112,12 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects
 
     [DynamoDBMarshaller(AccessName = "Second")]
     public sealed partial class HostInSeveralParts;
+
+    [DynamoDBMarshaller]
+    public sealed partial record HostWithStaticField([property: DynamoDBHashKey] string Id)
+    {
+        public static readonly Dictionary<string, AttributeValue> Key = HostWithStaticFieldMarshaller.PrimaryKeyMarshaller.PartitionKey("a");
+    }
 
     public sealed record SharedMember(int Number);
 }
