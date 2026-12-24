@@ -175,6 +175,35 @@ public sealed class UnsupportedTypeTests
         ).Should().Equal("Could not generate a marshaller for 'Host': 'IArgument' has several members with the name 'Name', declare the one to use in 'IArgument' too");
 
     [Theory]
+    [InlineData("int", "int")]
+    [InlineData("List<string>", "System.Collections.Generic.List<string>")]
+    [InlineData("Dictionary<string, string>", "System.Collections.Generic.Dictionary<string, string>")]
+    [InlineData("DayOfWeek", "System.DayOfWeek")]
+    public void RunGenerators_EntityTypeIsNotObject_ReportsType(string type, string reportedType) =>
+        Messages($"[DynamoDBMarshaller(EntityType = typeof({type}))] public partial class Host;")
+            .Should().Equal($"Could not generate a marshaller for 'Host': '{reportedType}' can not be an entity type, only types that are stored as an object can");
+
+    [Theory]
+    [InlineData("[DynamoDBMarshaller(EntityType = typeof(A.Item)), DynamoDBMarshaller(EntityType = typeof(B.Item))]", "ItemMarshaller", Label = "Entity types with the same name")]
+    [InlineData("[DynamoDBMarshaller(AccessName = \"Same\"), DynamoDBMarshaller(AccessName = \"@Same\", ArgumentType = typeof(int))]", "Same", Label = "Same access name")]
+    public void RunGenerators_MarshallersShareName_ReportsName(string attributes, string name) =>
+        Messages($"{attributes} public partial class Host {{ public int Id {{ get; set; }} }} public class A {{ public class Item {{ public int Id {{ get; set; }} }} }} public class B {{ public class Item {{ public int Id {{ get; set; }} }} }}")
+            .Should().Equal($"Could not generate a marshaller for 'Host': Several marshallers have the name '{name}', set an AccessName of their own");
+
+    [Theory]
+    [InlineData("set { }")]
+    [InlineData("private get; set;")]
+    [InlineData("protected get; set;")]
+    public void RunGenerators_PropertyWithoutUsableGetter_ReportsMember(string accessors) =>
+        Messages($"[DynamoDBMarshaller] public partial class Host {{ public int Value {{ {accessors} }} }}")
+            .Should().Equal("Could not generate a marshaller for 'Host': 'Value' in 'Host' has no getter that can be used, add one or ignore the member");
+
+    [Fact]
+    public void RunGenerators_AbstractMemberTypeWithPublicConstructor_ReportsMissingConstructor() =>
+        Messages("[DynamoDBMarshaller] public partial class Host { public Animal Value { get; set; } } public abstract class Animal { public string Name { get; set; } public Animal() { } }")
+            .Should().Equal($"Could not generate a marshaller for 'Host': 'Animal' {NoConstructor}");
+
+    [Theory]
     [InlineData("public partial record Host([property: DynamoDBIgnore] string Name);", Label = "Parameter of an ignored property")]
     [InlineData("public partial record Host(string Id, int Count) { public int Count { get; } }", Label = "Record parameter that a read-only member does not store")]
     [InlineData("public partial record Host(string Id, int Count = 1) { public int Count { get; private set; } }", Label = "Optional record parameter that a member with a private setter does not store")]

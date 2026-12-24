@@ -78,12 +78,8 @@ public sealed partial class NullableScalarTests
         NullableScalarsMarshaller.Unmarshall([]).Should().Be(new NullableScalars());
 
     [Fact]
-    public void Unmarshall_NullableIntWithEmptyAttributeValue_ReportsMember()
-    {
-        var act = () => NullableScalarsMarshaller.Unmarshall(new() { ["Int"] = new() });
-
-        act.Should().ThrowExactly<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Int");
-    }
+    public void Unmarshall_NullableIntWithEmptyAttributeValue_ReadsNull() =>
+        NullableScalarsMarshaller.Unmarshall(new() { ["Int"] = new() }).Int.Should().BeNull();
 
     public sealed record NullableScalars
     {

@@ -113,6 +113,14 @@ public sealed partial class LookupTests
     }
 
     [Fact]
+    public void Unmarshall_GroupWithoutAttributeValue_ReportsGroup()
+    {
+        var act = () => Texts.Unmarshall(new() { ["Element"] = new() { M = new() { ["a"] = null! } } });
+
+        act.Should().ThrowExactly<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Element[a]");
+    }
+
+    [Fact]
     public void Unmarshall_GroupStoredAsText_ReportsUnreadableGroup()
     {
         var act = () => Texts.Unmarshall(new() { ["Element"] = new() { M = new() { ["a"] = new() { S = "x" } } } });

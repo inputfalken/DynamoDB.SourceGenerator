@@ -19,7 +19,7 @@ public static class ExceptionHelper
         return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "The data member is not supposed to be null, to allow this; make the data member nullable.");
     }
 
-    public static DynamoDBMarshallingException NotReadable(AttributeValue attributeValue, string? memberName)
+    public static DynamoDBMarshallingException NotReadable(AttributeValue? attributeValue, string? memberName)
     {
         return MarshallHelper.IsNullOrEmpty(attributeValue) ? NotNull(memberName) : NotReadable(memberName);
     }

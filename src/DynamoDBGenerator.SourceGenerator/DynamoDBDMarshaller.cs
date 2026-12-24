@@ -103,7 +103,15 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         var arguments = Arguments(attributes, type).ToArray();
 
-        return (MarshallerOptions.Create(type, converter, enumStrategy, arguments), arguments);
+        var options = MarshallerOptions.Create(type, converter, enumStrategy, arguments);
+
+        if (arguments.Select(x => x.EntityTypeSymbol).FirstOrDefault(x => options.IsUnknown(x) is false) is { } entityType)
+            throw new NotSupportedException($"'{entityType.TypeSymbol.ToDisplayString()}' can not be an entity type, only types that are stored as an object can");
+
+        if (arguments.GroupBy(options.AccessName).FirstOrDefault(x => x.Count() > 1) is { } shared)
+            throw new NotSupportedException($"Several marshallers have the name '{shared.Key}', set an AccessName of their own");
+
+        return (options, arguments);
 
         static IEnumerable<DynamoDBMarshallerArguments> Arguments(
             ImmutableArray<AttributeData> attributes,
