@@ -84,6 +84,13 @@ public sealed class ScalarTests
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { S = "P99999999D" })
     ];
 
+    public static IEnumerable<TheoryDataRow<StoredCase>> OtherPrecisions =>
+    [
+        ContainerRows.Stored(Scalar.DateTime, new DateTime(2023, 12, 31, 10, 0, 0, 123, DateTimeKind.Utc), new() { S = "2023-12-31T10:00:00.123Z" }),
+        ContainerRows.Stored(Scalar.DateTimeOffset, new DateTimeOffset(2023, 12, 31, 10, 0, 0, TimeSpan.Zero), new() { S = "2023-12-31T10:00:00Z" }),
+        ContainerRows.Stored(Scalar.TimeOnly, new TimeOnly(22, 12, 8), new() { S = "22:12:08" })
+    ];
+
     public static IEnumerable<TheoryDataRow<Action>> MissingValues =>
     [
         ContainerRows.Unreadable(Scalar.String, null),
@@ -105,9 +112,15 @@ public sealed class ScalarTests
 
     [Theory]
     [InlineData("2023-12-31T10:00:00.0000000Z", DateTimeKind.Utc)]
+    [InlineData("2023-12-31T10:00:00.000Z", DateTimeKind.Utc)]
     [InlineData("2023-12-31T10:00:00.0000000", DateTimeKind.Unspecified)]
     public void Unmarshall_DateTime_KeepsKind(string stored, DateTimeKind kind) =>
         Scalar.DateTime.Unmarshall(new() { ["Element"] = new() { S = stored } }).Element.Kind.Should().Be(kind);
+
+    [Theory]
+    [MemberData(nameof(OtherPrecisions))]
+    public void Unmarshall_TimeWithFewerDecimals_ReadsValue(StoredCase stored) =>
+        stored.Unmarshall().Should().Be(stored.Value);
 
     [Fact]
     public void Marshall_LocalDateTime_IsReadBackAsLocal()

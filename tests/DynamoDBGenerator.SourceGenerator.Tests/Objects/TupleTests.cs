@@ -25,7 +25,8 @@ public sealed partial class TupleTests
         ObjectRows.Stored(
             Person,
             ("a", "b", null),
-            new() { ["FirstName"] = new() { S = "a" }, ["LastName"] = new() { S = "b" } }
+            new() { ["FirstName"] = new() { S = "a" }, ["LastName"] = new() { S = "b" } },
+            "Person without Email"
         ),
         ObjectRows.Stored(
             Unnamed,

@@ -20,6 +20,17 @@ public sealed partial class ValueTrackerTests
     }
 
     [Fact]
+    public void Placeholder_ManyValues_StaysUnique()
+    {
+        var placeholders = new List<string>();
+
+        for (var node = NodeMarshaller.AttributeExpressionValueTracker(); placeholders.Count < 300; node = node.Next)
+            placeholders.Add(node.First);
+
+        placeholders.Should().Equal(Enumerable.Range(1, 300).Select(x => $":p{x}"));
+    }
+
+    [Fact]
     public void AccessedValues_SomeMembersRead_ReturnsTheirValues()
     {
         var values = PersonMarshaller.AttributeExpressionValueTracker();

@@ -32,7 +32,7 @@ public sealed class ReferencedTypeTests
         {
             Label = "Class with an unrelated parameter that has the name of a member"
         },
-        new("public record Contract(string Id) { public long Total { get; set; } public Contract(string Id, int Total) : this(Id) { this.Total = Total; } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        new("public record Contract(string Id) { public long Total { get; } = 5; public Contract(string Id, int Total) : this(Id) { this.Total = Total; } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
         {
             Label = "Constructor with a parameter of another type than its member"
         },

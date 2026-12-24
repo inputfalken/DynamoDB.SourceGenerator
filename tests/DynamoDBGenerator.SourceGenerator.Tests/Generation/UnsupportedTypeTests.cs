@@ -110,6 +110,7 @@ public sealed class UnsupportedTypeTests
     [Theory]
     [InlineData("public partial record Host([property: DynamoDBIgnore] string Name);", Label = "Parameter of an ignored property")]
     [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = Math.Abs(count); } }", Label = "Changed value in a class")]
+    [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = count + 1; } }", Label = "Calculated value")]
     [InlineData("public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }", Label = "Changed value in a struct")]
     [InlineData("public partial class Host { public string Id { get; } [DynamoDBMarshallerConstructor] private Host(string id) { Id = id; } }", Label = "Private constructor")]
     [InlineData("public partial class Host { public int[] Values { get; } [DynamoDBMarshallerConstructor] public Host(params int[] values) { } }", Label = "Params parameter that is not assigned")]

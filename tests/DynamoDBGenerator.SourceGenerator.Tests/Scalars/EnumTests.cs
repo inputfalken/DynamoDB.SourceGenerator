@@ -17,13 +17,16 @@ public sealed class EnumTests
         ContainerRows.Stored(DefaultEnums.Long, LongEnum.Max, new() { N = "9223372036854775807" }),
         ContainerRows.Stored(DefaultEnums.ULong, ULongEnum.LongMax, new() { N = "9223372036854775807" }),
         ContainerRows.Stored(DefaultEnums.ULong, ULongEnum.Max, new() { N = "18446744073709551615" }),
+        ContainerRows.Stored(DefaultEnums.Access, Access.Read | Access.Write, new() { N = "3" }),
         ContainerRows.Stored(NumberEnums.Day, DayOfWeek.Friday, new() { N = "5" }),
         ContainerRows.Stored(NameEnums.Day, DayOfWeek.Friday, new() { S = "Friday" }),
         ContainerRows.Stored(NameEnums.NullableDay, DayOfWeek.Friday, new() { S = "Friday" }),
         ContainerRows.Stored(NameEnums.NullableDay, null, null),
+        ContainerRows.Stored(NameEnums.Access, Access.Read | Access.Write, new() { S = "Read, Write" }),
         ContainerRows.Stored(CaseInsensitiveNameEnums.Day, DayOfWeek.Friday, new() { S = "Friday" }),
         ContainerRows.Stored(UpperCaseNameEnums.Day, DayOfWeek.Friday, new() { S = "FRIDAY" }),
-        ContainerRows.Stored(LowerCaseNameEnums.Day, DayOfWeek.Friday, new() { S = "friday" })
+        ContainerRows.Stored(LowerCaseNameEnums.Day, DayOfWeek.Friday, new() { S = "friday" }),
+        ContainerRows.Stored(LowerCaseNameEnums.Access, Access.Read | Access.Write, new() { S = "read, write" })
     ];
 
     public static IEnumerable<TheoryDataRow<StoredCase>> OtherCasings =>
@@ -98,6 +101,14 @@ public sealed class EnumTests
         Max = ulong.MaxValue
     }
 
+    [Flags]
+    public enum Access
+    {
+        Read = 1,
+
+        Write = 2
+    }
+
     public enum Style
     {
         Italic
@@ -109,6 +120,7 @@ public sealed class EnumTests
 [DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.UIntEnum>), AccessName = "UInt")]
 [DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.LongEnum>), AccessName = "Long")]
 [DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.ULongEnum>), AccessName = "ULong")]
+[DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.Access>), AccessName = "Access")]
 public static partial class DefaultEnums;
 
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Number)]
@@ -118,6 +130,7 @@ public static partial class NumberEnums;
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.Name)]
 [DynamoDBMarshaller(EntityType = typeof(Container<DayOfWeek>), AccessName = "Day")]
 [DynamoDBMarshaller(EntityType = typeof(Container<DayOfWeek?>), AccessName = "NullableDay")]
+[DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.Access>), AccessName = "Access")]
 public static partial class NameEnums;
 
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.CaseInsensitiveName)]
@@ -132,4 +145,5 @@ public static partial class UpperCaseNameEnums;
 [DynamoDbMarshallerOptions(EnumConversion = EnumConversion.LowerCaseName)]
 [DynamoDBMarshaller(EntityType = typeof(Container<DayOfWeek>), AccessName = "Day")]
 [DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.Style>), AccessName = "Style")]
+[DynamoDBMarshaller(EntityType = typeof(Container<EnumTests.Access>), AccessName = "Access")]
 public static partial class LowerCaseNameEnums;

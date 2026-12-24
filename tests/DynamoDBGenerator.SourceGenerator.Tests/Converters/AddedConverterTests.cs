@@ -17,7 +17,8 @@ public sealed class AddedConverterTests
         ContainerRows.Stored(AddedConverter.NullablePrice, null, null),
         ContainerRows.Stored(ConverterFromParameter.Price(new(new ParameterConverters(new MoneyConverter('/')))), new Money(12.5m, "SEK"), new() { S = "12.5/SEK" }),
         ContainerRows.Stored(ConverterFromOptionalParameter.Price(new(new OptionalParameterConverters('/'))), new Money(12.5m, "SEK"), new() { S = "12.5/SEK" }),
-        ContainerRows.Stored(ConverterFromOptionalParameter.Price(new(new OptionalParameterConverters())), new Money(12.5m, "SEK"), new() { S = "12.5:SEK" })
+        ContainerRows.Stored(ConverterFromSeveralConstructors.Price(new(new SeveralConstructorsConverters('/'))), new Money(12.5m, "SEK"), new() { S = "12.5/SEK" }),
+        ContainerRows.Stored(ConverterFromSeveralConstructors.Price(new(new SeveralConstructorsConverters())), new Money(12.5m, "SEK"), new() { S = "12.5:SEK" })
     ];
 
     public static IEnumerable<TheoryDataRow<Action>> UnreadableValues =>
@@ -64,9 +65,14 @@ public sealed class AddedConverterTests
         public MoneyConverter MoneyConverter { get; } = moneyConverter;
     }
 
-    public sealed class OptionalParameterConverters(char separator) : AttributeValueConverters
+    public sealed class OptionalParameterConverters(char separator = ':') : AttributeValueConverters
     {
-        public OptionalParameterConverters() : this(':')
+        public MoneyConverter MoneyConverter { get; } = new(separator);
+    }
+
+    public sealed class SeveralConstructorsConverters(char separator) : AttributeValueConverters
+    {
+        public SeveralConstructorsConverters() : this(':')
         {
         }
 
@@ -86,3 +92,7 @@ public static partial class ConverterFromParameter;
 [DynamoDbMarshallerOptions(Converters = typeof(AddedConverterTests.OptionalParameterConverters))]
 [DynamoDBMarshaller(EntityType = typeof(Container<AddedConverterTests.Money>), AccessName = "Price")]
 public static partial class ConverterFromOptionalParameter;
+
+[DynamoDbMarshallerOptions(Converters = typeof(AddedConverterTests.SeveralConstructorsConverters))]
+[DynamoDBMarshaller(EntityType = typeof(Container<AddedConverterTests.Money>), AccessName = "Price")]
+public static partial class ConverterFromSeveralConstructors;

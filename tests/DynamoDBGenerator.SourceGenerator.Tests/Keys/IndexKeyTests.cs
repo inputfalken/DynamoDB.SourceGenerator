@@ -17,11 +17,13 @@ public sealed partial class IndexKeyTests
         OrderMarshaller.IndexKeyMarshaller(index).Keys("1", "2").Select(x => (x.Key, x.Value.S))
             .Should().Equal((partitionKey, "1"), (rangeKey, "2"));
 
-    [Fact]
-    public void Keys_IntRangeKey_WritesNumber() =>
-        OrderMarshaller.IndexKeyMarshaller("GsiEmail").Keys("a@b.c", 1).Should().BeEquivalentTo(new Dictionary<string, AttributeValue>
+    [Theory]
+    [InlineData("GsiEmail", "Email")]
+    [InlineData("LsiAmount", "Customer")]
+    public void Keys_IntRangeKey_WritesNumber(string index, string partitionKey) =>
+        OrderMarshaller.IndexKeyMarshaller(index).Keys("a", 1).Should().BeEquivalentTo(new Dictionary<string, AttributeValue>
         {
-            ["Email"] = new() { S = "a@b.c" },
+            [partitionKey] = new() { S = "a" },
             ["Amount"] = new() { N = "1" }
         });
 
@@ -118,7 +120,7 @@ public sealed partial class IndexKeyTests
         [property: DynamoDBRangeKey, DynamoDBGlobalSecondaryIndexHashKey("GsiReversed"), DynamoDBLocalSecondaryIndexRangeKey("LsiNumber")] string Number,
         [property: DynamoDBLocalSecondaryIndexRangeKey("LsiDate"), DynamoDBGlobalSecondaryIndexHashKey("GsiDate")] string Date,
         [property: DynamoDBGlobalSecondaryIndexHashKey("GsiEmail")] string Email,
-        [property: DynamoDBGlobalSecondaryIndexRangeKey("GsiEmail")] int Amount);
+        [property: DynamoDBGlobalSecondaryIndexRangeKey("GsiEmail"), DynamoDBLocalSecondaryIndexRangeKey("LsiAmount")] int Amount);
 
     public sealed record IndexNameForms(
         [property: DynamoDBHashKey] string TableHash,

@@ -97,15 +97,22 @@ public sealed partial class InitializeCollectionsTests : IDisposable
             ["Child"] = new() { M = [] }
         }).Should().BeEquivalentTo(Empty);
 
-    [Fact]
-    public async Task Marshall_EmptyCollections_SendsTheirType()
+    public static IEnumerable<TheoryDataRow<IEnumerable<string>>> EmptySequences =>
+    [
+        new(Enumerable.Range(0, 1).Where(x => x > 0).Select(x => $"{x}")) { Label = "Lazy" },
+        new(new List<string>()) { Label = "List" }
+    ];
+
+    [Theory]
+    [MemberData(nameof(EmptySequences))]
+    public async Task Marshall_EmptyCollections_SendsTheirType(IEnumerable<string> sequence)
     {
         using var handler = new StubHandler("{}");
         using var client = CreateClient(handler);
 
         await client.PutItemAsync(
             "table",
-            RequiredMarshaller.Marshall(Empty with { Sequence = Enumerable.Range(0, 1).Where(x => x > 0).Select(x => $"{x}"), Texts = ["a"], Numbers = [1] }),
+            RequiredMarshaller.Marshall(Empty with { Sequence = sequence, Texts = ["a"], Numbers = [1] }),
             TestContext.Current.CancellationToken
         );
 

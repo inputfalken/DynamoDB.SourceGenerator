@@ -9,6 +9,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Keys;
 [DynamoDBMarshaller(EntityType = typeof(HashKeyOnly))]
 [DynamoDBMarshaller(EntityType = typeof(RangeKeyOnly))]
 [DynamoDBMarshaller(EntityType = typeof(NoKeys))]
+[DynamoDBMarshaller(EntityType = typeof(EnumKey))]
 public sealed partial class PrimaryKeyTests
 {
     [Fact]
@@ -25,6 +26,13 @@ public sealed partial class PrimaryKeyTests
         {
             ["Id"] = new() { N = "1" },
             ["Range"] = new() { S = "a" }
+        });
+
+    [Fact]
+    public void PartitionKey_EnumMember_WritesNumber() =>
+        EnumKeyMarshaller.PrimaryKeyMarshaller.PartitionKey(DayOfWeek.Friday).Should().BeEquivalentTo(new Dictionary<string, AttributeValue>
+        {
+            ["Day"] = new() { N = "5" }
         });
 
     [Fact]
@@ -51,6 +59,7 @@ public sealed partial class PrimaryKeyTests
     public static IEnumerable<TheoryDataRow<Func<IDynamoDBKeyMarshaller, object>, string, string>> UnusableValues =>
     [
         new(x => x.PartitionKey(null!), "Id", "Argument 'partitionKey' can not be null. (Data member 'Id')") { Label = "PartitionKey(null)" },
+        new(x => x.PartitionKey(2), "Id", "Value '{2}' from argument 'partitionKey' is not convertable to 'string'. (Data member 'Id')") { Label = "PartitionKey(2)" },
         new(x => x.RangeKey("b"), "Number", "Value '{b}' from argument 'rangeKey' is not convertable to 'int'. (Data member 'Number')") { Label = "RangeKey(\"b\")" },
         new(x => x.Keys(null!, 1), "Id", "Argument 'partitionKey' can not be null. (Data member 'Id')") { Label = "Keys(null, 1)" },
         new(x => x.Keys("a", null!), "Number", "Argument 'rangeKey' can not be null. (Data member 'Number')") { Label = "Keys(\"a\", null)" },
@@ -100,19 +109,21 @@ public sealed partial class PrimaryKeyTests
         act.Should().Throw<InvalidOperationException>();
     }
 
-    public static IEnumerable<TheoryDataRow<IDynamoDBKeyMarshaller, string>> TypesWithoutHashKey =>
+    public static IEnumerable<TheoryDataRow<Func<object>, string>> TypesWithoutHashKey =>
     [
-        new(NoKeysMarshaller.PrimaryKeyMarshaller, "NoKeys") { Label = "NoKeys" },
-        new(RangeKeyOnlyMarshaller.PrimaryKeyMarshaller, "RangeKeyOnly") { Label = "RangeKeyOnly" }
+        new(() => NoKeysMarshaller.PrimaryKeyMarshaller.PartitionKey("a"), "NoKeys") { Label = "NoKeys: PartitionKey" },
+        new(() => NoKeysMarshaller.PrimaryKeyMarshaller.RangeKey("b"), "NoKeys") { Label = "NoKeys: RangeKey" },
+        new(() => NoKeysMarshaller.PrimaryKeyMarshaller.Keys("a", "b"), "NoKeys") { Label = "NoKeys: Keys" },
+        new(() => RangeKeyOnlyMarshaller.PrimaryKeyMarshaller.PartitionKey("a"), "RangeKeyOnly") { Label = "RangeKeyOnly: PartitionKey" },
+        new(() => RangeKeyOnlyMarshaller.PrimaryKeyMarshaller.RangeKey("b"), "RangeKeyOnly") { Label = "RangeKeyOnly: RangeKey" },
+        new(() => RangeKeyOnlyMarshaller.PrimaryKeyMarshaller.Keys("a", "b"), "RangeKeyOnly") { Label = "RangeKeyOnly: Keys" }
     ];
 
     [Theory]
     [MemberData(nameof(TypesWithoutHashKey))]
-    public void PartitionKey_NoHashKeyMember_ReportsType(IDynamoDBKeyMarshaller marshaller, string typeName)
+    public void Keys_NoHashKeyMember_ReportsType(Func<object> createKeys, string typeName)
     {
-        var act = () => marshaller.PartitionKey("a");
-
-        act.Should().ThrowExactly<InvalidOperationException>()
+        createKeys.Should().ThrowExactly<InvalidOperationException>()
             .WithMessage($"Could not create keys for type 'DynamoDBGenerator.SourceGenerator.Tests.Keys.PrimaryKeyTests.{typeName}', include DynamoDBKeyAttribute on the correct properties.");
     }
 
@@ -129,4 +140,6 @@ public sealed partial class PrimaryKeyTests
     public sealed record RangeKeyOnly([property: DynamoDBRangeKey] string Id);
 
     public sealed record NoKeys(string Id);
+
+    public sealed record EnumKey([property: DynamoDBHashKey] DayOfWeek Day);
 }
