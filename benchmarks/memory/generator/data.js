@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798112828684,
+  "lastUpdate": 1798113215859,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator Memory": [
@@ -350,6 +350,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
             "value": 60555,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "270cdbe65d01cb172899e82afa3fd86cdacfb676",
+          "message": "Report structs whose read-only members would lose their values (#276)",
+          "timestamp": "2026-12-24T12:49:48+01:00",
+          "tree_id": "2bfcae44daea96d2f6fbb675de24ff0964ac2a1c",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/270cdbe65d01cb172899e82afa3fd86cdacfb676"
+        },
+        "date": 1798113215582,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 538430,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 533790,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 60275,
             "unit": "B"
           }
         ]
