@@ -13,6 +13,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(OtherCharacters))]
 [DynamoDBMarshaller(EntityType = typeof(NullableWithOtherCharacters))]
 [DynamoDBMarshaller(EntityType = typeof(LikePlaceholders))]
+[DynamoDBMarshaller(EntityType = typeof(LongNames))]
 [DynamoDBMarshaller(EntityType = typeof(BlankName))]
 public sealed partial class AttributeNameTests
 {
@@ -144,6 +145,15 @@ public sealed partial class AttributeNameTests
     }
 
     [Fact]
+    public void ToAttributeExpression_LongNames_UsesDifferentPlaceholdersWithinLimit()
+    {
+        var result = LongNamesMarshaller.ToAttributeExpression(new("1", "2"), (x, _) => $"{x.First} {x.Second}");
+
+        result.Names.Values.Should().Equal(LongNames.FirstName, LongNames.SecondName);
+        result.Names.Keys.Should().OnlyContain(x => x.Length <= 255).And.Equal(result.Expressions[0].Split(' '));
+    }
+
+    [Fact]
     public void Marshall_BlankAttributeName_UsesMemberName() =>
         BlankNameMarshaller.Marshall(new() { A = 1 }).Should().BeEquivalentTo(new Dictionary<string, AttributeValue> { ["A"] = new() { N = "1" } });
 
@@ -200,6 +210,15 @@ public sealed partial class AttributeNameTests
         [property: DynamoDBProperty("a_005F_002D_b")] string EscapedTwice,
         [property: DynamoDBProperty("year_2024")] string Year
     );
+
+    public sealed record LongNames(
+        [property: DynamoDBProperty(LongNames.FirstName)] string First,
+        [property: DynamoDBProperty(LongNames.SecondName)] string Second
+    )
+    {
+        public const string FirstName = "åååååååååååååååååååååååååååååååååååååååååååååååååå1";
+        public const string SecondName = "åååååååååååååååååååååååååååååååååååååååååååååååååå2";
+    }
 
     public sealed class BlankName
     {

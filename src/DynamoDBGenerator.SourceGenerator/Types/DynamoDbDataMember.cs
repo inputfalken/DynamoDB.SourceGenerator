@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -18,12 +20,24 @@ public sealed class DynamoDbDataMember
             .Concat(_attributes.Select(OtherAttributeNameSelector))
             .FirstOrDefault(x => string.IsNullOrWhiteSpace(x) is false) ?? dataMember.Name;
         AttributeNameLiteral = SymbolDisplay.FormatLiteral(AttributeName, quote: true);
-        // An underscore that would look like an escaped character is escaped too, so that names never share a placeholder.
-        Placeholder = $"#{Regex.Replace(AttributeName, "[^a-zA-Z0-9_]|_(?=[0-9A-F]{4}[^a-zA-Z0-9])", x => $"_{(int)x.Value[0]:X4}_")}";
+        Placeholder = ToPlaceholder(AttributeName);
         DataMember = dataMember;
 
         if (_attributes.Select(UnsupportedArgumentOrNull).FirstOrDefault(x => x is not null) is { } argument)
             throw new NotSupportedException($"'{argument}' on '{dataMember.Name}' is not supported, remove it");
+    }
+
+    private static string ToPlaceholder(string attributeName)
+    {
+        // An underscore that would look like an escaped character is escaped too, so that names never share a placeholder.
+        var placeholder = $"#{Regex.Replace(attributeName, "[^a-zA-Z0-9_]|_(?=[0-9A-F]{4}[^a-zA-Z0-9])", x => $"_{(int)x.Value[0]:X4}_")}";
+
+        // https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html#limits-expression-parameters
+        if (placeholder.Length <= 255)
+            return placeholder;
+
+        using var sha256 = SHA256.Create();
+        return $"#{BitConverter.ToString(sha256.ComputeHash(Encoding.UTF8.GetBytes(attributeName))).Replace("-", null)}";
     }
 
     private static string? UnsupportedArgumentOrNull(AttributeData attributeData)
