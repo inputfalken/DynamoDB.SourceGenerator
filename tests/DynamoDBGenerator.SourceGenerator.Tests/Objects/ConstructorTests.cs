@@ -25,6 +25,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(SecondConstructorThatDoesNotStore))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedParameters))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedBaseParameter))]
+[DynamoDBMarshaller(EntityType = typeof(ChangedBySecondConstructor))]
 [DynamoDBMarshaller(EntityType = typeof(AssignedAtOnce))]
 public sealed partial class ConstructorTests
 {
@@ -168,6 +169,21 @@ public sealed partial class ConstructorTests
             new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" } }
         )
     ];
+
+    [Fact]
+    public void Unmarshall_SecondConstructorChangesParameters_KeepsChangedValues()
+    {
+        var result = ChangedBySecondConstructorMarshaller.Unmarshall(new()
+        {
+            ["Id"] = new() { S = "1" },
+            ["ReadOnly"] = new() { S = " 2 " },
+            ["Settable"] = new() { S = " 3 " },
+            ["Local"] = new() { S = " 4 " },
+            ["Method"] = new() { S = " 5 " }
+        });
+
+        (result.ReadOnly, result.Settable, result.Local, result.Method).Should().Be(("2", "3", "4", "5"));
+    }
 
     [Fact]
     public void Unmarshall_RecordChangesParameters_KeepsChangedValues()
@@ -414,6 +430,35 @@ public sealed partial class ConstructorTests
         public SecondConstructorThatDoesNotStore(string Id, int Age) : this(Id) => ArgumentOutOfRangeException.ThrowIfNegative(Age);
 
         public int Age { get; set; }
+    }
+
+    public sealed record ChangedBySecondConstructor(string Id)
+    {
+        private readonly string _readOnly = "";
+        private readonly string _settable = "";
+
+        public ChangedBySecondConstructor(string Id, string ReadOnly, string Settable, string Local, string Method) : this(Id)
+        {
+            var local = Local.Trim();
+
+            _readOnly = ReadOnly.Trim();
+            _settable = Settable.Trim();
+            this.Local = local;
+            SetMethod(Method);
+        }
+
+        public string ReadOnly => _readOnly;
+
+        public string Settable
+        {
+            get => _settable;
+            init => _settable = value;
+        }
+
+        public string Local { get; } = "";
+        public string Method { get; private set; } = "";
+
+        private void SetMethod(string value) => Method = value.Trim();
     }
 
     public sealed record ChangedParameters(string Id, string Name, string Field)
