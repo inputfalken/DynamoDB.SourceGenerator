@@ -151,7 +151,7 @@ public sealed class DynamoDbDataMember
         static (string?, DynamoDbDataMember[], DynamoDbDataMember[]) Table(DynamoDbDataMember[] partitionKeys, DynamoDbDataMember[] sortKeys)
         {
             if (new[] {partitionKeys, sortKeys}.FirstOrDefault(x => x.Length > 1) is { } several)
-                throw new NotSupportedException($"A table can only have one {(several == partitionKeys ? "partition" : "sort")} key, but several members are marked as it: {string.Join(", ", several.Select(x => x.DataMember.Name))}");
+                throw new NotSupportedException($"A table can only have one {(several == partitionKeys ? "partition" : "sort")} key, but several members have its attribute: {string.Join(", ", several.Select(x => x.DataMember.Name))}");
 
             ThrowIfShared(partitionKeys, sortKeys, "the table");
             return (null, partitionKeys, sortKeys);
@@ -165,9 +165,14 @@ public sealed class DynamoDbDataMember
 
             var globalPartitionKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey);
             var globalSortKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey);
-            ThrowIfShared(localSortKeys.Length > 0 ? partitionKeys : globalPartitionKeys, localSortKeys.Concat(globalSortKeys), $"the index '{indexName}'");
+            var indexPartitionKeys = globalPartitionKeys.Length > 0 ? globalPartitionKeys : partitionKeys;
+            var indexSortKeys = localSortKeys.Length > 0 ? localSortKeys : globalSortKeys;
+            ThrowIfShared(indexPartitionKeys, indexSortKeys, $"the index '{indexName}'");
 
-            return (indexName, globalPartitionKeys.Length > 0 ? globalPartitionKeys : partitionKeys, localSortKeys.Length > 0 ? localSortKeys : globalSortKeys);
+            // https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html#GSI.MultiAttributeKeys
+            return globalPartitionKeys.Length > 4 || globalSortKeys.Length > 4
+                ? throw new NotSupportedException($"The index '{indexName}' has too many keys, DynamoDB allows at most 4 partition keys and 4 sort keys")
+                : (indexName, indexPartitionKeys, indexSortKeys);
         }
 
         static void ThrowIfShared(IEnumerable<DynamoDbDataMember> partitionKeys, IEnumerable<DynamoDbDataMember> sortKeys, string owner)
@@ -193,7 +198,7 @@ public sealed class DynamoDbDataMember
 
             // https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html#limits-naming-rules-tables-secondary-indexes
             return names.FirstOrDefault(x => Regex.IsMatch(x, @"\A[a-zA-Z0-9_.-]{3,255}\z") is false) is { } invalid
-                ? throw new NotSupportedException($"The index name '{invalid}' is not valid, only 3 to 255 characters of letters, digits, '_', '-' and '.' are")
+                ? throw new NotSupportedException($"The index name '{invalid}' is not valid, it must have 3 to 255 characters and only letters, digits, '_', '-' and '.'")
                 : names;
         }
     }
