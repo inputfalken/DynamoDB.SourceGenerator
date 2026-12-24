@@ -16,6 +16,10 @@ public sealed class ReferencedTypeTests
         {
             Label = "Marked primary constructor"
         },
+        new("public record Contract(string Id, int Total) { [DynamoDBMarshallerConstructor] public Contract(string Id) : this(Id, 3) { } public int Total { get; } = Total; }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Marked constructor that leaves out a read-only member"
+        },
         new("public record Contract(string Id, int Total) { public Contract(string id) : this(id, 0) { } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
         {
             Label = "Constructor that calls another"
@@ -63,6 +67,16 @@ public sealed class ReferencedTypeTests
     public void Unmarshall_TypeFromOtherAssembly_ReadsAllMembers(string contract, Dictionary<string, AttributeValue> attributes) =>
         CompileCopy(contract)(attributes).Should().BeEquivalentTo(attributes);
 
+    [Fact]
+    public void RunGenerators_ConstructorInReferencedProjectCallsAnother_Compiles() =>
+        DiagnoseProjectReference("public class Contract { public int Value { get; set; } public Contract(string text = null) : this(text, 1) { } public Contract(string text, int number) { } }")
+            .Should().BeEmpty();
+
+    [Fact]
+    public void RunGenerators_ConstructorInReferencedProjectIsInternal_ReportsMissingConstructor() =>
+        DiagnoseProjectReference("public class Contract { public int Value { get; set; } internal Contract() { } }")
+            .Should().ContainSingle().Which.Should().Contain("'Contract' has no constructor that takes the values that are read");
+
     [Theory]
     [InlineData("public class Contract { public int Value { internal get; set; } }", "Contract", "", Label = "Getter")]
     [InlineData("public class Contract : AttributeValueConverters { internal Contract() { } }", "Host", "", Label = "Constructor of the converters")]
@@ -107,6 +121,13 @@ public sealed class ReferencedTypeTests
     public void Unmarshall_ConstructorFromOtherAssemblyReplacesNullAndMemberIsComputed_KeepsNull() =>
         CompileCopy("public record Contract { public string? Url { get; set; } public bool HasUrl => Url is not null; public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }")([])
             .Should().BeEquivalentTo(new Dictionary<string, AttributeValue> { ["HasUrl"] = new() { BOOL = false } });
+
+    private static IEnumerable<string> DiagnoseProjectReference(string contract) =>
+        GeneratorRun.Emit(
+            GeneratorRun
+                .Compile(GeneratorRun.Parse("[DynamoDBMarshaller(EntityType = typeof(Contract))] public partial class Host;"))
+                .AddReferences(GeneratorRun.Compile(GeneratorRun.Parse(contract)).WithAssemblyName("Contracts").ToMetadataReference())
+        ).Diagnostics;
 
     private static Func<Dictionary<string, AttributeValue>, Dictionary<string, AttributeValue>> CompileCopy(string contract)
     {

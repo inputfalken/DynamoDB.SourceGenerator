@@ -107,7 +107,7 @@ public sealed class MarshallerOptions
         var isMethod = TryInstantiate() is null;
         var accessNameMembers = originalType.GetMembers().Where(x => isMethod is false || x is not IMethodSymbol).ToArray();
         _clashingAccessNames = ClashingNames(accessNameMembers);
-        IsTaken = x => x == originalType.Name || accessNameMembers.Any(y => y.Name == x);
+        IsTaken = x => x == originalType.Name || accessNameMembers.Any(y => y.Name == x) || marshalledMembers.Any(y => y.DataMember.Name == x);
 
         HashSet<string> ClashingNames(IEnumerable<ISymbol> typeMembers) => new(
             typeMembers.Select(x => x.Name)
@@ -222,7 +222,12 @@ public sealed class MarshallerOptions
 
     public bool IsImplicit(ITypeSymbol source, ITypeSymbol destination) => _compilation.ClassifyCommonConversion(source, destination).IsImplicit;
 
-    public IMethodSymbol? CalledMethodOrNull(SyntaxNode call) => _compilation.GetSemanticModel(call.SyntaxTree).GetSymbolInfo(call).Symbol as IMethodSymbol;
+    // An IDE references other projects by their source, which this compilation has no semantic model for.
+    public IMethodSymbol? CalledMethodOrNull(SyntaxNode call) => _compilation.ContainsSyntaxTree(call.SyntaxTree)
+        ? _compilation.GetSemanticModel(call.SyntaxTree).GetSymbolInfo(call).Symbol as IMethodSymbol
+        : null;
+
+    public bool IsAccessible(ISymbol symbol) => _compilation.IsSymbolAccessibleWithin(symbol, _compilation.Assembly);
 
     public bool IsReadable(DataMember dataMember) => IsReadable(dataMember, _compilation);
 
@@ -231,10 +236,14 @@ public sealed class MarshallerOptions
 
     public string? TryInstantiate()
     {
-        if (_convertersType.IsAbstract is false && _convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0 && _compilation.IsSymbolAccessibleWithin(x, _compilation.Assembly)))
+        if (_convertersType.IsAbstract is false && _convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0 && IsAccessible(x) && SetsRequiredMembers(x)))
             return $"new {FullName}(new {_converterFullPath}())";
 
         return null;
+
+        static bool SetsRequiredMembers(IMethodSymbol constructor) =>
+            constructor.ContainingType.GetMembersToObject().Any(x => x is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }) is false
+            || constructor.GetAttributes().Any(x => x.AttributeClass?.Name is "SetsRequiredMembersAttribute");
     }
     
 
@@ -350,7 +359,7 @@ public sealed class MarshallerOptions
     {
         return symbol switch
         {
-            { DeclaredAccessibility: not (Accessibility.Public or Accessibility.Internal) } => null,
+            _ when compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly) is false => null,
             IFieldSymbol x => FromType(x.Type),
             IPropertySymbol x => FromType(x.Type),
             _ => null
@@ -361,7 +370,12 @@ public sealed class MarshallerOptions
             if (type.Interfaces.Concat(type.AllInterfaces).Prepend(type).FirstOrDefault(Predicate) is not INamedTypeSymbol converter)
                 return null;
 
-            if (type.Interfaces.Count(Predicate) > 1)
+            // A converter can inherit from one for another type.
+            var addedByClass = BaseTypes(type).Prepend(type)
+                .Select(x => x.AllInterfaces.Where(Predicate).Except(x.BaseType?.AllInterfaces ?? Enumerable.Empty<ISymbol>(), SymbolEqualityComparer.Default).Count())
+                .FirstOrDefault(x => x > 0);
+
+            if (addedByClass > 1)
                 throw new NotSupportedException($"The converter '{type.ToDisplayString()}' handles several types, use one converter for each");
 
             // Members of the type can hide those that implement the interface.
