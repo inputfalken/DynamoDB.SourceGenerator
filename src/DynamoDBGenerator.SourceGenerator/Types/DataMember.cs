@@ -78,7 +78,9 @@ public readonly struct DataMember
         get
         {
             var symbol = BaseSymbol;
-            return symbol is IPropertySymbol
+            return symbol is IPropertySymbol property
+                   // Fields of other assemblies are not visible.
+                   && property.GetMethod?.GetAttributes().Any(x => x.AttributeClass?.Name is "CompilerGeneratedAttribute") is not true
                    && symbol.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(x => SymbolEqualityComparer.Default.Equals(x.AssociatedSymbol, symbol)) is false;
         }
     }

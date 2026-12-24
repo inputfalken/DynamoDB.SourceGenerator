@@ -220,6 +220,9 @@ public sealed class UnsupportedTypeTests
     [InlineData("public partial class Host { public int Count { get; } public Host(int number = 1) => Count = number; }", Label = "Optional parameter without the attribute")]
     [InlineData("public partial class Host { public int Count { get; private set; } public Host(int number = 1) { this.Count = Math.Abs(number); } }", Label = "Private setter and changed value without the attribute")]
     [InlineData("public partial class Host { public int Count { get; } public string Name { get; } public Host(int number = 1, string text = null) => (Count, Name) = (number, text); }", Label = "Optional parameters assigned at once without the attribute")]
+    [InlineData("public partial class Host : Base { [DynamoDBMarshallerConstructor] public Host(int number = 1) : base(number) { } } public class Base { public int Count { get; } public Base(int value) => Count = value; }", Label = "Optional parameter passed to the base type")]
+    [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1) : this(text: \"\", value: number) { } Host(int value, string text) => Count = value; }", Label = "Optional parameter passed by name to another constructor")]
+    [InlineData("public partial class Host(int number = 1) : Base(number); public class Base { public int Count { get; } public Base(int value) => Count = value; }", Label = "Optional parameter passed on by a primary constructor")]
     [InlineData("public partial class Host(int number = 1) { public int Count { get; } = number; }", Label = "Property initialized by a primary constructor")]
     [InlineData("public partial class Host(int number = 1) { public readonly int Count = number; }", Label = "Field initialized by a primary constructor")]
     public void RunGenerators_ConstructorCanNotSetReadValues_ReportsMissingConstructor(string host) =>
