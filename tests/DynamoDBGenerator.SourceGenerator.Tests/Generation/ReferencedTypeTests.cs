@@ -60,6 +60,19 @@ public sealed class ReferencedTypeTests
         CompileCopy(contract)(attributes).Should().BeEquivalentTo(attributes);
 
     [Theory]
+    [InlineData("public class Contract { public int Total { get; } public Contract(int total = 1) { Total = total; } }", Label = "Class")]
+    [InlineData("public record Contract { public int Total { get; } public Contract(int total = 1) { Total = total; } }", Label = "Record")]
+    public void RunGenerators_OptionalParameterFromOtherAssemblyReplacesValue_ReportsMissingConstructor(string contract)
+    {
+        var contracts = Emit(GeneratorRun.Compile(GeneratorRun.Parse(contract)).WithAssemblyName("Contracts"));
+        var app = GeneratorRun
+            .Compile(GeneratorRun.Parse("[DynamoDBMarshaller(EntityType = typeof(Contract))] public partial class Host;"))
+            .AddReferences(MetadataReference.CreateFromImage(contracts));
+
+        GeneratorRun.Emit(app).Diagnostics.Should().ContainSingle().Which.Should().Contain("'Contract' has no constructor that takes the values that are read");
+    }
+
+    [Theory]
     [InlineData("public record Contract { public string? Url { get; set; } public Contract() { } public Contract(string? Url) { this.Url = Url ?? \"none\"; } }")]
     [InlineData("public record Contract { public string? Url { get; set; } public Contract(string? Url = null) { this.Url = Url ?? \"none\"; } }", Label = "Optional parameter")]
     public void Unmarshall_ConstructorFromOtherAssemblyReplacesNull_KeepsNull(string contract) =>
