@@ -25,7 +25,7 @@ public sealed class MarshallerOptions
     public Func<ITypeSymbol, DynamoDbDataMember[]> GetDynamoDbProperties { get; }
     public string FullName { get; }
     public string FieldDeclaration { get; }
-    public IReadOnlyList<string> ObsoleteDiagnosticIds { get; }
+    public IReadOnlyList<string> SuppressedDiagnosticIds { get; }
 
     public string NamespacePrefix { get; }
     public bool IsUnknown(TypeIdentifier typeIdentifier) => typeIdentifier is UnknownType && IsConvertable(typeIdentifier) is false;
@@ -66,15 +66,17 @@ public sealed class MarshallerOptions
         );
         var marshalledTypes = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies, SymbolEqualityComparer.Default)
             .ToArray();
-        ObsoleteDiagnosticIds = marshalledTypes
+        SuppressedDiagnosticIds = marshalledTypes
             .Where(IsUnknown)
             .SelectMany(x => x.TypeSymbol.GetMembersToObject())
             .Concat(marshalledTypes.Select(x => x.TypeSymbol).Append(originalType).Append(convertersType).SelectMany(WithContainingTypes))
             .SelectMany(x => x.GetAttributes())
-            .Where(x => x.AttributeClass is { Name: nameof(ObsoleteAttribute), ContainingNamespace.Name: nameof(System) })
-            .SelectMany(x => x.NamedArguments)
-            .Where(x => x.Key is "DiagnosticId")
-            .Select(x => x.Value.Value)
+            .SelectMany(x => x.AttributeClass switch
+            {
+                { Name: nameof(ObsoleteAttribute), ContainingNamespace.Name: nameof(System) } => x.NamedArguments.Where(y => y.Key is "DiagnosticId").Select(y => y.Value.Value),
+                { Name: "ExperimentalAttribute", ContainingNamespace.Name: "CodeAnalysis" } => x.ConstructorArguments.Select(y => y.Value),
+                _ => Enumerable.Empty<object?>()
+            })
             .OfType<string>()
             .Where(SyntaxFacts.IsValidIdentifier)
             .Distinct()

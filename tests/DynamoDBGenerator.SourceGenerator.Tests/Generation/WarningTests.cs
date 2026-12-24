@@ -7,6 +7,8 @@ public sealed class WarningTests
     [InlineData("[Obsolete(\"Use another\")] public string Value { get; set; }")]
     [InlineData("[Obsolete(\"Use another\", DiagnosticId = \"OLD1\")] public string Value { get; set; }")]
     [InlineData("public string Value { get; [Obsolete(\"Use another\", DiagnosticId = \"OLD1\")] set; }")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.Experimental(\"NEW1\")] public string Value { get; set; }")]
+    [InlineData("public New Value { get; set; }", Label = "Experimental type")]
     [InlineData("public List<Old.Nested> Values { get; set; }", Label = "Type nested in an obsolete type")]
     [InlineData("public Dictionary<string, int> Values { get; set; }")]
     [InlineData("public Dictionary<string, Dictionary<string, string>> Values { get; set; }")]
@@ -18,9 +20,10 @@ public sealed class WarningTests
     public void RunGenerators_Member_CompilesWithoutWarnings(string member) =>
         GeneratorRun.Diagnose(
             $$"""
-              #pragma warning disable OLD1
+              #pragma warning disable OLD1, NEW1
               [DynamoDBMarshaller] public partial class Host { [DynamoDBHashKey] public string Id { get; set; } {{member}} }
               [Obsolete("Use another", DiagnosticId = "OLD1")] public class Old { public class Nested { public int Count { get; set; } } }
+              [System.Diagnostics.CodeAnalysis.Experimental("NEW1")] public class New { public int Count { get; set; } }
               """
         ).Should().BeEmpty();
 
