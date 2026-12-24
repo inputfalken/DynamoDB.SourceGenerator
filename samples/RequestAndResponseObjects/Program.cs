@@ -1,6 +1,5 @@
 ﻿// See https://aka.ms/new-console-template for more information
 
-using System.Net;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Extensions;
 using RequestAndResponseObjects;
@@ -14,13 +13,8 @@ static GetItemRequest CreateGetItemRequest()
     };
 }
 
-static Person DeserializeResponse(GetItemResponse response)
-{
-    if (response.HttpStatusCode != HttpStatusCode.OK)
-        throw new NotImplementedException();
-    
-    return Person.GetById.Unmarshall(response.Item);
-}
+static Person? DeserializeResponse(GetItemResponse response) =>
+    response.IsItemSet ? Person.GetById.Unmarshall(response.Item) : null;
 
 static PutItemRequest PutPerson()
 {

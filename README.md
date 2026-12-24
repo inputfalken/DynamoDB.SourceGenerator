@@ -94,6 +94,6 @@ There are also complete [samples](samples).
 
 ## Performance
 
-Converting items is about 8 times as fast as with `DynamoDBContext`, the object mapper in the AWS SDK, and allocates the
-same memory as hand-written code. See the [latest results](https://inputfalken.github.io/DynamoDB.SourceGenerator/) and
+Converting items is many times faster than with `DynamoDBContext`, the object mapper in the AWS SDK, and allocates
+about the same memory as hand-written code. See the [latest results](https://inputfalken.github.io/DynamoDB.SourceGenerator/) and
 [how to run the benchmarks](tests/DynamoDBGenerator.SourceGenerator.Benchmarks).
