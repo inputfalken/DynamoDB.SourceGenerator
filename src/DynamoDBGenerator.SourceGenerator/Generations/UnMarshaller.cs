@@ -14,7 +14,7 @@ public static class UnMarshaller
     private const string UnMarshallerClass = "___AttributeValueUnmarshaller___";
     private const string Value = "attributeValue";
     private const string ThrowNotReadable = $"throw {ExceptionHelper.NotReadableExceptionMethod}({Value}, {DataMember})";
-    private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments, (string DataMember, string ParameterName, bool HasFallback)[] constructorArguments)
+    private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments, (string DataMember, string ParameterName, bool HasFallback)[] constructorArguments, MarshallerOptions options)
     {
         var type = typeIdentifier.TypeSymbol;
         if (type.IsTupleType)
@@ -79,7 +79,7 @@ public static class UnMarshaller
 
                 bool IsCallable(IMethodSymbol constructor) =>
                     constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
-                    && arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@')))
+                    && arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@') && options.IsImplicit(assignments.First(z => z.DDB.DataMember.Name == x.DataMember).DDB.DataMember.TypeIdentifier.TypeSymbol, y.Type)))
                     && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && SetsReadOnlyMember(constructor, x.Name, Enumerable.Empty<IMethodSymbol>()) is false));
 
                 // Its value would be saved, but replaced by the default of the parameter when it is read.
@@ -114,7 +114,7 @@ public static class UnMarshaller
         var blockBody =
             $"if ({Dict} is null)"
                 .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember)).Concat(
-                    Assignments(typeIdentifier, assignments, TryGetMatchedConstructorArguments(typeIdentifier.TypeSymbol).ToArray())
+                    Assignments(typeIdentifier, assignments, TryGetMatchedConstructorArguments(typeIdentifier.TypeSymbol).ToArray(), options)
                         .AllAndLast(x => ObjectAssignmentBlock(x.useParentheses, x.assignments, false), x => ObjectAssignmentBlock(x.useParentheses, x.assignments, true))
                         .SelectMany(x => x)
                         .DefaultIfEmpty("();")
@@ -247,11 +247,13 @@ public static class UnMarshaller
                 .Parameters
                 .Select(x => (MemberName: $"{char.ToUpperInvariant(x.Name[0])}{x.Name.Substring(1)}", ParameterName: x.Name, HasFallback: false));
 
+        var marked = namedTypeSymbol.InstanceConstructors
+            .FirstOrDefault(x => x.GetAttributes().Any(y => y.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshallerConstructor)));
+
         // Should not need to be looked at when it's a RecordDeclarationSyntax
         return namedTypeSymbol switch
         {
-            _ when namedTypeSymbol.InstanceConstructors
-                .FirstOrDefault(x => x.GetAttributes().Any(y => y.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshallerConstructor))) is { } ctor => AssignedMembers(ctor)
+            _ when marked is { } ctor && (namedTypeSymbol.IsRecord && ctor.DeclaringSyntaxReferences.Any(x => x.GetSyntax() is TypeDeclarationSyntax)) is false => AssignedMembers(ctor)
                 .SelectMany(x => (x.Value is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.CoalesceExpression } coalesce ? coalesce.Left : x.Value) is IdentifierNameSyntax { Identifier: var parameter }
                                  && ctor.Parameters.Any(y => y.Name == parameter.ValueText)
                     ? new[] { (MemberName: x.Member, ParameterName: parameter.Text, HasFallback: x.Value is BinaryExpressionSyntax) }
@@ -263,6 +265,7 @@ public static class UnMarshaller
                 .FirstOrDefault() is { } record => record
                 .DescendantNodes(x => x == record || x is ParameterListSyntax or ConstructorDeclarationSyntax)
                 .OfType<ParameterSyntax>()
+                .Where(x => marked is null || x.Parent?.Parent == record)
                 .Select(x => (Parameter: x, IsStored: IsStored(record, x)))
                 .Where(x => x.IsStored || IsReadOnly(x.Parameter.Identifier.ValueText) is false)
                 // Members that a constructor does not store are set after it, as those with a fallback.

@@ -3,6 +3,7 @@ using System.Text;
 using DynamoDBGenerator.SourceGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Types;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator.Attribute.DynamoDBMarshallerArgument;
 using static DynamoDBGenerator.SourceGenerator.Constants.DynamoDBGenerator.Attribute.DynamoDbMarshallerOptionsArgument;
@@ -49,6 +50,8 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             return;
 
         var code = new StringBuilder();
+        // Roslyn ignores the casing of file names.
+        var fileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var typeSymbol in compilation.GetTypeSymbols(classDeclarationSyntax))
         {
             context.CancellationToken.ThrowIfCancellationRequested();
@@ -57,7 +60,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             {
                 var (options, args) = CreateArguments(typeSymbol, compilation);
                 context.AddSource(
-                    $"{typeSymbol.ToDisplayString().Replace("@", null)}.g",
+                    FileName(typeSymbol.ToDisplayString().Replace("@", null)),
                     code.Clear().AppendIndentedLines(MarshallerFactory.Create(typeSymbol, args, options)).ToString()
                 );
             }
@@ -66,6 +69,8 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                 context.ReportDiagnostic(Diagnostic.Create(GenerationFailed, LocationOf(typeSymbol), typeSymbol.ToDisplayString(), e is NotSupportedException ? e.Message : e.ToString()));
             }
         }
+
+        string FileName(string typeName) => fileNames.Add(typeName) ? $"{typeName}.g" : FileName($"{typeName}_");
 
         // Other files can be edited without a new run, and Roslyn throws when an error points to a file that has been replaced.
         Location LocationOf(ISymbol type) =>
@@ -103,7 +108,16 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
 
         var arguments = Arguments(attributes, type).ToArray();
 
-        var options = MarshallerOptions.Create(type, converter, enumStrategy, arguments);
+        if (arguments.SelectMany(x => new[] { x.EntityTypeSymbol.TypeSymbol, x.ArgumentType.TypeSymbol }).Append(converter).FirstOrDefault(x => x.IsPublic() is false) is { } hidden)
+            throw new NotSupportedException($"'{hidden.ToDisplayString()}' is not public, which the types of a public marshaller must be");
+
+        var options = MarshallerOptions.Create(type, converter, enumStrategy, arguments, compilation);
+
+        if (arguments.Select(x => x.AccessName).OfType<string>().FirstOrDefault(x => SyntaxFacts.IsValidIdentifier(x) is false) is { } invalidName)
+            throw new NotSupportedException($"The AccessName '{invalidName}' is not a valid name in C#");
+
+        if (arguments.Select(x => x.AccessName).OfType<string>().FirstOrDefault(options.IsTaken) is { } takenName)
+            throw new NotSupportedException($"The AccessName '{takenName}' is already used in the class, choose another one");
 
         if (arguments.Select(x => x.EntityTypeSymbol).FirstOrDefault(x => options.IsUnknown(x) is false) is { } entityType)
             throw new NotSupportedException($"'{entityType.TypeSymbol.ToDisplayString()}' can not be an entity type, only types that are stored as an object can");

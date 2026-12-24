@@ -45,6 +45,11 @@ public static class ExceptionHelper
         return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null.");
     }
 
+    internal static DynamoDBMarshallingException KeyIsNull(string? memberName)
+    {
+        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A key can not be null, because the keys are the names of attributes.");
+    }
+
     internal static DynamoDBMarshallingException NumberOutOfRange(string memberName, IFormattable number)
     {
         return new DynamoDBMarshallingException(memberName, $"The number '{number.ToString(null, CultureInfo.InvariantCulture)}' can not be stored, DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125, positive or negative. To store it in another way, add a custom converter.");
