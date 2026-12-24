@@ -35,7 +35,7 @@ public sealed partial class MissingValueTests
         var act = () => RequiredMarshaller.Unmarshall(attributes);
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage($"The data member is not supposed to be null, to allow this; make the data member nullable. (Data member '{memberName}')")
+            .WithMessage($"The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member '{memberName}')")
             .Which.MemberName.Should().Be(memberName);
     }
 
@@ -46,7 +46,7 @@ public sealed partial class MissingValueTests
         var act = () => RequiredMarshaller.Unmarshall(new(RequiredAttributes) { [attributeName] = new() });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null*")
+            .WithMessage("The value is null or missing*")
             .Which.MemberName.Should().Be(memberName);
     }
 
@@ -57,7 +57,7 @@ public sealed partial class MissingValueTests
         var act = () => RequiredMarshaller.Unmarshall(new(RequiredAttributes) { [attributeName] = new() { NULL = true } });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null*")
+            .WithMessage("The value is null or missing*")
             .Which.MemberName.Should().Be(memberName);
     }
 
@@ -69,7 +69,7 @@ public sealed partial class MissingValueTests
         var act = () => RequiredMarshaller.Marshall(new(text!, 2, Array.Empty<int>().ToLookup(_ => ""), renamed!));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage($"The data member is not supposed to be null, to allow this; make the data member nullable. (Data member '{memberName}')")
+            .WithMessage($"The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member '{memberName}')")
             .Which.MemberName.Should().Be(memberName);
     }
 

@@ -20,7 +20,7 @@ public static class ExceptionHelper
 
     public static DynamoDBMarshallingException NotNull(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "The data member is not supposed to be null, to allow this; make the data member nullable.");
+        return new DynamoDBMarshallingException(memberName ?? UnknownMember, "The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable.");
     }
 
     public static DynamoDBMarshallingException NotReadable(AttributeValue? attributeValue, string? memberName)
@@ -75,22 +75,22 @@ public static class ExceptionHelper
 
     public static DynamoDBMarshallingException KeysInvalidConversion(string memberName, string argumentName, object value, string expectedType)
     {
-        return new DynamoDBMarshallingException(memberName, $"Value '{{{value}}}' from argument '{argumentName}' is not convertable to '{expectedType}'.");
+        return new DynamoDBMarshallingException(memberName, $"Argument '{argumentName}' must have the type '{expectedType}', but '{value}' has the type '{value.GetType()}'.");
     }
 
     public static InvalidOperationException KeysValueWithNoCorrespondence(string argumentName, object value)
     {
-        return new InvalidOperationException($"Value '{value}' from argument '{argumentName}' was provided but there's no corresponding DynamoDBKeyAttribute.");
+        return new InvalidOperationException($"Argument '{argumentName}' with the value '{value}' can not be used, because no data member has the attribute for that key.");
     }
 
     public static InvalidOperationException MissingDynamoDBAttribute(object? pkReference, object? rkReference)
     {
-        return new InvalidOperationException($"Unable to create keys with the provided arguments (PartitionKey: {{{pkReference}}}, RangeKey: {{{rkReference}}}) due to missing DynamoDBKeyAttributes.");
+        return new InvalidOperationException($"The key can not be created from the partition key '{pkReference}' and the range key '{rkReference}', because no data member has the attribute for one of them.");
     }
 
     public static InvalidOperationException NoDynamoDBAttributes(string typeName)
     {
-        return new InvalidOperationException($"Could not create keys for type '{typeName}', include DynamoDBKeyAttribute on the correct properties.");
+        return new InvalidOperationException($"Keys can not be created for '{typeName}', because no data member has [DynamoDBHashKey]. Keys of indexes need it too.");
     }
 
     // Only called by code that 2.x generated.
@@ -101,7 +101,7 @@ public static class ExceptionHelper
 
     public static ArgumentOutOfRangeException MissMatchedIndex(string paramName, string value)
     {
-        return new ArgumentOutOfRangeException(paramName, $"Could not find any index match for value '{value}'.");
+        return new ArgumentOutOfRangeException(paramName, $"No data member has an attribute for an index with the name '{value}'.");
     }
 #pragma warning restore CS1591
 }

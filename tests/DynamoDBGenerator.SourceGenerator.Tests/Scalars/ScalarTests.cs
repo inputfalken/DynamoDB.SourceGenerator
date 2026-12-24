@@ -199,7 +199,7 @@ public sealed class ScalarTests
     [MemberData(nameof(MissingValues))]
     public void Unmarshall_RequiredMemberWithoutValue_SaysThatItIsNull(Action unmarshall) =>
         unmarshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null*")
+            .WithMessage("The value is null or missing*")
             .Which.MemberName.Should().Be("Element");
 
     [Fact]
@@ -208,7 +208,7 @@ public sealed class ScalarTests
         var act = () => Scalar.String.Unmarshall(new() { ["Element"] = null! });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null*")
+            .WithMessage("The value is null or missing*")
             .Which.MemberName.Should().Be("Element");
     }
 
@@ -218,7 +218,7 @@ public sealed class ScalarTests
         var act = () => Scalar.String.Marshall(new(null!));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null*")
+            .WithMessage("The value is null or missing*")
             .Which.MemberName.Should().Be("Element");
     }
 

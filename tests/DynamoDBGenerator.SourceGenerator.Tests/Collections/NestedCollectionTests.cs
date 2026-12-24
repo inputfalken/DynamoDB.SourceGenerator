@@ -51,7 +51,7 @@ public sealed partial class NestedCollectionTests
         var act = () => Nested.Marshall(new([[], [[], new() { ["a"] = ["1"], ["b"] = ["2", null!] }]]));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null, to allow this; make the data member nullable. (Data member 'Element[1][1][b][1]')")
+            .WithMessage("The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member 'Element[1][1][b][1]')")
             .Which.MemberName.Should().Be("Element[1][1][b][1]");
     }
 

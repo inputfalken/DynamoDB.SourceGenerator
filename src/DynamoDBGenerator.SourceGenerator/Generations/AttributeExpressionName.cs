@@ -31,7 +31,7 @@ public static class AttributeExpressionName
                     : $"{x.DDB.DataMember.NameAsPrivateField} = new (() => {ternaryExpressionName});";
             })
             .Append(
-                $@"{self} = new(() => {ConstructorAttributeName} ?? throw new global::System.NotImplementedException(""Root element AttributeExpressionName reference.""));");
+                $@"{self} = new(() => {ConstructorAttributeName} ?? throw new global::System.NotImplementedException(""The whole item can not be used in an expression, use its members instead.""));");
 
         foreach (var fieldAssignment in
                  $"public {structName}(string? {ConstructorAttributeName})"

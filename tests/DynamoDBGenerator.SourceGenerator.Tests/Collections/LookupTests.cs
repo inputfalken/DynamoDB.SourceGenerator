@@ -118,7 +118,7 @@ public sealed partial class LookupTests
         var act = () => Texts.Unmarshall(new() { ["Element"] = new() { M = new() { ["a"] = new() { NULL = true } } } });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null, to allow this; make the data member nullable. (Data member 'Element[a]')")
+            .WithMessage("The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member 'Element[a]')")
             .Which.MemberName.Should().Be("Element[a]");
     }
 

@@ -59,7 +59,7 @@ public sealed partial class InitializeCollectionsTests : IDisposable
 
         var act = () => RequiredMarshaller.Unmarshall(item);
 
-        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The data member is not supposed to be null*").Which.MemberName.Should().Be(name);
+        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The value is null or missing*").Which.MemberName.Should().Be(name);
     }
 
     [Theory]

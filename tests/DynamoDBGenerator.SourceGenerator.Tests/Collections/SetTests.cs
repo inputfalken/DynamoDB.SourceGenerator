@@ -229,7 +229,7 @@ public sealed partial class SetTests
     [MemberData(nameof(StoredSetsWithNull))]
     public void Unmarshall_NullInSetOfRequiredElements_ReportsNullElement(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null, to allow this; make the data member nullable. (Data member 'Element[UNKNOWN]')")
+            .WithMessage("The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member 'Element[UNKNOWN]')")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
     public static IEnumerable<TheoryDataRow<Action>> StoredSetsWithUnreadableNumber =>

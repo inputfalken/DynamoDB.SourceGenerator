@@ -60,12 +60,12 @@ public sealed partial class PrimaryKeyTests
     public static IEnumerable<TheoryDataRow<Func<IDynamoDBKeyMarshaller, object>, string, string>> UnusableValues =>
     [
         new(x => x.PartitionKey(null!), "Id", "Argument 'partitionKey' can not be null. (Data member 'Id')") { Label = "PartitionKey(null)" },
-        new(x => x.PartitionKey(2), "Id", "Value '{2}' from argument 'partitionKey' is not convertable to 'string'. (Data member 'Id')") { Label = "PartitionKey(2)" },
-        new(x => x.RangeKey("b"), "Number", "Value '{b}' from argument 'rangeKey' is not convertable to 'int'. (Data member 'Number')") { Label = "RangeKey(\"b\")" },
+        new(x => x.PartitionKey(2), "Id", "Argument 'partitionKey' must have the type 'string', but '2' has the type 'System.Int32'. (Data member 'Id')") { Label = "PartitionKey(2)" },
+        new(x => x.RangeKey("b"), "Number", "Argument 'rangeKey' must have the type 'int', but 'b' has the type 'System.String'. (Data member 'Number')") { Label = "RangeKey(\"b\")" },
         new(x => x.Keys(null!, 1), "Id", "Argument 'partitionKey' can not be null. (Data member 'Id')") { Label = "Keys(null, 1)" },
         new(x => x.Keys("a", null!), "Number", "Argument 'rangeKey' can not be null. (Data member 'Number')") { Label = "Keys(\"a\", null)" },
-        new(x => x.Keys(2, 1), "Id", "Value '{2}' from argument 'partitionKey' is not convertable to 'string'. (Data member 'Id')") { Label = "Keys(2, 1)" },
-        new(x => x.Keys("a", "b"), "Number", "Value '{b}' from argument 'rangeKey' is not convertable to 'int'. (Data member 'Number')") { Label = "Keys(\"a\", \"b\")" }
+        new(x => x.Keys(2, 1), "Id", "Argument 'partitionKey' must have the type 'string', but '2' has the type 'System.Int32'. (Data member 'Id')") { Label = "Keys(2, 1)" },
+        new(x => x.Keys("a", "b"), "Number", "Argument 'rangeKey' must have the type 'int', but 'b' has the type 'System.String'. (Data member 'Number')") { Label = "Keys(\"a\", \"b\")" }
     ];
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed partial class PrimaryKeyTests
         var act = () => createKeys(HashKeyOnlyMarshaller.PrimaryKeyMarshaller);
 
         act.Should().ThrowExactly<InvalidOperationException>()
-            .WithMessage("Value 'b' from argument 'rangeKey' was provided but there's no corresponding DynamoDBKeyAttribute.");
+            .WithMessage("Argument 'rangeKey' with the value 'b' can not be used, because no data member has the attribute for that key.");
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed partial class PrimaryKeyTests
         var act = () => HashKeyOnlyMarshaller.PrimaryKeyMarshaller.Keys("a", null!);
 
         act.Should().ThrowExactly<InvalidOperationException>()
-            .WithMessage("Unable to create keys with the provided arguments (PartitionKey: {a}, RangeKey: {}) due to missing DynamoDBKeyAttributes.");
+            .WithMessage("The key can not be created from the partition key 'a' and the range key '', because no data member has the attribute for one of them.");
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed partial class PrimaryKeyTests
         var act = () => HashKeyOnlyMarshaller.PrimaryKeyMarshaller.RangeKey(null!);
 
         act.Should().ThrowExactly<InvalidOperationException>()
-            .WithMessage("Unable to create keys with the provided arguments (PartitionKey: {}, RangeKey: {}) due to missing DynamoDBKeyAttributes.");
+            .WithMessage("The key can not be created from the partition key '' and the range key '', because no data member has the attribute for one of them.");
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed partial class PrimaryKeyTests
     public void Keys_NoHashKeyMember_ReportsType(Func<object> createKeys, string typeName)
     {
         createKeys.Should().ThrowExactly<InvalidOperationException>()
-            .WithMessage($"Could not create keys for type 'DynamoDBGenerator.SourceGenerator.Tests.Keys.PrimaryKeyTests.{typeName}', include DynamoDBKeyAttribute on the correct properties.");
+            .WithMessage($"Keys can not be created for 'DynamoDBGenerator.SourceGenerator.Tests.Keys.PrimaryKeyTests.{typeName}', because no data member has [DynamoDBHashKey]. Keys of indexes need it too.");
     }
 
     public sealed record HashAndRangeKey(

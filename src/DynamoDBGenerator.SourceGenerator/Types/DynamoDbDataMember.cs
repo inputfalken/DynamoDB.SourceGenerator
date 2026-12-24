@@ -65,7 +65,7 @@ public sealed class DynamoDbDataMember
         {
             {ConstructorArguments.Length: 0} or not {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty} => null,
             {ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            _ => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is")
+            _ => throw new NotSupportedException($"'{attributeData}' is not supported, use only a name that is not empty")
         };
     }
 

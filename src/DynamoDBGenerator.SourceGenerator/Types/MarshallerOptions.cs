@@ -57,7 +57,7 @@ public sealed class MarshallerOptions
             .GroupBy(x => x.Type, SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
-                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
+                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}. Keep only one, and set the property of a default converter to replace it"),
                 SymbolEqualityComparer.Default
             );
         var properties = new Dictionary<ITypeSymbol, DynamoDbDataMember[]>(SymbolEqualityComparer.IncludeNullability);
@@ -291,7 +291,7 @@ public sealed class MarshallerOptions
                 ConversionStrategy.Name or ConversionStrategy.NameCI => $"S = {elementParam}.ToString()",
                 ConversionStrategy.LowerCase => $"S = {elementParam}.ToString().ToLowerInvariant()",
                 ConversionStrategy.UpperCase => $"S = {elementParam}.ToString().ToUpperInvariant()",
-                _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")
+                _ => throw new ArgumentException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
 
             return $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ {assignment} }}";
@@ -315,7 +315,7 @@ public sealed class MarshallerOptions
                     or ConversionStrategy.LowerCase 
                     or ConversionStrategy.UpperCase 
                     => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, true, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
-                _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")
+                _ => throw new ArgumentException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
         }
         

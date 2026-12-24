@@ -80,7 +80,7 @@ public sealed partial class NullInExpressionTests
         var act = () => CustomerMarshaller.ToAttributeExpression(customer, (_, y) => $"{y.Name} {y.Billing.City}");
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null*")
+            .WithMessage("The value is null or missing*")
             .Which.MemberName.Should().Be(memberName);
     }
 
@@ -90,7 +90,7 @@ public sealed partial class NullInExpressionTests
     {
         var act = () => ChildMarshaller.ToAttributeExpression(null!, (_, y) => y.City);
 
-        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The data member is not supposed to be null*");
+        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The value is null or missing*");
     }
 
     [Fact]

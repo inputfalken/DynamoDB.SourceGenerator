@@ -141,7 +141,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             static T? TypeOrNull<T>(AttributeData attribute, string argumentName) where T : class, ITypeSymbol => attribute.NamedArguments
                 .Where(x => x.Key == argumentName)
                 .Select(x => x.Value.Value as T ??
-                             throw new NotSupportedException($"Could not determine type conversion from argument '{argumentName}'."))
+                             throw new NotSupportedException($"The value of '{argumentName}' is not a type that can be used"))
                 .FirstOrDefault();
         }
     }

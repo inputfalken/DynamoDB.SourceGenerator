@@ -85,7 +85,7 @@ internal static partial class Marshaller
                 SingleGeneric.SupportedType.Set => throw new NotSupportedException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, only sets of strings or numbers are"),
                 _ => throw x.UncoveredConversionException()
             }).ToConversion(x.T),
-            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} x => throw new NotSupportedException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, only string keys are"),
+            KeyValueGeneric {TKey.SpecialType: not SpecialType.System_String} x => throw new NotSupportedException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, its keys must be strings"),
             KeyValueGeneric x => Method(x.Type switch
             {
                 KeyValueGeneric.SupportedType.Dictionary => FromElements(AttributeValueUtilityFactory.FromDictionary, x.TValue),

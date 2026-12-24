@@ -60,7 +60,7 @@ public sealed partial class IndexKeyTests
         var act = () => createKeys(OrderMarshaller.IndexKeyMarshaller("GsiDate"));
 
         act.Should().ThrowExactly<InvalidOperationException>()
-            .WithMessage("Value 'b' from argument 'rangeKey' was provided but there's no corresponding DynamoDBKeyAttribute.");
+            .WithMessage("Argument 'rangeKey' with the value 'b' can not be used, because no data member has the attribute for that key.");
     }
 
     [Theory]
@@ -125,7 +125,7 @@ public sealed partial class IndexKeyTests
         var act = () => OrderMarshaller.IndexKeyMarshaller("Unknown").PartitionKey("1");
 
         act.Should().ThrowExactly<ArgumentOutOfRangeException>()
-            .WithMessage("Could not find any index match for value 'Unknown'. (Parameter 'index')")
+            .WithMessage("No data member has an attribute for an index with the name 'Unknown'. (Parameter 'index')")
             .WithParameterName("index");
     }
 
