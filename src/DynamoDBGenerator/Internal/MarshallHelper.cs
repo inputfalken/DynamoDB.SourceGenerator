@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Amazon.DynamoDBv2.Model;
+using DynamoDBGenerator.Converters;
 using DynamoDBGenerator.Exceptions;
 
 namespace DynamoDBGenerator.Internal;
@@ -20,7 +21,7 @@ namespace DynamoDBGenerator.Internal;
 public static class MarshallHelper
 {
 #pragma warning disable CS1591
-    public static AttributeValue Null { get; } = new() { NULL = true };
+    public static AttributeValue Null => new() { NULL = true };
 
     [return: NotNullIfNotNull(nameof(dict))]
     public static AttributeValue? ToAttributeValue(
@@ -56,6 +57,37 @@ public static class MarshallHelper
         {
             throw new DynamoDBMarshallingException($"{dataMember}[{position}]{(e.MemberName is "<UNKNOWN>" ? null : e.MemberName)}", e.Reason);
         }
+    }
+
+    public static AttributeValue Write<TConverter, T>(TConverter converter, T element, string? dataMember)
+        where TConverter : IValueTypeConverter<T>
+        where T : struct
+    {
+        try
+        {
+            return converter.Write(element);
+        }
+        // Converters don't know the member, and the position in a collection is added by Convert.
+        catch (DynamoDBMarshallingException e) when (dataMember is not null && e.MemberName is "<UNKNOWN>")
+        {
+            throw new DynamoDBMarshallingException(dataMember, e.Reason);
+        }
+    }
+
+    internal static string? ToNumberOrNull<T>(T number)
+        where T : struct, INumber<T>
+    {
+        var isStorable = number switch
+        {
+            double x => IsStorable(x),
+            float x => IsStorable(x),
+            _ => true
+        };
+
+        return isStorable ? number.ToString(null, CultureInfo.InvariantCulture) : null;
+
+        // https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html#limits-data-types-numbers
+        static bool IsStorable(double number) => double.Abs(number) is 0 or (>= 1E-130 and < 1E+126);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -128,7 +160,10 @@ public static class MarshallHelper
     {
         var list = CreateSetList(numbers, dataMember);
         foreach (var number in numbers)
-            list.Add(number?.ToString(null, CultureInfo.InvariantCulture) ?? throw ExceptionHelper.SetContainsNull(dataMember));
+        {
+            var value = number ?? throw ExceptionHelper.SetContainsNull(dataMember);
+            list.Add(ToNumberOrNull(value) ?? throw ExceptionHelper.NumberOutOfRange($"{dataMember}[UNKNOWN]", value));
+        }
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
@@ -138,7 +173,7 @@ public static class MarshallHelper
     {
         var list = CreateSetList(numbers, dataMember);
         foreach (var number in numbers)
-            list.Add(number.ToString(null, CultureInfo.InvariantCulture));
+            list.Add(ToNumberOrNull(number) ?? throw ExceptionHelper.NumberOutOfRange($"{dataMember}[UNKNOWN]", number));
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
@@ -200,22 +235,6 @@ public static class MarshallHelper
         return set;
     }
 
-    private static TSet ToNullableStringSet<TSet>(
-        List<string?> numbers,
-        Func<int, TSet> factory,
-        string? _
-    )
-        where TSet : ICollection<string?>
-    {
-        var span = CollectionsMarshal.AsSpan(numbers);
-        var set = factory(span.Length);
-
-        foreach (var @string in span)
-            set.Add(@string);
-
-        return set;
-    }
-
     private static TSet ToNumberSet<TNumber, TSet>(
         List<string> numbers,
         Func<int, TSet> factory,
@@ -263,19 +282,19 @@ public static class MarshallHelper
     private static TNumber ParseNumber<TNumber>(string number, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return TNumber.TryParse(number, CultureInfo.InvariantCulture, out var result)
+        return TNumber.TryParse(number, CultureInfo.InvariantCulture, out var result) && TNumber.IsFinite(result)
             ? result
             : throw ExceptionHelper.NotReadable($"{dataMember}[UNKNOWN]");
     }
 
     public static ISet<string> ToStringISet(List<string> ss, string? dataMember)
     {
-        return ToStringSet<HashSet<string>>(ss, i => new HashSet<string>(i), dataMember);
+        return ToStringHashSet(ss, dataMember);
     }
 
     public static IReadOnlySet<string> ToStringIReadOnlySet(List<string> ss, string? dataMember)
     {
-        return ToStringSet<HashSet<string>>(ss, i => new HashSet<string>(i), dataMember);
+        return ToStringHashSet(ss, dataMember);
     }
 
     public static HashSet<string> ToStringHashSet(List<string> ss, string? dataMember)
@@ -283,56 +302,41 @@ public static class MarshallHelper
         return ToStringSet<HashSet<string>>(ss, i => new HashSet<string>(i), dataMember);
     }
 
-    public static ISet<string?> ToNullableStringISet(List<string?> ss, string? dataMember)
+    public static ISet<string?> ToNullableStringISet(List<string?> ss, string? _)
     {
-        return ToNullableStringSet<HashSet<string?>>(ss, i => new HashSet<string?>(i), dataMember);
+        return new HashSet<string?>(ss);
     }
 
-    public static IReadOnlySet<string?> ToNullableStringIReadOnlySet(List<string?> ss, string? dataMember)
+    public static IReadOnlySet<string?> ToNullableStringIReadOnlySet(List<string?> ss, string? _)
     {
-        return ToNullableStringSet<HashSet<string?>>(ss, i => new HashSet<string?>(i), dataMember);
+        return new HashSet<string?>(ss);
     }
 
-    public static HashSet<string?> ToNullableStringHashSet(List<string?> ss, string? dataMember)
+    public static HashSet<string?> ToNullableStringHashSet(List<string?> ss, string? _)
     {
-        return ToNullableStringSet<HashSet<string?>>(ss, i => new HashSet<string?>(i), dataMember);
+        return new HashSet<string?>(ss);
     }
 
     public static SortedSet<string?> ToNullableStringSortedSet(List<string?> ss, string? _)
     {
-        var span = CollectionsMarshal.AsSpan(ss);
-        var set = new SortedSet<string?>();
-        foreach (var se in span)
-            set.Add(se);
-
-        return set;
+        return new SortedSet<string?>(ss, StringComparer.Ordinal);
     }
 
     public static SortedSet<string> ToStringSortedSet(List<string> ss, string? dataMember)
     {
-        var span = CollectionsMarshal.AsSpan(ss);
-        var set = new SortedSet<string>();
-        foreach (var se in span)
-        {
-            if (se is null)
-                throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
-
-            set.Add(se);
-        }
-
-        return set;
+        return ToStringSet(ss, _ => new SortedSet<string>(StringComparer.Ordinal), dataMember);
     }
 
     public static ISet<TNumber> ToNumberISet<TNumber>(List<string> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNumberSet<TNumber, HashSet<TNumber>>(ns, i => new HashSet<TNumber>(i), dataMember);
+        return ToNumberHashSet<TNumber>(ns, dataMember);
     }
 
     public static IReadOnlySet<TNumber> ToNumberIReadOnlySet<TNumber>(List<string> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNumberSet<TNumber, HashSet<TNumber>>(ns, i => new HashSet<TNumber>(i), dataMember);
+        return ToNumberHashSet<TNumber>(ns, dataMember);
     }
 
     public static HashSet<TNumber> ToNumberHashSet<TNumber>(List<string> ss, string? dataMember)
@@ -344,29 +348,19 @@ public static class MarshallHelper
     public static SortedSet<TNumber> ToNumberSortedSet<TNumber>(List<string> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        var span = CollectionsMarshal.AsSpan(ns);
-        var set = new SortedSet<TNumber>();
-        foreach (var se in span)
-        {
-            if (se is null)
-                throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
-
-            set.Add(ParseNumber<TNumber>(se, dataMember));
-        }
-
-        return set;
+        return ToNumberSet<TNumber, SortedSet<TNumber>>(ns, _ => [], dataMember);
     }
 
     public static ISet<TNumber?> ToNullableNumberISet<TNumber>(List<string?> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNullableNumberSet<TNumber, HashSet<TNumber?>>(ns, i => new HashSet<TNumber?>(i), dataMember);
+        return ToNullableNumberHashSet<TNumber>(ns, dataMember);
     }
 
     public static IReadOnlySet<TNumber?> ToNullableNumberIReadOnlySet<TNumber>(List<string?> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNullableNumberSet<TNumber, HashSet<TNumber?>>(ns, i => new HashSet<TNumber?>(i), dataMember);
+        return ToNullableNumberHashSet<TNumber>(ns, dataMember);
     }
 
     public static HashSet<TNumber?> ToNullableNumberHashSet<TNumber>(List<string?> ns, string? dataMember)
@@ -378,7 +372,7 @@ public static class MarshallHelper
     public static SortedSet<TNumber?> ToNullableNumberSortedSet<TNumber>(List<string?> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return new SortedSet<TNumber?>(ns.Select(x => x is null ? (TNumber?)null : ParseNumber<TNumber>(x, dataMember)));
+        return ToNullableNumberSet<TNumber, SortedSet<TNumber?>>(ns, _ => [], dataMember);
     }
 
     public static ILookup<string, T> ToLookup<T, TArgument>(
@@ -510,6 +504,7 @@ public static class MarshallHelper
         return elements;
     }
 
+    // Only called by code that 2.x generated.
     public static IEnumerable<TResult> ToEnumerable<TResult, TArgument>(
         List<AttributeValue> attributeValues,
         TArgument argument,
@@ -517,20 +512,7 @@ public static class MarshallHelper
         Func<AttributeValue, TArgument, string?, TResult> resultSelector
     )
     {
-        return attributeValues.Count is 0
-            ? []
-            : Iterator(attributeValues, argument, dataMember, resultSelector);
-
-        static IEnumerable<TResult> Iterator(
-            List<AttributeValue> list,
-            TArgument argument,
-            string? dataMember,
-            Func<AttributeValue, TArgument, string?, TResult> resultSelector
-        )
-        {
-            for (var i = 0; i < list.Count; i++)
-                yield return Convert(list[i], argument, dataMember, i, resultSelector);
-        }
+        return ToArray(attributeValues, argument, dataMember, resultSelector);
     }
 
     public static TResult[] ToArray<TResult, TArgument>(

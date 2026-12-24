@@ -20,6 +20,8 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Collections;
 [DynamoDBMarshaller(EntityType = typeof(Container<IReadOnlyCollection<string?>>), AccessName = "IReadOnlyCollectionOfNullable")]
 [DynamoDBMarshaller(EntityType = typeof(Container<IEnumerable<string?>>), AccessName = "IEnumerableOfNullable")]
 [DynamoDBMarshaller(EntityType = typeof(Container<List<string>?>), AccessName = "NullableList")]
+[DynamoDBMarshaller(EntityType = typeof(Container<List<double>>), AccessName = "ListOfDouble")]
+[DynamoDBMarshaller(EntityType = typeof(Container<IEnumerable<MutableElement>>), AccessName = "IEnumerableOfObject")]
 [DynamoDBMarshaller(EntityType = typeof(OptionalCollections))]
 public sealed partial class CollectionTests
 {
@@ -81,25 +83,23 @@ public sealed partial class CollectionTests
     {
         IReadOnlyList.Unmarshall(StoredTexts()).Element.Should().BeOfType<string[]>();
         IReadOnlyCollection.Unmarshall(StoredTexts()).Element.Should().BeOfType<string[]>();
+        IEnumerable.Unmarshall(StoredTexts()).Element.Should().BeOfType<string[]>();
     }
 
     [Fact]
-    public void Unmarshall_IEnumerable_ReadsElementsWhenEnumerated()
+    public void Unmarshall_IEnumerable_KeepsChangesToElements()
     {
-        var attributes = StoredTexts();
+        var elements = IEnumerableOfObject.Unmarshall(new() { ["Element"] = new() { L = [new() { M = new() { ["Name"] = new() { S = "a" } } }] } }).Element;
 
-        var element = IEnumerable.Unmarshall(attributes).Element;
-        attributes["Element"].L[1] = new() { S = "changed" };
+        elements.First().Name = "changed";
 
-        element.Should().Equal("a", "changed");
+        elements.First().Name.Should().Be("changed");
     }
 
     [Fact]
-    public void Unmarshall_UnreadableElementInIEnumerable_ReportsPositionWhenEnumerated()
+    public void Marshall_NumberInListThatCanNotBeStored_ReportsPosition()
     {
-        var element = IEnumerable.Unmarshall(new() { ["Element"] = new() { L = [new() { S = "a" }, new() { N = "1" }] } }).Element;
-
-        var act = () => element.ToList();
+        var act = () => ListOfDouble.Marshall(new([1, double.NaN]));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Element[1]");
     }
@@ -107,7 +107,8 @@ public sealed partial class CollectionTests
     public static IEnumerable<TheoryDataRow<Action>> UnreadableElements =>
     [
         ContainerRows.Unreadable(Array, new() { L = [new() { S = "a" }, new() { N = "1" }] }),
-        ContainerRows.Unreadable(List, new() { L = [new() { S = "a" }, new() { N = "1" }] })
+        ContainerRows.Unreadable(List, new() { L = [new() { S = "a" }, new() { N = "1" }] }),
+        ContainerRows.Unreadable(IEnumerable, new() { L = [new() { S = "a" }, new() { N = "1" }] })
     ];
 
     [Theory]
@@ -127,6 +128,14 @@ public sealed partial class CollectionTests
     [MemberData(nameof(NullElements))]
     public void Marshall_NullInCollectionOfRequiredElements_ReportsPosition(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Element[1]");
+
+    [Fact]
+    public void Marshall_NullElements_WritesSeparateValues()
+    {
+        var elements = ListOfNullable.Marshall(new([null, null]))["Element"].L;
+
+        elements[0].Should().NotBeSameAs(elements[1]);
+    }
 
     [Fact]
     public void Unmarshall_MissingRequiredCollection_ReportsMember()
@@ -170,6 +179,11 @@ public sealed partial class CollectionTests
             while (remaining.TryDequeue(out var element))
                 yield return element;
         }
+    }
+
+    public sealed class MutableElement
+    {
+        public string? Name { get; set; }
     }
 
     public sealed record OptionalCollections

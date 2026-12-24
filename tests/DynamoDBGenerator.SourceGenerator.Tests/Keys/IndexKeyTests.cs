@@ -7,6 +7,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Keys;
 [DynamoDBMarshaller(EntityType = typeof(IndexNameForms))]
 [DynamoDBMarshaller(EntityType = typeof(NamedAttributes))]
 [DynamoDBMarshaller(EntityType = typeof(OverriddenIndexKey))]
+[DynamoDBMarshaller(EntityType = typeof(Match))]
 public sealed partial class IndexKeyTests
 {
     [Theory]
@@ -93,6 +94,27 @@ public sealed partial class IndexKeyTests
         OverriddenIndexKeyMarshaller.IndexKeyMarshaller(index).Keys("1", "2").Select(x => (x.Key, x.Value.S))
             .Should().Equal(("Id", "1"), ("Range", "2"));
 
+    public static IEnumerable<TheoryDataRow<Func<object>, string, string>> KeysWithSeveralAttributes =>
+    [
+        new(() => MatchMarshaller.IndexKeyMarshaller("PartitionKeys").PartitionKey("a"), "partitionKey", "PartitionKeys") { Label = "Partition keys: PartitionKey" },
+        new(() => MatchMarshaller.IndexKeyMarshaller("PartitionKeys").Keys("a", "b"), "partitionKey", "PartitionKeys") { Label = "Partition keys: Keys" },
+        new(() => MatchMarshaller.IndexKeyMarshaller("SortKeys").RangeKey("b"), "rangeKey", "SortKeys") { Label = "Sort keys: RangeKey" },
+        new(() => MatchMarshaller.IndexKeyMarshaller("SortKeys").Keys("a", "b"), "rangeKey", "SortKeys") { Label = "Sort keys: Keys" }
+    ];
+
+    [Theory]
+    [MemberData(nameof(KeysWithSeveralAttributes))]
+    public void Keys_PartWithSeveralAttributes_ReportsArgumentAndIndex(Func<object> createKeys, string argument, string index) =>
+        createKeys.Should().ThrowExactly<NotSupportedException>()
+            .WithMessage($"Argument '{argument}' is not supported for index '{index}', because that part of the key has several attributes.");
+
+    [Fact]
+    public void Keys_OtherPartHasSeveralAttributes_WritesPartWithOne()
+    {
+        MatchMarshaller.IndexKeyMarshaller("PartitionKeys").RangeKey("1").Keys.Should().Equal("Round");
+        MatchMarshaller.IndexKeyMarshaller("SortKeys").PartitionKey("1").Keys.Should().Equal("Region");
+    }
+
     [Fact]
     public void Index_ExistingIndex_IsName() =>
         OrderMarshaller.IndexKeyMarshaller("GsiReversed").Index.Should().Be("GsiReversed");
@@ -141,6 +163,13 @@ public sealed partial class IndexKeyTests
         [property: DynamoDBGlobalSecondaryIndexHashKey("GSI1", AttributeName = "GSI1PK")] string GsiHash,
         [property: DynamoDBGlobalSecondaryIndexRangeKey("GSI1", AttributeName = "GSI1SK")] string GsiRange,
         [property: DynamoDBLocalSecondaryIndexRangeKey("LSI1", AttributeName = "LSI1SK")] string LsiRange);
+
+    public sealed record Match(
+        [property: DynamoDBHashKey] string Id,
+        [property: DynamoDBGlobalSecondaryIndexHashKey(0, "PartitionKeys")] string Tournament,
+        [property: DynamoDBGlobalSecondaryIndexHashKey(1, "PartitionKeys"), DynamoDBGlobalSecondaryIndexHashKey("SortKeys")] string Region,
+        [property: DynamoDBGlobalSecondaryIndexRangeKey("PartitionKeys"), DynamoDBGlobalSecondaryIndexRangeKey(0, "SortKeys")] string Round,
+        [property: DynamoDBGlobalSecondaryIndexRangeKey(1, "SortKeys")] string Bracket);
 
     public class IndexKey
     {

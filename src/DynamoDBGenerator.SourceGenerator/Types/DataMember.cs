@@ -19,6 +19,9 @@ public readonly struct DataMember
         TypeIdentifier = type.TypeIdentifier();
     }
 
+    public static DataMember FromSymbol(ISymbol symbol) =>
+        symbol is IPropertySymbol property ? FromProperty(property) : FromField((IFieldSymbol)symbol);
+
     public static DataMember FromField(in IFieldSymbol fieldSymbol)
     {
         ISymbol symbol = fieldSymbol;

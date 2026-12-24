@@ -10,6 +10,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Keys;
 [DynamoDBMarshaller(EntityType = typeof(RangeKeyOnly))]
 [DynamoDBMarshaller(EntityType = typeof(NoKeys))]
 [DynamoDBMarshaller(EntityType = typeof(EnumKey))]
+[DynamoDBMarshaller(EntityType = typeof(DoubleKey))]
 public sealed partial class PrimaryKeyTests
 {
     [Fact]
@@ -76,6 +77,16 @@ public sealed partial class PrimaryKeyTests
         act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage(message).Which.MemberName.Should().Be(memberName);
     }
 
+    [Fact]
+    public void PartitionKey_NumberThatCanNotBeStored_ReportsMember()
+    {
+        var act = () => DoubleKeyMarshaller.PrimaryKeyMarshaller.PartitionKey(double.NaN);
+
+        act.Should().ThrowExactly<DynamoDBMarshallingException>()
+            .WithMessage("The number 'NaN' can not be stored*")
+            .Which.MemberName.Should().Be("Id");
+    }
+
     public static IEnumerable<TheoryDataRow<Func<IDynamoDBKeyMarshaller, object>>> RangeKeyValues =>
     [
         new(x => x.RangeKey("b")) { Label = "RangeKey(\"b\")" },
@@ -99,6 +110,15 @@ public sealed partial class PrimaryKeyTests
 
         act.Should().ThrowExactly<InvalidOperationException>()
             .WithMessage("Unable to create keys with the provided arguments (PartitionKey: {a}, RangeKey: {}) due to missing DynamoDBKeyAttributes.");
+    }
+
+    [Fact]
+    public void RangeKey_NullWithoutRangeKeyMember_ReportsMissingAttribute()
+    {
+        var act = () => HashKeyOnlyMarshaller.PrimaryKeyMarshaller.RangeKey(null!);
+
+        act.Should().ThrowExactly<InvalidOperationException>()
+            .WithMessage("Unable to create keys with the provided arguments (PartitionKey: {}, RangeKey: {}) due to missing DynamoDBKeyAttributes.");
     }
 
     [Fact]
@@ -140,6 +160,8 @@ public sealed partial class PrimaryKeyTests
     public sealed record RangeKeyOnly([property: DynamoDBRangeKey] string Id);
 
     public sealed record NoKeys(string Id);
+
+    public sealed record DoubleKey([property: DynamoDBHashKey] double Id);
 
     public sealed record EnumKey([property: DynamoDBHashKey] DayOfWeek Day);
 }

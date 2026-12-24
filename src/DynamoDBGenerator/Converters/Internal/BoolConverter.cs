@@ -5,9 +5,6 @@ namespace DynamoDBGenerator.Converters.Internal;
 
 internal sealed class BoolConverter : IValueTypeConverter<bool>, IStaticSingleton<BoolConverter>
 {
-    private static AttributeValue True { get; } = new() { BOOL = true };
-    private static AttributeValue False { get; } = new() { BOOL = false };
-
     public bool? Read(AttributeValue attributeValue)
     {
         return attributeValue.IsBOOLSet ? attributeValue.BOOL : null;
@@ -15,6 +12,6 @@ internal sealed class BoolConverter : IValueTypeConverter<bool>, IStaticSingleto
 
     public AttributeValue Write(bool element)
     {
-        return element ? True : False;
+        return new AttributeValue { BOOL = element };
     }
 }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection.Metadata;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
 
