@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798110098778,
+  "lastUpdate": 1798111164283,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator Memory": [
@@ -272,6 +272,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
             "value": 60219,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1fed329c51a1b4cbb3fe39f6d93e2f96d06272bb",
+          "message": "Improve the documentation of the public API (#275)\n\n* Describe the intent and usage of the public API\n\n* Replace internal comments with descriptive names",
+          "timestamp": "2026-12-24T12:18:06+01:00",
+          "tree_id": "6848521cb20bdc6d5fb21ebbd5edc003a706e878",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/1fed329c51a1b4cbb3fe39f6d93e2f96d06272bb"
+        },
+        "date": 1798111164037,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 534422,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 528852,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 60553,
             "unit": "B"
           }
         ]
