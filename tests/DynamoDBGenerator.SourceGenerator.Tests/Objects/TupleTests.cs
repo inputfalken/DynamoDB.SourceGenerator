@@ -6,6 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 
 [DynamoDBMarshaller(EntityType = typeof((string FirstName, string LastName, string? Email)), AccessName = "Person")]
 [DynamoDBMarshaller(EntityType = typeof((int, int)), AccessName = "Unnamed")]
+[DynamoDBMarshaller(EntityType = typeof(ValueTuple<int>), AccessName = "OneElement")]
 [DynamoDBMarshaller(EntityType = typeof((string Id, (int X, int Y) Point)), AccessName = "Nested")]
 [DynamoDBMarshaller(EntityType = typeof((int A, int B, int C, int D, int E, int F, int G, int H, int I)), AccessName = "NineElements")]
 [DynamoDBMarshaller(EntityType = typeof(NullableTuples))]
@@ -32,6 +33,11 @@ public sealed partial class TupleTests
             Unnamed,
             (1, 2),
             new() { ["Item1"] = new() { N = "1" }, ["Item2"] = new() { N = "2" } }
+        ),
+        ObjectRows.Stored(
+            OneElement,
+            new ValueTuple<int>(1),
+            new() { ["Item1"] = new() { N = "1" } }
         ),
         ObjectRows.Stored(
             Nested,

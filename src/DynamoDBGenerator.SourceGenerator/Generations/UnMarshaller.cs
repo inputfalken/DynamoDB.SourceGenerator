@@ -18,7 +18,7 @@ public static class UnMarshaller
     private static IEnumerable<(bool useParentheses, IEnumerable<string> assignments)> Assignments(TypeIdentifier typeIdentifier, (DynamoDbDataMember DDB, string MethodCall)[] assignments, (string DataMember, string ParameterName, bool HasFallback)[] constructorArguments, MarshallerOptions options)
     {
         var type = typeIdentifier.TypeSymbol;
-        if (type.IsTupleType)
+        if (HasTupleSyntax(type))
             yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
@@ -99,6 +99,8 @@ public static class UnMarshaller
     {
         return $"file static class {UnMarshallerClass}".CreateScope(CreateTypeContents(arguments, options));
     }
+    private static bool HasTupleSyntax(ITypeSymbol type) => type is INamedTypeSymbol { IsTupleType: true, TupleElements.Length: > 1 };
+
     private static CodeFactory CreateCode(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         var assignments = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
@@ -118,7 +120,7 @@ public static class UnMarshaller
                         .SelectMany(x => x)
                         .DefaultIfEmpty("();")
                         // Is needed in order to not perform new entity? where '?' is not allowed in the end of the string.
-                        .Prepend(typeIdentifier.TypeSymbol.IsTupleType ? "return" : $"return new {typeIdentifier.AnnotatedString.TrimEnd('?')}")
+                        .Prepend(HasTupleSyntax(typeIdentifier.TypeSymbol) ? "return" : $"return new {typeIdentifier.AnnotatedString.TrimEnd('?')}")
                 );
 
         var method = CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValues}? {Dict}", options).CreateScope(blockBody);
