@@ -21,6 +21,7 @@ public sealed class SupportedTypeTests
     [InlineData("[DynamoDBHashKey] public Version Key { get; set; } [DynamoDBRangeKey] public bool Range { get; set; }", Label = "Keys with custom converters")]
     [InlineData("public KeyAttributes Value { get; set; }", Label = "Key attributes of a nested type")]
     [InlineData("public int Value { internal get; set; }", Label = "Internal getter")]
+    [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int? count) => Count = count ?? 1;", Label = "Nullable parameter for a member that is not")]
     [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1) : this(number, 0) { } Host(int log, int value) => Count = value;", Label = "Optional parameter that another constructor does not store")]
     [InlineData("public int Count { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1, string text = null) => (Count, Name) = (number, text);", Label = "Optional parameters that are assigned at once")]
     [InlineData("public int Count { get; set; } public Host(int number = 1) => Count = number;", Label = "Optional parameter of a settable member")]
@@ -62,6 +63,23 @@ public sealed class SupportedTypeTests
              [DynamoDBMarshaller(ArgumentType = {argumentType})] public partial class Host;
              public record Range([property: DynamoDBProperty("Age")] int Min, [property: DynamoDBProperty("Age")] int Max);
              """
+        ).Should().BeEmpty();
+
+    [Fact]
+    public void RunGenerators_NamesDifferByCasing_GeneratesBoth() =>
+        GeneratorRun.Diagnose("[DynamoDBMarshaller] public partial class Host { public int Id { get; set; } } [DynamoDBMarshaller] public partial class HOST { public int Id { get; set; } }")
+            .Should().BeEmpty();
+
+    [Theory]
+    [InlineData("public abstract class Converters : AttributeValueConverters { public Converters() { } }", Label = "Abstract")]
+    [InlineData("public class Converters : AttributeValueConverters { private Converters() { } public static Converters Create() => new(); }", Label = "Private constructor")]
+    public void RunGenerators_ConvertersThatOnlyTheUserCanCreate_TakesOptions(string converters) =>
+        GeneratorRun.Diagnose(
+            $$"""
+              [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public int Id { get; set; } }
+              public static class Usage { public static object Marshaller(Converters converters) => Host.HostMarshaller(new Host.MarshallerOptions(converters)); }
+              {{converters}}
+              """
         ).Should().BeEmpty();
 
     [Theory]

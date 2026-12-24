@@ -10,6 +10,7 @@ public sealed class MarshallerOptions
 {
     private readonly INamedTypeSymbol _convertersType;
     private readonly int _enumStrategy;
+    private readonly Compilation _compilation;
     // TODO name needs to take namespace etc into account in order to make it accessible from the outside.
     private const string DefaultTypeName = "MarshallerOptions";
     public const string FieldReference = "___options___";
@@ -47,9 +48,11 @@ public sealed class MarshallerOptions
         INamedTypeSymbol convertersType,
         IEnumerable<(string Name, string? Interface, ITypeSymbol Type)> converters,
         int enumStrategy,
-        IEnumerable<DynamoDBMarshallerArguments> arguments
+        IEnumerable<DynamoDBMarshallerArguments> arguments,
+        Compilation compilation
     )
     {
+        _compilation = compilation;
         Converters = converters
             .GroupBy(x => x.Type, SymbolEqualityComparer.Default)
             .ToDictionary(
@@ -100,10 +103,10 @@ public sealed class MarshallerOptions
             ? "global::"
             : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
-        _clashingAccessNames = TryInstantiate() is null
-            // The marshaller is a method, so the type can have overloads of it.
-            ? ClashingNames(originalType.GetMembers().Where(x => x is not IMethodSymbol))
-            : _clashingNames;
+        // Without an instance the marshaller is a method, so the type can have overloads of it.
+        var accessNameMembers = originalType.GetMembers().Where(x => TryInstantiate() is not null || x is not IMethodSymbol).ToArray();
+        _clashingAccessNames = ClashingNames(accessNameMembers);
+        IsTaken = x => x == originalType.Name || accessNameMembers.Any(y => y.Name == x);
 
         HashSet<string> ClashingNames(IEnumerable<ISymbol> typeMembers) => new(
             typeMembers.Select(x => x.Name)
@@ -154,6 +157,9 @@ public sealed class MarshallerOptions
     {
         foreach (var x in dataMembers)
         {
+            if (x.DDB.DataMember.Name is nameof(ToString))
+                throw new NotSupportedException($"A member can not have the name '{nameof(ToString)}', rename it and set the attribute name with [DynamoDBProperty]");
+
             var typeName = x.IsUnknown ? TrackerTypeName(x.DDB.DataMember.TypeIdentifier, suffix) : "string";
             yield return $"private readonly global::System.Lazy<{typeName}> {x.DDB.DataMember.NameAsPrivateField};";
             yield return $"public {typeName} {x.DDB.DataMember.NameAsIdentifier} => {x.DDB.DataMember.NameAsPrivateField}.Value;";
@@ -211,9 +217,13 @@ public sealed class MarshallerOptions
             yield return containing;
     }
 
+    public Func<string, bool> IsTaken { get; }
+
+    public bool IsImplicit(ITypeSymbol source, ITypeSymbol destination) => _compilation.ClassifyCommonConversion(source, destination).IsImplicit;
+
     public string? TryInstantiate()
     {
-        if (_convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0))
+        if (_convertersType.IsAbstract is false && _convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0 && x.IsUsable()))
             return $"new {FullName}(new {_converterFullPath}())";
 
         return null;
@@ -311,7 +321,8 @@ public sealed class MarshallerOptions
         INamedTypeSymbol orignalType,
         INamedTypeSymbol converterTypeSymbol,
         int enumStrategy,
-        IEnumerable<DynamoDBMarshallerArguments> arguments
+        IEnumerable<DynamoDBMarshallerArguments> arguments,
+        Compilation compilation
     )
     {
         var keyValuePairs = converterTypeSymbol
@@ -321,7 +332,7 @@ public sealed class MarshallerOptions
             .Select(x => x!.Value)
             .GroupBy(x => x.Name, (_, x) => x.First());
 
-        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments);
+        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments, compilation);
     }
 
     private static (string Name, string? Interface, ITypeSymbol Type)? ConverterDataMemberOrNull(ISymbol symbol)
@@ -338,6 +349,12 @@ public sealed class MarshallerOptions
         {
             if (type.Interfaces.Concat(type.AllInterfaces).Prepend(type).FirstOrDefault(Predicate) is not INamedTypeSymbol converter)
                 return null;
+
+            if (type.Interfaces.Count(Predicate) > 1)
+                throw new NotSupportedException($"The converter '{type.ToDisplayString()}' handles several types, use one converter for each");
+
+            if (symbol.IsStatic || symbol is IPropertySymbol && DataMember.FromSymbol(symbol).IsReadable is false)
+                throw new NotSupportedException($"The converter '{symbol.Name}' can not be used, because it is static or has no getter");
 
             // Members of the type can hide those that implement the interface.
             var isHidden = converter.GetMembers().Any(x => type.FindImplementationForInterfaceMember(x) is IMethodSymbol method

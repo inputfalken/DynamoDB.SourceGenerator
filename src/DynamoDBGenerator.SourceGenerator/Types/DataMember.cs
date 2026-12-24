@@ -38,11 +38,7 @@ public readonly struct DataMember
         var name = property.Name;
         var type = property.Type;
 
-        return new DataMember(in symbol, in name, in type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public, IsUsable(GetMethod(property)));
-
-        // Other assemblies can only use public getters.
-        static bool IsUsable(IMethodSymbol? getter) => getter is { DeclaredAccessibility: Accessibility.Public }
-            or { DeclaredAccessibility: Accessibility.Internal or Accessibility.ProtectedOrInternal, ContainingType.DeclaringSyntaxReferences.IsEmpty: false };
+        return new DataMember(in symbol, in name, in type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public, GetMethod(property)?.IsUsable() is true);
 
         // An override can leave out the getter too.
         static IMethodSymbol? GetMethod(IPropertySymbol property) =>
