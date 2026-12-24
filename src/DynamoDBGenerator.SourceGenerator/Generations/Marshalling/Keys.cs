@@ -20,7 +20,7 @@ internal static partial class Marshaller
             DynamoDbDataMember dataMember, MarshallerOptions options)
         {
             const string reference = "value";
-            var expression = $"{keyReference} is {dataMember.DataMember.TypeIdentifier.UnannotatedString} {{ }} {reference}";
+            var expression = $"{keyReference} is {dataMember.DataMember.TypeIdentifier.UnannotatedString} {reference}";
 
             var innerContent = $"if ({expression}) "
                 .CreateScope(
@@ -92,7 +92,7 @@ internal static partial class Marshaller
         private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
             var code =
-                $"public static {Constants.AWSSDKDynamoDBv2.AttributeValues} {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index = null)"
+                $"public static {Constants.AWSSDKDynamoDBv2.AttributeValues} {typeIdentifier.AnnotatedName}({options.FullName} {MarshallerOptions.ParamReference}, object? {PkReference}, object? {RkReference}, bool {EnforcePkReference}, bool {EnforceRkReference}, string? index)"
                     .CreateScope(MethodBody(typeIdentifier.TypeSymbol, options));
 
             return code.ToConversion();

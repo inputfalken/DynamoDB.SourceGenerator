@@ -1,10 +1,9 @@
 using System;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class GuidConverter : IValueTypeConverter<Guid>, IStaticSingleton<GuidConverter>
+internal sealed class GuidConverter : IValueTypeConverter<Guid>
 {
     public Guid? Read(AttributeValue attributeValue)
     {

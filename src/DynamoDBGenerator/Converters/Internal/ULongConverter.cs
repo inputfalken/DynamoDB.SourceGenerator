@@ -1,10 +1,9 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class ULongConverter : IValueTypeConverter<ulong>, IStaticSingleton<ULongConverter>
+internal sealed class ULongConverter : IValueTypeConverter<ulong>
 {
     public ulong? Read(AttributeValue attributeValue)
     {

@@ -1,10 +1,9 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class UShortConverter : IValueTypeConverter<ushort>, IStaticSingleton<UShortConverter>
+internal sealed class UShortConverter : IValueTypeConverter<ushort>
 {
     public ushort? Read(AttributeValue attributeValue)
     {

@@ -26,14 +26,6 @@ public static class TypeExtensions
         return $"public partial {kind} {type.Name.ToEscapedIdentifier()}";
     }
 
-    public static Func<ITypeSymbol, T> CacheFactory<T>(IEqualityComparer<ISymbol> comparer,
-        Func<ITypeSymbol, T> selector)
-    {
-        var cache = new Dictionary<ITypeSymbol, T>(comparer);
-
-        return x => cache.TryGetValue(x, out var value) ? value : cache[x] = selector(x);
-    }
-
     public static TypeIdentifier TypeIdentifier(this ITypeSymbol type)
     {
         var typeIdentifier = SingleGeneric.CreateInstance(type) as TypeIdentifier
@@ -54,7 +46,7 @@ public static class TypeExtensions
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable)
     {
-        return new CodeFactory(enumerable);
+        return new CodeFactory(enumerable, Enumerable.Empty<TypeIdentifier>());
     }
 
     public static CodeFactory ToConversion(this IEnumerable<string> enumerable, TypeIdentifier typeIdentifier)
@@ -62,14 +54,14 @@ public static class TypeExtensions
         return new CodeFactory(enumerable, new[] { typeIdentifier });
     }
 
-    public static bool IsPublic(this ITypeSymbol type) => type switch
+    public static bool IsPublic(this ITypeSymbol? type) => type switch
     {
         // The compiler reports types that don't exist.
         { TypeKind: TypeKind.Error } => true,
         IArrayTypeSymbol x => IsPublic(x.ElementType),
         INamedTypeSymbol x => x.DeclaredAccessibility is Accessibility.Public
                               && x.TypeArguments.All(IsPublic)
-                              && (x.ContainingType is null || IsPublic(x.ContainingType)),
+                              && IsPublic(x.ContainingType),
         _ => true
     };
 
@@ -91,7 +83,7 @@ public static class TypeExtensions
         // A special rule when it comes to Tuples.
         // If we remove this we will get duplicated DataMembers when tuples are being used.
         var items = symbol is INamedTypeSymbol { IsTupleType: true } namedTypeSymbol
-            ? namedTypeSymbol.TupleElements.Select(tupleElement => DataMember.FromField(tupleElement))
+            ? namedTypeSymbol.TupleElements.Select(DataMember.FromField)
             : symbol
                 .GetMembersToObject()
                 .Where(x => x.IsStatic is false)
@@ -136,26 +128,15 @@ public static class TypeExtensions
 
     public static IEnumerable<ISymbol> GetMembersToObject(this ITypeSymbol typeSymbol)
     {
-        return typeSymbol switch
-        {
-            // Return ImmutableArray<T> if we can.
-            { BaseType.SpecialType: SpecialType.System_Object } => typeSymbol.GetMembers(),
-            { TypeKind: TypeKind.Interface } => typeSymbol.AllInterfaces.Prepend(typeSymbol).SelectMany(x => x.GetMembers()),
-            _ => Iterator(typeSymbol)
-        };
+        return typeSymbol.TypeKind is TypeKind.Interface
+            ? typeSymbol.AllInterfaces.Prepend(typeSymbol).SelectMany(x => x.GetMembers())
+            : Iterator(typeSymbol);
 
         static IEnumerable<ISymbol> Iterator(ITypeSymbol typeSymbol)
         {
-            var namedTypeSymbol = typeSymbol;
-
-            // We know that we must do this at least once.
-            do
-            {
-                foreach (var member in namedTypeSymbol.GetMembers())
+            for (var type = typeSymbol; type is { SpecialType: not SpecialType.System_Object }; type = type.BaseType)
+                foreach (var member in type.GetMembers())
                     yield return member;
-
-                namedTypeSymbol = namedTypeSymbol.BaseType;
-            } while (namedTypeSymbol is { SpecialType: not SpecialType.System_Object });
         }
     }
 }

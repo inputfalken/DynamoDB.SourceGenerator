@@ -8,37 +8,27 @@ namespace DynamoDBGenerator.SourceGenerator.Types;
 /// </summary>
 public readonly struct DataMember
 {
-    private DataMember(in ISymbol symbol, in string fieldName, in ITypeSymbol type, in bool isAssignable, in IMethodSymbol? getter)
+    private DataMember(ISymbol symbol, ITypeSymbol type, bool isAssignable, IMethodSymbol? getter)
     {
-        Name = fieldName;
+        Name = symbol.Name;
         BaseSymbol = symbol;
         IsAssignable = isAssignable;
         Getter = getter;
-        NameAsIdentifier = fieldName.ToEscapedIdentifier();
-        NameAsPrivateField = $"___{fieldName}";
-        NameAsLocalVariable = $"{fieldName}Value";
+        NameAsIdentifier = Name.ToEscapedIdentifier();
+        NameAsPrivateField = $"___{Name}";
+        NameAsLocalVariable = $"{Name}Value";
         TypeIdentifier = type.TypeIdentifier();
     }
 
     public static DataMember FromSymbol(ISymbol symbol) =>
         symbol is IPropertySymbol property ? FromProperty(property) : FromField((IFieldSymbol)symbol);
 
-    public static DataMember FromField(in IFieldSymbol fieldSymbol)
+    public static DataMember FromField(IFieldSymbol fieldSymbol) =>
+        new(fieldSymbol, fieldSymbol.Type, fieldSymbol.IsReadOnly is false, null);
+
+    public static DataMember FromProperty(IPropertySymbol property)
     {
-        ISymbol symbol = fieldSymbol;
-        var name = fieldSymbol.Name;
-        var type = fieldSymbol.Type;
-
-        return new DataMember(in symbol, in name, in type, fieldSymbol.IsReadOnly is false, null);
-    }
-
-    public static DataMember FromProperty(in IPropertySymbol property)
-    {
-        ISymbol symbol = property;
-        var name = property.Name;
-        var type = property.Type;
-
-        return new DataMember(in symbol, in name, in type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public, GetMethod(property));
+        return new DataMember(property, property.Type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public, GetMethod(property));
 
         // An override can leave out the getter too.
         static IMethodSymbol? GetMethod(IPropertySymbol property) =>

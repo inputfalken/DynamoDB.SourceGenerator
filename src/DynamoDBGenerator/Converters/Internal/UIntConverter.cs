@@ -1,10 +1,9 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class UIntConverter : IValueTypeConverter<uint>, IStaticSingleton<UIntConverter>
+internal sealed class UIntConverter : IValueTypeConverter<uint>
 {
     public uint? Read(AttributeValue attributeValue)
     {

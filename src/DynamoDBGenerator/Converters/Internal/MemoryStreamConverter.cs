@@ -1,10 +1,9 @@
 using System.IO;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class MemoryStreamConverter : IReferenceTypeConverter<MemoryStream>, IStaticSingleton<MemoryStreamConverter>
+internal sealed class MemoryStreamConverter : IReferenceTypeConverter<MemoryStream>
 {
     public MemoryStream? Read(AttributeValue attributeValue)
     {

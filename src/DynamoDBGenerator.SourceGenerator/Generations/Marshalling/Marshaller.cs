@@ -44,7 +44,7 @@ internal static partial class Marshaller
         var body = NullGuard(typeIdentifier)
             // An object that contains itself would otherwise end the process.
             .Append("global::System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();")
-            .Concat(InitializeDictionary(properties.Select(x => x.capacityTernary)))
+            .Append($"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}({string.Join(" + ", properties.Select(x => x.capacityTernary).DefaultIfEmpty("0"))});")
             .Concat(properties.SelectMany(x => x.dictionaryAssignment))
             .Append($"return {DictionaryReference};");
 
@@ -116,20 +116,6 @@ internal static partial class Marshaller
             : (null, null);
 
         return $"{attribute}public static {returnType}{annotation} {typeIdentifier.AnnotatedName}({typeIdentifier.AnnotatedString} {ParamReference}, {options.FullName} {MarshallerOptions.ParamReference}, string? {DataMember} = null)";
-    }
-
-    private static IEnumerable<string> InitializeDictionary(IEnumerable<string> capacityCalculations)
-    {
-        var capacityCalculation = string.Join(" + ", capacityCalculations);
-        if (capacityCalculation is "")
-        {
-            yield return $"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(0);";
-        }
-        else
-        {
-            yield return $"var capacity = {capacityCalculation};";
-            yield return $"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(capacity);";
-        }
     }
 
     internal static string InvokeMarshallerMethod(TypeIdentifier typeIdentifier, string parameterReference, string dataMember, MarshallerOptions options, string optionParam = MarshallerOptions.ParamReference)

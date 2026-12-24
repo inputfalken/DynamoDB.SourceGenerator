@@ -1,13 +1,12 @@
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class BoolConverter : IValueTypeConverter<bool>, IStaticSingleton<BoolConverter>
+internal sealed class BoolConverter : IValueTypeConverter<bool>
 {
     public bool? Read(AttributeValue attributeValue)
     {
-        return attributeValue.IsBOOLSet ? attributeValue.BOOL : null;
+        return attributeValue.BOOL;
     }
 
     public AttributeValue Write(bool element)

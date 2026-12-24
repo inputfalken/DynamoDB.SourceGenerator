@@ -1,10 +1,9 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class Int32Converter : IValueTypeConverter<int>, IStaticSingleton<Int32Converter>
+internal sealed class Int32Converter : IValueTypeConverter<int>
 {
     public int? Read(AttributeValue attributeValue)
     {
