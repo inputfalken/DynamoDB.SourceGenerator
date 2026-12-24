@@ -36,7 +36,7 @@ public static class UnMarshaller
                 .Prepend(candidates)
                 .Prepend(withoutFallbacks)
                 .FirstOrDefault(HasConstructor)
-                ?? throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]");
+                ?? throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class or struct also needs [DynamoDBMarshallerConstructor]");
 
             var resolve = assignments
                 .GroupJoin(
@@ -74,12 +74,18 @@ public static class UnMarshaller
                 if (type.IsAbstract)
                     return false;
 
-                return type is not INamedTypeSymbol named || named.InstanceConstructors.Any(IsCallable);
+                return type is not INamedTypeSymbol named || named.InstanceConstructors.Any(x => IsCallable(x) && LeavesReadOnlyMembersUnset(x, named) is false);
 
                 bool IsCallable(IMethodSymbol constructor) =>
                     options.IsAccessible(constructor)
                     && arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@') && options.IsImplicit(assignments.First(z => z.DDB.DataMember.Name == x.DataMember).DDB.DataMember.TypeIdentifier.TypeSymbol, y.Type)))
                     && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && SetsReadOnlyMember(constructor, x.Name, new HashSet<(IMethodSymbol, string)>()) is false));
+
+                // Every struct has this constructor, so its presence does not mean that the default values are intended.
+                bool LeavesReadOnlyMembersUnset(IMethodSymbol constructor, INamedTypeSymbol named) =>
+                    named.IsValueType
+                    && constructor.IsImplicitlyDeclared
+                    && named.InstanceConstructors.Any(x => x.Parameters.Any(y => SetsReadOnlyMember(x, y.Name, new HashSet<(IMethodSymbol, string)>())));
 
                 // Its value would be saved, but replaced by the default of the parameter when it is read.
                 bool SetsReadOnlyMember(IMethodSymbol constructor, string parameter, HashSet<(IMethodSymbol, string)> visited) => assignments
