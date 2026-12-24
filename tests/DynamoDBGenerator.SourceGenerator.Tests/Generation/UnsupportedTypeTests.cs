@@ -198,8 +198,9 @@ public sealed class UnsupportedTypeTests
     [InlineData("Id", "is already used in the class, choose another one")]
     [InlineData("Host", "is already used in the class, choose another one")]
     [InlineData("Method", "is already used in the class, choose another one")]
+    [InlineData("Inherited", "is already used in the class, choose another one")]
     public void RunGenerators_UnusableAccessName_ReportsName(string name, string reason) =>
-        Messages($"[DynamoDBMarshaller(AccessName = \"{name}\")] public partial class Host {{ public int Id {{ get; set; }} public void Method() {{ }} }}")
+        Messages($"[DynamoDBMarshaller(AccessName = \"{name}\")] public partial class Host : Base {{ public int Id {{ get; set; }} public void Method() {{ }} }} public class Base {{ public int Inherited {{ get; set; }} }}")
             .Should().Equal($"Could not generate a marshaller for 'Host': The AccessName '{name}' {reason}");
 
     [Theory]
@@ -207,15 +208,25 @@ public sealed class UnsupportedTypeTests
     [InlineData("public static VersionConverter Converter = new();", "The converter 'Converter' can not be used, because it is static or has no getter that can be used", Label = "Static field")]
     [InlineData("public VersionConverter Converter { set { } }", "The converter 'Converter' can not be used, because it is static or has no getter that can be used", Label = "No getter")]
     [InlineData("public SeveralConverter Converter { get; } = new();", "The converter 'SeveralConverter' handles several types, use one converter for each", Label = "Several types")]
+    [InlineData("public ImplementedConverter Converter { get; }", "The converter 'ImplementedConverter' handles several types, use one converter for each", Label = "Several types through another interface")]
+    [InlineData("public DerivedConverter Converter { get; } = new();", "The converter 'DerivedConverter' handles several types, use one converter for each", Label = "Several types from a base class")]
     public void RunGenerators_UnusableConverter_ReportsConverter(string member, string reason) =>
         Messages(
             $$"""
               [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public Version Value { get; set; } }
               public class Converters : AttributeValueConverters { {{member}} }
               public abstract class VersionConverter : IReferenceTypeConverter<Version> { public abstract Version Read(Amazon.DynamoDBv2.Model.AttributeValue x); public abstract Amazon.DynamoDBv2.Model.AttributeValue Write(Version x); }
+              public class DerivedConverter : SeveralConverter;
+              public interface CombinedConverter : IReferenceTypeConverter<Uri>, IReferenceTypeConverter<Type>;
+              public class ImplementedConverter : CombinedConverter;
               public class SeveralConverter : VersionConverter, IReferenceTypeConverter<Uri>, IReferenceTypeConverter<Type> { }
               """
         ).Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
+
+    [Fact]
+    public void RunGenerators_ArgumentTypeHasNoTypeArguments_ReportsType() =>
+        Messages("[DynamoDBMarshaller(ArgumentType = typeof(List<>))] public partial class Host { public int Id { get; set; } }")
+            .Should().Equal("Could not generate a marshaller for 'Host': 'System.Collections.Generic.List<>' can not be an argument type, because it has no type arguments");
 
     [Fact]
     public void RunGenerators_ArgumentTypeDoesNotExist_LeavesErrorToCompiler() =>

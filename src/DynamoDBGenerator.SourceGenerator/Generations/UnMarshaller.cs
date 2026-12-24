@@ -79,7 +79,7 @@ public static class UnMarshaller
                 return type is not INamedTypeSymbol named || named.InstanceConstructors.Any(IsCallable);
 
                 bool IsCallable(IMethodSymbol constructor) =>
-                    constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
+                    options.IsAccessible(constructor)
                     && arguments.All(x => constructor.Parameters.Any(y => y.Name == x.ParameterName.TrimStart('@') && options.IsImplicit(assignments.First(z => z.DDB.DataMember.Name == x.DataMember).DDB.DataMember.TypeIdentifier.TypeSymbol, y.Type)))
                     && constructor.Parameters.All(x => arguments.Any(y => y.ParameterName.TrimStart('@') == x.Name) || ((x.IsOptional || x.IsParams) && SetsReadOnlyMember(constructor, x.Name, new HashSet<(IMethodSymbol, string)>()) is false));
 
@@ -276,8 +276,8 @@ public static class UnMarshaller
             {IsRecord: true, DeclaringSyntaxReferences.IsEmpty: true} => namedTypeSymbol.InstanceConstructors
                 .Where(x => x.DeclaredAccessibility is Accessibility.Public)
                 .Where(x => x.Parameters.All(y => namedTypeSymbol.GetMembersToObject().OfType<IPropertySymbol>().Any(z => z.Name == y.Name && SymbolEqualityComparer.Default.Equals(z.Type, y.Type))))
-                .OrderByDescending(x => SymbolEqualityComparer.Default.Equals(x, marked))
-                .ThenByDescending(x => x.Parameters.Count(y => IsReadOnly(y.Name)))
+                .OrderByDescending(x => x.Parameters.Count(y => IsReadOnly(y.Name)))
+                .ThenByDescending(x => SymbolEqualityComparer.Default.Equals(x, marked))
                 .ThenByDescending(IsPrimary)
                 .ThenBy(x => x.Parameters.Length)
                 .Take(1)
@@ -353,7 +353,7 @@ public static class UnMarshaller
                 _ => Enumerable.Empty<(IMethodSymbol, string)>()
             });
 
-        IEnumerable<(IMethodSymbol, string)> Parameters(SyntaxNode call, ArgumentListSyntax list) => options.CalledMethodOrNull(call) is { } called
+        IEnumerable<(IMethodSymbol, string)> Parameters(SyntaxNode call, ArgumentListSyntax list) => options.CalledMethodOrNull(call) is { Parameters.IsEmpty: false } called
             ? list.Arguments
                 .Select((x, i) => (Argument: x, Name: x.NameColon?.Name.Identifier.ValueText ?? called.Parameters[Math.Min(i, called.Parameters.Length - 1)].Name))
                 .Where(x => x.Argument.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(y => y.Identifier.ValueText == parameter))

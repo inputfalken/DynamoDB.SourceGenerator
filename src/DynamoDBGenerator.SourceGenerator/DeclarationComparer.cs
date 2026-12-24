@@ -46,7 +46,7 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
     private static IEnumerable<bool> HasField(SyntaxTree tree) => tree.GetRoot()
         .DescendantNodes(x => x is not BlockSyntax)
         .OfType<PropertyDeclarationSyntax>()
-        .Select(x => x.DescendantTokens().Any(y => y.ValueText is "field"));
+        .Select(x => x.DescendantNodes().Any(y => y is FieldExpressionSyntax));
 
     private static bool CanStoreParameter(SyntaxNode node) => node.Parent switch
     {

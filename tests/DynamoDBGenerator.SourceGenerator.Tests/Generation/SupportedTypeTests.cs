@@ -88,9 +88,19 @@ public sealed class SupportedTypeTests
             """
         ).Should().BeEmpty();
 
+    [Fact]
+    public void RunGenerators_ConstructorSetsRequiredMembersOfConverters_CreatesConverters() =>
+        GeneratorRun.Diagnose(
+            """
+            [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public int Id { get; set; } public static object Get() => HostMarshaller.PrimaryKeyMarshaller; }
+            public class Converters : AttributeValueConverters { public required int Year { get; init; } [System.Diagnostics.CodeAnalysis.SetsRequiredMembers] public Converters() { } }
+            """
+        ).Should().BeEmpty();
+
     [Theory]
     [InlineData("public abstract class Converters : AttributeValueConverters { public Converters() { } }", Label = "Abstract")]
     [InlineData("public class Converters : AttributeValueConverters { private Converters() { } public static Converters Create() => new(); }", Label = "Private constructor")]
+    [InlineData("public class Converters : AttributeValueConverters { public required int Year { get; init; } }", Label = "Required member")]
     public void RunGenerators_ConvertersThatOnlyTheUserCanCreate_TakesOptions(string converters) =>
         GeneratorRun.Diagnose(
             $$"""
