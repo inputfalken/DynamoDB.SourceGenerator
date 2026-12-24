@@ -223,10 +223,12 @@ public sealed class UnsupportedTypeTests
               """
         ).Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
 
-    [Fact]
-    public void RunGenerators_ArgumentTypeHasNoTypeArguments_ReportsType() =>
-        Messages("[DynamoDBMarshaller(ArgumentType = typeof(List<>))] public partial class Host { public int Id { get; set; } }")
-            .Should().Equal("Could not generate a marshaller for 'Host': 'System.Collections.Generic.List<>' can not be an argument type, because it has no type arguments");
+    [Theory]
+    [InlineData("EntityType")]
+    [InlineData("ArgumentType")]
+    public void RunGenerators_TypeHasNoTypeArguments_ReportsType(string argument) =>
+        Messages($"[DynamoDBMarshaller({argument} = typeof(List<>))] public partial class Host {{ public int Id {{ get; set; }} }}")
+            .Should().Equal("Could not generate a marshaller for 'Host': 'System.Collections.Generic.List<>' can not be used, because it has no type arguments");
 
     [Fact]
     public void RunGenerators_ArgumentTypeDoesNotExist_LeavesErrorToCompiler() =>
