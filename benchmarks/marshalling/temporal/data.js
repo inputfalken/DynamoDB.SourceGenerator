@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798110279364,
+  "lastUpdate": 1798111343889,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -10020,6 +10020,90 @@ window.BENCHMARK_DATA = {
             "value": 155.19278849874223,
             "unit": "ns",
             "range": "± 0.8126234123723864"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1fed329c51a1b4cbb3fe39f6d93e2f96d06272bb",
+          "message": "Improve the documentation of the public API (#275)\n\n* Describe the intent and usage of the public API\n\n* Replace internal comments with descriptive names",
+          "timestamp": "2026-12-24T12:18:06+01:00",
+          "tree_id": "6848521cb20bdc6d5fb21ebbd5edc003a706e878",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/1fed329c51a1b4cbb3fe39f6d93e2f96d06272bb"
+        },
+        "date": 1798111342179,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 131.25625813802083,
+            "unit": "ns",
+            "range": "± 0.7615060126199512"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 58.16685272057851,
+            "unit": "ns",
+            "range": "± 0.6004729014279933"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 84.63736363649369,
+            "unit": "ns",
+            "range": "± 0.2989144085033218"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 54.80669432547357,
+            "unit": "ns",
+            "range": "± 0.9647149864618355"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 154.53320825099945,
+            "unit": "ns",
+            "range": "± 0.5450019078660523"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 68.347023999691,
+            "unit": "ns",
+            "range": "± 0.4371630957222915"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 129.25315509523665,
+            "unit": "ns",
+            "range": "± 0.4896294124330819"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 67.1686646597726,
+            "unit": "ns",
+            "range": "± 0.3365646624360329"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeSpan",
+            "value": 45.634892320632936,
+            "unit": "ns",
+            "range": "± 0.1859006581580441"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeSpan",
+            "value": 83.64737415711085,
+            "unit": "ns",
+            "range": "± 0.7424514115721487"
           }
         ]
       }
