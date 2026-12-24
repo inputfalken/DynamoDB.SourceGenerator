@@ -62,15 +62,10 @@ public static class TypeExtensions
         return new CodeFactory(enumerable, new[] { typeIdentifier });
     }
 
-    /// <summary>
-    ///     If generated code can use the symbol. Internal symbols of other assemblies can't be used.
-    /// </summary>
-    public static bool IsUsable(this ISymbol symbol) => symbol
-        is { DeclaredAccessibility: Accessibility.Public }
-        or { DeclaredAccessibility: Accessibility.Internal or Accessibility.ProtectedOrInternal, ContainingType.DeclaringSyntaxReferences.IsEmpty: false };
-
     public static bool IsPublic(this ITypeSymbol type) => type switch
     {
+        // The compiler reports types that don't exist.
+        { TypeKind: TypeKind.Error } => true,
         IArrayTypeSymbol x => IsPublic(x.ElementType),
         INamedTypeSymbol x => x.DeclaredAccessibility is Accessibility.Public
                               && x.TypeArguments.All(IsPublic)

@@ -47,7 +47,7 @@ public static class ExceptionHelper
 
     internal static DynamoDBMarshallingException KeyIsNull(string? memberName)
     {
-        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A key can not be null, because the keys are the names of attributes.");
+        return new DynamoDBMarshallingException(memberName ?? "<UNKNOWN>", "A key can not be null, because it is the name of an attribute.");
     }
 
     internal static DynamoDBMarshallingException NumberOutOfRange(string memberName, IFormattable number)

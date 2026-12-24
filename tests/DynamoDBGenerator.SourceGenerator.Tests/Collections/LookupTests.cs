@@ -81,7 +81,7 @@ public sealed partial class LookupTests
         var act = () => Numbers.Marshall(new(Lookup((null!, 1))));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A key can not be null, because the keys are the names of attributes. (Data member 'Element')")
+            .WithMessage("A key can not be null, because it is the name of an attribute. (Data member 'Element')")
             .Which.MemberName.Should().Be("Element");
     }
 

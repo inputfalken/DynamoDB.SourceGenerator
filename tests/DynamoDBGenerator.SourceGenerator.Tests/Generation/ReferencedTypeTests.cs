@@ -12,6 +12,10 @@ public sealed class ReferencedTypeTests
         {
             Label = "Parameter with a keyword name"
         },
+        new("[method: DynamoDBMarshallerConstructor] public record Contract(string Id, int Total);", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
+        {
+            Label = "Marked primary constructor"
+        },
         new("public record Contract(string Id, int Total) { public Contract(string id) : this(id, 0) { } }", new() { ["Id"] = new() { S = "a" }, ["Total"] = new() { N = "5" } })
         {
             Label = "Constructor that calls another"
@@ -58,6 +62,27 @@ public sealed class ReferencedTypeTests
     [MemberData(nameof(Contracts))]
     public void Unmarshall_TypeFromOtherAssembly_ReadsAllMembers(string contract, Dictionary<string, AttributeValue> attributes) =>
         CompileCopy(contract)(attributes).Should().BeEquivalentTo(attributes);
+
+    [Theory]
+    [InlineData("public class Contract { public int Value { internal get; set; } }", "Contract", "", Label = "Getter")]
+    [InlineData("public class Contract : AttributeValueConverters { internal Contract() { } }", "Host", "", Label = "Constructor of the converters")]
+    [InlineData("public class Contract : AttributeValueConverters { internal IReferenceTypeConverter<Version> Converter { get; } }", "Host", "public Version Value { get; set; }", Label = "Converter")]
+    public void RunGenerators_InternalsAreVisible_UsesThem(string contract, string entity, string hostMember)
+    {
+        const string friend = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"App\")]";
+        var contracts = Emit(GeneratorRun.Compile(GeneratorRun.Parse($"{friend} {contract}")).WithAssemblyName("Contracts"));
+        var app = GeneratorRun
+            .Compile(GeneratorRun.Parse(
+                $$"""
+                  [DynamoDBMarshaller(EntityType = typeof({{entity}}), AccessName = "Marshaller")]
+                  [DynamoDbMarshallerOptions(Converters = typeof({{(entity is "Host" ? "Contract" : "AttributeValueConverters")}}))]
+                  public partial class Host { {{hostMember}} public static object Get() => Marshaller.PrimaryKeyMarshaller; }
+                  """
+            ))
+            .AddReferences(MetadataReference.CreateFromImage(contracts));
+
+        GeneratorRun.Emit(app).Diagnostics.Should().BeEmpty();
+    }
 
     [Theory]
     [InlineData("public class Contract { public int Total { get; } public Contract(int total = 1) { Total = total; } }", Label = "Class")]
