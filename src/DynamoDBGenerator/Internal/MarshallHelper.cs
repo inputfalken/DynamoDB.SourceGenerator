@@ -411,7 +411,7 @@ public static class MarshallHelper
         var attributeValues = new Dictionary<string, AttributeValue>(lookup.Count);
 
         foreach (var grouping in lookup)
-            attributeValues[grouping.Key] =
+            attributeValues[grouping.Key ?? throw ExceptionHelper.KeyIsNull(dataMember)] =
                 FromEnumerable(grouping, argument, $"{dataMember}[{grouping.Key}]", resultSelector);
 
         return ToMap(attributeValues);
@@ -440,7 +440,8 @@ public static class MarshallHelper
         string? dataMember,
         Func<T, TArgument, string?, AttributeValue> resultSelector)
     {
-        var span = array.AsSpan();
+        // `AsSpan` does not allow an array of a derived type.
+        ReadOnlySpan<T> span = array;
         if (span.Length is 0)
             return new AttributeValue { IsLSet = true };
         var attributeValues = new List<AttributeValue>(span.Length);

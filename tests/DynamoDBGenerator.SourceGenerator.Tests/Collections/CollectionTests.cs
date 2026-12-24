@@ -21,6 +21,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Collections;
 [DynamoDBMarshaller(EntityType = typeof(Container<IEnumerable<string?>>), AccessName = "IEnumerableOfNullable")]
 [DynamoDBMarshaller(EntityType = typeof(Container<List<string>?>), AccessName = "NullableList")]
 [DynamoDBMarshaller(EntityType = typeof(Container<List<double>>), AccessName = "ListOfDouble")]
+[DynamoDBMarshaller(EntityType = typeof(Container<MutableElement[]>), AccessName = "ArrayOfObject")]
 [DynamoDBMarshaller(EntityType = typeof(Container<IEnumerable<MutableElement>>), AccessName = "IEnumerableOfObject")]
 [DynamoDBMarshaller(EntityType = typeof(OptionalCollections))]
 public sealed partial class CollectionTests
@@ -130,6 +131,11 @@ public sealed partial class CollectionTests
         act.Should().ThrowExactly<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Element[1]");
 
     [Fact]
+    public void Marshall_ArrayOfDerivedType_WritesElements() =>
+        ArrayOfObject.Marshall(new(new DerivedElement[] { new() { Name = "a" } }))["Element"].L
+            .Should().ContainSingle().Which.M["Name"].S.Should().Be("a");
+
+    [Fact]
     public void Marshall_NullElements_WritesSeparateValues()
     {
         var elements = ListOfNullable.Marshall(new([null, null]))["Element"].L;
@@ -181,10 +187,12 @@ public sealed partial class CollectionTests
         }
     }
 
-    public sealed class MutableElement
+    public class MutableElement
     {
         public string? Name { get; set; }
     }
+
+    public sealed class DerivedElement : MutableElement;
 
     public sealed record OptionalCollections
     {

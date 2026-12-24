@@ -62,6 +62,17 @@ public static class TypeExtensions
         return new CodeFactory(enumerable, new[] { typeIdentifier });
     }
 
+    public static bool IsPublic(this ITypeSymbol type) => type switch
+    {
+        // The compiler reports types that don't exist.
+        { TypeKind: TypeKind.Error } => true,
+        IArrayTypeSymbol x => IsPublic(x.ElementType),
+        INamedTypeSymbol x => x.DeclaredAccessibility is Accessibility.Public
+                              && x.TypeArguments.All(IsPublic)
+                              && (x.ContainingType is null || IsPublic(x.ContainingType)),
+        _ => true
+    };
+
     public static bool IsGeneratorAttribute(this AttributeData attribute, string name) =>
         attribute.AttributeClass is
         {

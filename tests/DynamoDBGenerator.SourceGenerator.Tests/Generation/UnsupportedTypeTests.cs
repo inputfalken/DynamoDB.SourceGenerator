@@ -178,6 +178,83 @@ public sealed class UnsupportedTypeTests
         ).Should().Equal("Could not generate a marshaller for 'Host': 'IArgument' has several members with the name 'Name', declare the one to use in 'IArgument' too");
 
     [Theory]
+    [InlineData("EntityType = typeof(Hidden)", "Hidden")]
+    [InlineData("ArgumentType = typeof(List<Hidden>)", "System.Collections.Generic.List<Hidden>")]
+    [InlineData("ArgumentType = typeof(Hidden[])", "Hidden[]")]
+    [InlineData("ArgumentType = typeof(Hidden.Nested)", "Hidden.Nested")]
+    [InlineData("AccessName = \"A\"), DynamoDbMarshallerOptions(Converters = typeof(HiddenConverters)", "HiddenConverters")]
+    public void RunGenerators_TypeIsNotPublic_ReportsType(string argument, string reportedType) =>
+        Messages(
+            $$"""
+              [DynamoDBMarshaller({{argument}})] public partial class Host { public int Id { get; set; } }
+              class Hidden { public int Id { get; set; } public class Nested { public int Id { get; set; } } }
+              class HiddenConverters : AttributeValueConverters;
+              """
+        ).Should().Equal($"Could not generate a marshaller for 'Host': '{reportedType}' is not public, which the types of a public marshaller must be");
+
+    [Theory]
+    [InlineData("a b", "is not a valid name in C#")]
+    [InlineData("", "is not a valid name in C#")]
+    [InlineData("Id", "is already used in the class, choose another one")]
+    [InlineData("Host", "is already used in the class, choose another one")]
+    [InlineData("Method", "is already used in the class, choose another one")]
+    [InlineData("Inherited", "is already used in the class, choose another one")]
+    public void RunGenerators_UnusableAccessName_ReportsName(string name, string reason) =>
+        Messages($"[DynamoDBMarshaller(AccessName = \"{name}\")] public partial class Host : Base {{ public int Id {{ get; set; }} public void Method() {{ }} }} public class Base {{ public int Inherited {{ get; set; }} }}")
+            .Should().Equal($"Could not generate a marshaller for 'Host': The AccessName '{name}' {reason}");
+
+    [Theory]
+    [InlineData("public static VersionConverter Converter { get; } = new();", "The converter 'Converter' can not be used, because it is static or has no getter that can be used", Label = "Static property")]
+    [InlineData("public static VersionConverter Converter = new();", "The converter 'Converter' can not be used, because it is static or has no getter that can be used", Label = "Static field")]
+    [InlineData("public VersionConverter Converter { set { } }", "The converter 'Converter' can not be used, because it is static or has no getter that can be used", Label = "No getter")]
+    [InlineData("public SeveralConverter Converter { get; } = new();", "The converter 'SeveralConverter' handles several types, use one converter for each", Label = "Several types")]
+    [InlineData("public ImplementedConverter Converter { get; }", "The converter 'ImplementedConverter' handles several types, use one converter for each", Label = "Several types through another interface")]
+    [InlineData("public DerivedConverter Converter { get; } = new();", "The converter 'DerivedConverter' handles several types, use one converter for each", Label = "Several types from a base class")]
+    public void RunGenerators_UnusableConverter_ReportsConverter(string member, string reason) =>
+        Messages(
+            $$"""
+              [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { public Version Value { get; set; } }
+              public class Converters : AttributeValueConverters { {{member}} }
+              public abstract class VersionConverter : IReferenceTypeConverter<Version> { public abstract Version Read(Amazon.DynamoDBv2.Model.AttributeValue x); public abstract Amazon.DynamoDBv2.Model.AttributeValue Write(Version x); }
+              public class DerivedConverter : SeveralConverter;
+              public interface CombinedConverter : IReferenceTypeConverter<Uri>, IReferenceTypeConverter<Type>;
+              public class ImplementedConverter : CombinedConverter;
+              public class SeveralConverter : VersionConverter, IReferenceTypeConverter<Uri>, IReferenceTypeConverter<Type> { }
+              """
+        ).Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
+
+    [Theory]
+    [InlineData("EntityType")]
+    [InlineData("ArgumentType")]
+    public void RunGenerators_TypeHasNoTypeArguments_ReportsType(string argument) =>
+        Messages($"[DynamoDBMarshaller({argument} = typeof(List<>))] public partial class Host {{ public int Id {{ get; set; }} }}")
+            .Should().Equal("Could not generate a marshaller for 'Host': 'System.Collections.Generic.List<>' can not be used, because it has no type arguments");
+
+    [Fact]
+    public void RunGenerators_ArgumentTypeDoesNotExist_LeavesErrorToCompiler() =>
+        GeneratorRun.Diagnose("[DynamoDBMarshaller(ArgumentType = typeof(List<Missing>))] public partial class Host { public int Id { get; set; } }")
+            .Should().NotContain(x => x.Contains("is not public"));
+
+    [Fact]
+    public async Task RunGenerators_ConstructorsWithManyOverloads_Finishes()
+    {
+        var types = (string[])["int", "long", "short", "byte", "uint", "ulong", "ushort", "sbyte", "char", "float", "double", "decimal"];
+        var chain = string.Concat(types.Zip(types.Skip(1), (x, y) => $"Host({x} a, int n = 1) : this(default({y}), n) {{ }} "));
+
+        var messages = await Task.Run(
+            () => Messages($"[DynamoDBMarshaller] public partial class Host {{ public int Key {{ get; }} public int Number {{ get; set; }} [DynamoDBMarshallerConstructor] public Host(int n = 1) : this(0, n) {{ }} {chain} Host(decimal a, int n = 1) => Number = n; }}").ToArray(),
+            TestContext.Current.CancellationToken
+        ).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        messages.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RunGenerators_MemberNamedToString_ReportsName() =>
+        Messages("[DynamoDBMarshaller] public partial class Host { public new int ToString { get; set; } }")
+            .Should().Equal("Could not generate a marshaller for 'Host': A member can not have the name 'ToString', rename it and set the attribute name with [DynamoDBProperty]");
+
+    [Theory]
     [InlineData("int", "int")]
     [InlineData("List<string>", "System.Collections.Generic.List<string>")]
     [InlineData("Dictionary<string, string>", "System.Collections.Generic.Dictionary<string, string>")]
@@ -223,6 +300,8 @@ public sealed class UnsupportedTypeTests
     [InlineData("public partial class Host : Base { [DynamoDBMarshallerConstructor] public Host(int number = 1) : base(number) { } } public class Base { public int Count { get; } public Base(int value) => Count = value; }", Label = "Optional parameter passed to the base type")]
     [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1) : this(text: \"\", value: number) { } Host(int value, string text) => Count = value; }", Label = "Optional parameter passed by name to another constructor")]
     [InlineData("public partial class Host(int number = 1) : Base(number); public class Base { public int Count { get; } public Base(int value) => Count = value; }", Label = "Optional parameter passed on by a primary constructor")]
+    [InlineData("public partial class Host { public long Count { get; } [DynamoDBMarshallerConstructor] public Host(int count) => Count = count; }", Label = "Parameter that the value does not fit in")]
+    [InlineData("public partial class Host(int number = 1); public partial class Host { public int Count { get; } = number; }", Label = "Property initialized in another part by a primary constructor")]
     [InlineData("public partial class Host(int number = 1) { public int Count { get; } = number; }", Label = "Property initialized by a primary constructor")]
     [InlineData("public partial class Host(int number = 1) { public readonly int Count = number; }", Label = "Field initialized by a primary constructor")]
     public void RunGenerators_ConstructorCanNotSetReadValues_ReportsMissingConstructor(string host) =>

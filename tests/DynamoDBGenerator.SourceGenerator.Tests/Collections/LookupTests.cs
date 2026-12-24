@@ -76,6 +76,16 @@ public sealed partial class LookupTests
     }
 
     [Fact]
+    public void Marshall_NullKey_ReportsMember()
+    {
+        var act = () => Numbers.Marshall(new(Lookup((null!, 1))));
+
+        act.Should().ThrowExactly<DynamoDBMarshallingException>()
+            .WithMessage("A key can not be null, because it is the name of an attribute. (Data member 'Element')")
+            .Which.MemberName.Should().Be("Element");
+    }
+
+    [Fact]
     public void Marshall_NullInListInGroup_ReportsEveryPosition()
     {
         var act = () => Lists.Marshall(new(Lookup<List<string>>(("a", []), ("a", ["x", null!]))));

@@ -20,7 +20,7 @@ internal static partial class Marshaller
         var properties = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x =>
             {
-                if (x.DataMember.IsReadable is false)
+                if (options.IsReadable(x.DataMember) is false)
                     throw new NotSupportedException($"'{x.DataMember.Name}' in '{typeIdentifier.TypeSymbol.ToDisplayString()}' has no getter that can be used, add one or ignore the member");
 
                 var accessPattern = $"{ParamReference}.{x.DataMember.NameAsIdentifier}";

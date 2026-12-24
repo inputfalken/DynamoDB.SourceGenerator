@@ -27,6 +27,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(ChangedBaseParameter))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedBySecondConstructor))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorPerMember))]
+[DynamoDBMarshaller(EntityType = typeof(MarkedRecord))]
 [DynamoDBMarshaller(EntityType = typeof(ConstructorWithReadOnlyMember))]
 [DynamoDBMarshaller(EntityType = typeof(StoredInOtherWays))]
 [DynamoDBMarshaller(EntityType = typeof(AssignedAtOnce))]
@@ -168,6 +169,11 @@ public sealed partial class ConstructorTests
         ),
         ObjectRows.Stored(
             SecondConstructorThatDoesNotStoreMarshaller,
+            new("1") { Age = 2 },
+            new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" } }
+        ),
+        ObjectRows.Stored(
+            MarkedRecordMarshaller,
             new("1") { Age = 2 },
             new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" } }
         ),
@@ -455,6 +461,14 @@ public sealed partial class ConstructorTests
     public sealed record SecondConstructorThatDoesNotStore(string Id)
     {
         public SecondConstructorThatDoesNotStore(string Id, int Age) : this(Id) => ArgumentOutOfRangeException.ThrowIfNegative(Age);
+
+        public int Age { get; set; }
+    }
+
+    [method: DynamoDBMarshallerConstructor]
+    public sealed record MarkedRecord(string Id)
+    {
+        public MarkedRecord(string Id, int Age) : this(Id) => throw new InvalidOperationException("Is not marked");
 
         public int Age { get; set; }
     }

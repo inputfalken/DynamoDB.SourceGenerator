@@ -8,12 +8,12 @@ namespace DynamoDBGenerator.SourceGenerator.Types;
 /// </summary>
 public readonly struct DataMember
 {
-    private DataMember(in ISymbol symbol, in string fieldName, in ITypeSymbol type, in bool isAssignable, in bool isReadable)
+    private DataMember(in ISymbol symbol, in string fieldName, in ITypeSymbol type, in bool isAssignable, in IMethodSymbol? getter)
     {
         Name = fieldName;
         BaseSymbol = symbol;
         IsAssignable = isAssignable;
-        IsReadable = isReadable;
+        Getter = getter;
         NameAsIdentifier = fieldName.ToEscapedIdentifier();
         NameAsPrivateField = $"___{fieldName}";
         NameAsLocalVariable = $"{fieldName}Value";
@@ -29,7 +29,7 @@ public readonly struct DataMember
         var name = fieldSymbol.Name;
         var type = fieldSymbol.Type;
 
-        return new DataMember(in symbol, in name, in type, fieldSymbol.IsReadOnly is false, true);
+        return new DataMember(in symbol, in name, in type, fieldSymbol.IsReadOnly is false, null);
     }
 
     public static DataMember FromProperty(in IPropertySymbol property)
@@ -38,11 +38,7 @@ public readonly struct DataMember
         var name = property.Name;
         var type = property.Type;
 
-        return new DataMember(in symbol, in name, in type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public, IsUsable(GetMethod(property)));
-
-        // Other assemblies can only use public getters.
-        static bool IsUsable(IMethodSymbol? getter) => getter is { DeclaredAccessibility: Accessibility.Public }
-            or { DeclaredAccessibility: Accessibility.Internal or Accessibility.ProtectedOrInternal, ContainingType.DeclaringSyntaxReferences.IsEmpty: false };
+        return new DataMember(in symbol, in name, in type, SetMethod(property)?.DeclaredAccessibility is Accessibility.Public, GetMethod(property));
 
         // An override can leave out the getter too.
         static IMethodSymbol? GetMethod(IPropertySymbol property) =>
@@ -68,7 +64,7 @@ public readonly struct DataMember
     public string NameAsPrivateField { get; }
     public string NameAsLocalVariable { get; }
     public bool IsAssignable { get; }
-    public bool IsReadable { get; }
+    public IMethodSymbol? Getter { get; }
 
     /// <summary>
     ///     If the value comes from other members instead of being stored.

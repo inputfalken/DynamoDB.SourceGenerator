@@ -10,6 +10,7 @@ public sealed class MarshallerOptions
 {
     private readonly INamedTypeSymbol _convertersType;
     private readonly int _enumStrategy;
+    private readonly Compilation _compilation;
     // TODO name needs to take namespace etc into account in order to make it accessible from the outside.
     private const string DefaultTypeName = "MarshallerOptions";
     public const string FieldReference = "___options___";
@@ -45,16 +46,18 @@ public sealed class MarshallerOptions
     private MarshallerOptions(
         INamedTypeSymbol originalType,
         INamedTypeSymbol convertersType,
-        IEnumerable<(string Name, string? Interface, ITypeSymbol Type)> converters,
+        IEnumerable<(string Name, string? Interface, ITypeSymbol Type, bool IsUsable)> converters,
         int enumStrategy,
-        IEnumerable<DynamoDBMarshallerArguments> arguments
+        IEnumerable<DynamoDBMarshallerArguments> arguments,
+        Compilation compilation
     )
     {
+        _compilation = compilation;
         Converters = converters
             .GroupBy(x => x.Type, SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
-                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
+                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
                 SymbolEqualityComparer.Default
             );
         GetDynamoDbProperties = TypeExtensions.CacheFactory(
@@ -100,10 +103,11 @@ public sealed class MarshallerOptions
             ? "global::"
             : $"{originalType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.";
         FieldDeclaration = $"private readonly {FullName} {FieldReference};";
-        _clashingAccessNames = TryInstantiate() is null
-            // The marshaller is a method, so the type can have overloads of it.
-            ? ClashingNames(originalType.GetMembers().Where(x => x is not IMethodSymbol))
-            : _clashingNames;
+        // Without an instance the marshaller is a method, so the type can have overloads of it.
+        var isMethod = TryInstantiate() is null;
+        var accessNameMembers = originalType.GetMembers().Where(x => isMethod is false || x is not IMethodSymbol).ToArray();
+        _clashingAccessNames = ClashingNames(accessNameMembers);
+        IsTaken = x => x == originalType.Name || accessNameMembers.Any(y => y.Name == x) || marshalledMembers.Any(y => y.DataMember.Name == x);
 
         HashSet<string> ClashingNames(IEnumerable<ISymbol> typeMembers) => new(
             typeMembers.Select(x => x.Name)
@@ -154,6 +158,9 @@ public sealed class MarshallerOptions
     {
         foreach (var x in dataMembers)
         {
+            if (x.DDB.DataMember.Name is nameof(ToString))
+                throw new NotSupportedException($"A member can not have the name '{nameof(ToString)}', rename it and set the attribute name with [DynamoDBProperty]");
+
             var typeName = x.IsUnknown ? TrackerTypeName(x.DDB.DataMember.TypeIdentifier, suffix) : "string";
             yield return $"private readonly global::System.Lazy<{typeName}> {x.DDB.DataMember.NameAsPrivateField};";
             yield return $"public {typeName} {x.DDB.DataMember.NameAsIdentifier} => {x.DDB.DataMember.NameAsPrivateField}.Value;";
@@ -211,12 +218,32 @@ public sealed class MarshallerOptions
             yield return containing;
     }
 
+    public Func<string, bool> IsTaken { get; }
+
+    public bool IsImplicit(ITypeSymbol source, ITypeSymbol destination) => _compilation.ClassifyCommonConversion(source, destination).IsImplicit;
+
+    // An IDE references other projects by their source, which this compilation has no semantic model for.
+    public IMethodSymbol? CalledMethodOrNull(SyntaxNode call) => _compilation.ContainsSyntaxTree(call.SyntaxTree)
+        ? _compilation.GetSemanticModel(call.SyntaxTree).GetSymbolInfo(call).Symbol as IMethodSymbol
+        : null;
+
+    public bool IsAccessible(ISymbol symbol) => _compilation.IsSymbolAccessibleWithin(symbol, _compilation.Assembly);
+
+    public bool IsReadable(DataMember dataMember) => IsReadable(dataMember, _compilation);
+
+    private static bool IsReadable(DataMember dataMember, Compilation compilation) =>
+        dataMember.BaseSymbol is IFieldSymbol || (dataMember.Getter is { } getter && compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly));
+
     public string? TryInstantiate()
     {
-        if (_convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0))
+        if (_convertersType.IsAbstract is false && _convertersType.InstanceConstructors.All(x => x.Parameters.Length is 0 && IsAccessible(x) && SetsRequiredMembers(x)))
             return $"new {FullName}(new {_converterFullPath}())";
 
         return null;
+
+        static bool SetsRequiredMembers(IMethodSymbol constructor) =>
+            constructor.ContainingType.GetMembersToObject().Any(x => x is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }) is false
+            || constructor.GetAttributes().Any(x => x.AttributeClass?.Name is "SetsRequiredMembersAttribute");
     }
     
 
@@ -239,6 +266,9 @@ public sealed class MarshallerOptions
         if (Converters.TryGetValue(type.TypeSymbol, out var converter) is false)
             return null;
 
+        if (converter.IsUsable is false)
+            throw new NotSupportedException($"The converter '{converter.Name}' can not be used, because it is static or has no getter that can be used");
+
         var reference = $"{ParamReference}.{ConvertersProperty}.{converter.Name}";
         return converter.Interface is null ? reference : $"(({converter.Interface}<{type.AnnotatedString.TrimEnd('?')}>){reference})";
     }
@@ -248,7 +278,7 @@ public sealed class MarshallerOptions
         var typeSymbol = typeIdentifier.TypeSymbol;
         // Converters comes first so that you your customized converters are always prioritized.
         if (ConverterOrNull(typeIdentifier) is { } converter)
-            // Only the default converters of these have values that can't be stored, and the error needs the name of the member.
+            // The default converters of these have values that can't be stored, and the error needs the name of the member.
             return typeSymbol.SpecialType is SpecialType.System_Char or SpecialType.System_Double or SpecialType.System_Single
                 ? $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.Write}({converter}, {elementParam}, {dataMember})"
                 : $"{converter}.Write({elementParam})";
@@ -293,7 +323,7 @@ public sealed class MarshallerOptions
     }
 
 
-    private Dictionary<ISymbol?, (string Name, string? Interface)> Converters { get; }
+    private Dictionary<ISymbol?, (string Name, string? Interface, bool IsUsable)> Converters { get; }
 
     public IEnumerable<string> ClassDeclaration
     {
@@ -311,39 +341,48 @@ public sealed class MarshallerOptions
         INamedTypeSymbol orignalType,
         INamedTypeSymbol converterTypeSymbol,
         int enumStrategy,
-        IEnumerable<DynamoDBMarshallerArguments> arguments
+        IEnumerable<DynamoDBMarshallerArguments> arguments,
+        Compilation compilation
     )
     {
         var keyValuePairs = converterTypeSymbol
             .GetMembersToObject()
-            .Select(ConverterDataMemberOrNull)
+            .Select(x => ConverterDataMemberOrNull(x, compilation))
             .Where(x => x.HasValue)
             .Select(x => x!.Value)
             .GroupBy(x => x.Name, (_, x) => x.First());
 
-        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments);
+        return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments, compilation);
     }
 
-    private static (string Name, string? Interface, ITypeSymbol Type)? ConverterDataMemberOrNull(ISymbol symbol)
+    private static (string Name, string? Interface, ITypeSymbol Type, bool IsUsable)? ConverterDataMemberOrNull(ISymbol symbol, Compilation compilation)
     {
         return symbol switch
         {
-            { DeclaredAccessibility: not (Accessibility.Public or Accessibility.Internal) } => null,
+            _ when compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly) is false => null,
             IFieldSymbol x => FromType(x.Type),
             IPropertySymbol x => FromType(x.Type),
             _ => null
         };
 
-        (string, string?, ITypeSymbol)? FromType(ITypeSymbol type)
+        (string, string?, ITypeSymbol, bool)? FromType(ITypeSymbol type)
         {
             if (type.Interfaces.Concat(type.AllInterfaces).Prepend(type).FirstOrDefault(Predicate) is not INamedTypeSymbol converter)
                 return null;
+
+            // A converter can inherit from one for another type.
+            var addedByClass = BaseTypes(type).Prepend(type)
+                .Select(x => x.AllInterfaces.Where(Predicate).Except(x.BaseType?.AllInterfaces ?? Enumerable.Empty<ISymbol>(), SymbolEqualityComparer.Default).Count())
+                .FirstOrDefault(x => x > 0);
+
+            if (addedByClass > 1)
+                throw new NotSupportedException($"The converter '{type.ToDisplayString()}' handles several types, use one converter for each");
 
             // Members of the type can hide those that implement the interface.
             var isHidden = converter.GetMembers().Any(x => type.FindImplementationForInterfaceMember(x) is IMethodSymbol method
                 && (method.MethodKind is MethodKind.ExplicitInterfaceImplementation || SymbolEqualityComparer.Default.Equals(method.ContainingType, type) is false));
 
-            return (symbol.Name, isHidden ? $"global::{converter.ContainingNamespace.ToDisplayString()}.{converter.Name}" : null, converter.TypeArguments[0]);
+            return (symbol.Name, isHidden ? $"global::{converter.ContainingNamespace.ToDisplayString()}.{converter.Name}" : null, converter.TypeArguments[0], symbol.IsStatic is false && IsReadable(DataMember.FromSymbol(symbol), compilation));
         }
 
         static bool Predicate(ITypeSymbol x)
