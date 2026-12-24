@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798110301564,
+  "lastUpdate": 1798111410956,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling": [
@@ -11676,6 +11676,102 @@ window.BENCHMARK_DATA = {
             "value": 414.24705505371094,
             "unit": "ns",
             "range": "± 5.566350816358294"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1fed329c51a1b4cbb3fe39f6d93e2f96d06272bb",
+          "message": "Improve the documentation of the public API (#275)\n\n* Describe the intent and usage of the public API\n\n* Replace internal comments with descriptive names",
+          "timestamp": "2026-12-24T12:18:06+01:00",
+          "tree_id": "6848521cb20bdc6d5fb21ebbd5edc003a706e878",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/1fed329c51a1b4cbb3fe39f6d93e2f96d06272bb"
+        },
+        "date": 1798111410064,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 166.95071603457134,
+            "unit": "ns",
+            "range": "± 1.4985979207980131"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 220.72746792861395,
+            "unit": "ns",
+            "range": "± 1.9353052237945823"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 94.47214265267054,
+            "unit": "ns",
+            "range": "± 0.6118883878011924"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 84.55496591329575,
+            "unit": "ns",
+            "range": "± 0.7527679604988575"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 35.07111989534818,
+            "unit": "ns",
+            "range": "± 0.32482914724717266"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 142.64466668620253,
+            "unit": "ns",
+            "range": "± 4.598718469725935"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringReadOnlyList",
+            "value": 28.26973549127579,
+            "unit": "ns",
+            "range": "± 0.1142112972592007"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringReadOnlyList",
+            "value": 195.91595940930503,
+            "unit": "ns",
+            "range": "± 1.409350276828296"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 87.65241426229477,
+            "unit": "ns",
+            "range": "± 0.9835736339885927"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 97.9314878543218,
+            "unit": "ns",
+            "range": "± 1.06338198795221"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 106.81103387900761,
+            "unit": "ns",
+            "range": "± 0.6550047231608045"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 384.60206057475165,
+            "unit": "ns",
+            "range": "± 4.618930092490338"
           }
         ]
       }
