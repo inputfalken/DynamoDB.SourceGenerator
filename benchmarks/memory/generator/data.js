@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798109393900,
+  "lastUpdate": 1798109765406,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator Memory": [
@@ -194,6 +194,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
             "value": 59665,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4120f1502b7dc162a6023d9deeab63d2525efde7",
+          "message": "Merge pull request #272 from inputfalken/support-remaining-declarations\n\nSupport more declarations and report the rest with clear errors",
+          "timestamp": "2026-12-24T11:51:46+01:00",
+          "tree_id": "78b803bfda8a63be9d41ca2f7f30f7fd6a3c6924",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/4120f1502b7dc162a6023d9deeab63d2525efde7"
+        },
+        "date": 1798109765163,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 537958,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 532395,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 60971,
             "unit": "B"
           }
         ]
