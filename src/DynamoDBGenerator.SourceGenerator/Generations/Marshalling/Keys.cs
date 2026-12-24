@@ -24,7 +24,7 @@ internal static partial class Marshaller
 
             var innerContent = $"if ({expression}) "
                 .CreateScope(
-                    $@"{DictionaryName}.Add({dataMember.AttributeNameLiteral}, {InvokeMarshallerMethod(dataMember.DataMember.TypeIdentifier, reference, $"nameof({keyReference})", options)});")
+                    $@"{DictionaryName}.Add({dataMember.AttributeNameLiteral}, {InvokeMarshallerMethod(dataMember.DataMember.TypeIdentifier, reference, $@"""{dataMember.DataMember.Name}""", options)});")
                 .Concat($"else if ({keyReference} is null) ".CreateScope(
                     $@"throw {ExceptionHelper.KeysArgumentNullExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"");"))
                 .Concat("else".CreateScope(
@@ -35,8 +35,8 @@ internal static partial class Marshaller
 
         private static IEnumerable<string> MethodBody(ITypeSymbol typeSymbol, MarshallerOptions options)
         {
-            var keyStructure = DynamoDbDataMember.GetKeyStructure(options.GetDynamoDbProperties(typeSymbol));
-            if (keyStructure is null)
+            var keySchemas = DynamoDbDataMember.GetKeySchemas(options.GetDynamoDbProperties(typeSymbol), options);
+            if (keySchemas.Length is 0)
             {
                 yield return @$"throw {ExceptionHelper.NoDynamoDBKeyAttributesExceptionMethod}(""{typeSymbol}"");";
 
@@ -45,58 +45,28 @@ internal static partial class Marshaller
 
             yield return $"var {DictionaryName} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}(2);";
 
-            var switchBody = GetAssignments(keyStructure.Value, options)
-                .SelectMany(x =>
-                    $"case {(x.IndexName is null ? "null" : @$"""{x.IndexName}""")}:".CreateScope(x.assignments)
-                        .Append("break;"))
+            var switchBody = keySchemas
+                .SelectMany(x => $"case {(x.IndexName is null ? "null" : @$"""{x.IndexName}""")}:"
+                    .CreateScope(Assignments(EnforcePkReference, PkReference, x.PartitionKeys, options).Concat(Assignments(EnforceRkReference, RkReference, x.SortKeys, options)))
+                    .Append("break;"))
                 .Append($"default: throw {ExceptionHelper.MissMatchedIndexNameExceptionMethod}(nameof(index), index);");
 
             foreach (var s in "switch (index)".CreateScope(switchBody))
                 yield return s;
 
-            var validateSwitch = $"if ({EnforcePkReference} && {EnforceRkReference} && {DictionaryName}.Count == 2)"
-                .CreateScope($"return {DictionaryName};")
-                .Concat($"if ({EnforcePkReference} && {EnforceRkReference} is false && {DictionaryName}.Count == 1)"
-                    .CreateScope($"return {DictionaryName};"))
-                .Concat($"if ({EnforcePkReference} is false && {EnforceRkReference} && {DictionaryName}.Count == 1)"
-                    .CreateScope($"return {DictionaryName};"))
-                .Concat($"if ({EnforcePkReference} && {EnforceRkReference} && {DictionaryName}.Count == 1)".CreateScope(
-                    $"throw {ExceptionHelper.KeysMissingDynamoDBAttributeExceptionMethod}({PkReference}, {RkReference});"))
-                .Append($"throw {ExceptionHelper.ShouldNeverHappenExceptionMethod}();");
-
-            foreach (var s in validateSwitch)
-                yield return s;
+            yield return $"return {DictionaryName};";
         }
 
         internal static IEnumerable<string> CreateKeys(IEnumerable<DynamoDBMarshallerArguments> arguments, MarshallerOptions options) =>
             CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => x.AnnotatedString, x => StaticAttributeValueDictionaryKeys(x, options));
 
-        private static IEnumerable<(string? IndexName, IEnumerable<string> assignments)> GetAssignments(
-            DynamoDBKeyStructure keyStructure, MarshallerOptions options)
+        private static IEnumerable<string> Assignments(string validateReference, string keyReference, DynamoDbDataMember[] dataMembers, MarshallerOptions options) => dataMembers switch
         {
-            yield return Assignments(null, keyStructure.PartitionKey, keyStructure.SortKey);
-
-            foreach (var gsi in keyStructure.GlobalSecondaryIndices)
-                yield return Assignments(gsi.Name, gsi.PartitionKey, gsi.SortKey);
-
-            foreach (var lsi in keyStructure.LocalSecondaryIndices)
-                yield return Assignments(lsi.Name, keyStructure.PartitionKey, lsi.SortKey);
-
-            (string?, IEnumerable<string>) Assignments(string? indexName, DynamoDbDataMember partitionKey, DynamoDbDataMember? sortKey) => (
-                indexName,
-                CreateAssignment(EnforcePkReference, PkReference, partitionKey, options)
-                    .Concat(sortKey is { } rangeKey
-                        ? CreateAssignment(EnforceRkReference, RkReference, rangeKey, options)
-                        : MissingAssigment(EnforceRkReference, RkReference))
-            );
-        }
-
-        private static IEnumerable<string> MissingAssigment(string validateReference, string keyReference)
-        {
-            var expression = $"{validateReference} && {keyReference} is not null";
-            return $"if ({expression})".CreateScope(
-                $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});");
-        }
+            { Length: 1 } => CreateAssignment(validateReference, keyReference, dataMembers[0], options),
+            { Length: 0 } => $"if ({validateReference})".CreateScope(
+                $"throw {keyReference} is null ? {ExceptionHelper.KeysMissingDynamoDBAttributeExceptionMethod}({PkReference}, {RkReference}) : {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});"),
+            _ => $"if ({validateReference})".CreateScope($"throw {ExceptionHelper.KeyHasSeveralAttributesExceptionMethod}(index, \"{keyReference}\");")
+        };
 
         internal static IEnumerable<string> IndexKeyMarshallerRootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {

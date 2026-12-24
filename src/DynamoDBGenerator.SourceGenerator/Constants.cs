@@ -82,9 +82,9 @@ internal static class Constants
             public const string ClassName = $"global::{Namespace.InternalFullName}.MarshallHelper";
             public const string ToAttributeValue = $"{ClassName}.ToAttributeValue";
             public const string Null = $"{ClassName}.Null";
+            public const string Write = $"{ClassName}.Write";
             public const string ToList = $"{ClassName}.ToList";
             public const string ToArray = $"{ClassName}.ToArray";
-            public const string ToEnumerable = $"{ClassName}.ToEnumerable";
             public const string FromEnumerable = $"{ClassName}.FromEnumerable";
             public const string FromArray = $"{ClassName}.FromArray";
             public const string FromList = $"{ClassName}.FromList";
@@ -111,7 +111,7 @@ internal static class Constants
             public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";
             public const string KeysMissingDynamoDBAttributeExceptionMethod = $"{ExceptionHelperClass}.MissingDynamoDBAttribute";
-            public const string ShouldNeverHappenExceptionMethod = $"{ExceptionHelperClass}.ShouldNeverHappen";
+            public const string KeyHasSeveralAttributesExceptionMethod = $"{ExceptionHelperClass}.KeyHasSeveralAttributes";
             public const string MissMatchedIndexNameExceptionMethod = $"{ExceptionHelperClass}.MissMatchedIndex";
             public const string NoDynamoDBKeyAttributesExceptionMethod = $"{ExceptionHelperClass}.NoDynamoDBAttributes";
         }

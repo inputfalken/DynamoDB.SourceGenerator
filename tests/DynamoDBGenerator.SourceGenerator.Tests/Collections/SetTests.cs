@@ -30,6 +30,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Collections;
 [DynamoDBMarshaller(EntityType = typeof(Container<HashSet<ulong>>), AccessName = "HashSetOfULong")]
 [DynamoDBMarshaller(EntityType = typeof(Container<HashSet<float>>), AccessName = "HashSetOfFloat")]
 [DynamoDBMarshaller(EntityType = typeof(Container<HashSet<double>>), AccessName = "HashSetOfDouble")]
+[DynamoDBMarshaller(EntityType = typeof(Container<HashSet<double?>>), AccessName = "HashSetOfNullableDouble")]
 [DynamoDBMarshaller(EntityType = typeof(Container<HashSet<decimal>>), AccessName = "HashSetOfDecimal")]
 [DynamoDBMarshaller(EntityType = typeof(Container<HashSet<decimal?>>), AccessName = "HashSetOfNullableDecimal")]
 [DynamoDBMarshaller(EntityType = typeof(Container<HashSet<int>?>), AccessName = "NullableHashSet")]
@@ -111,10 +112,11 @@ public sealed partial class SetTests
         stored.Unmarshall().Should().BeEquivalentTo(stored.Value);
 
     [Fact]
-    public void Unmarshall_SortedSet_KeepsElementsThatDifferByCase()
+    public void Unmarshall_SortedSet_ComparesCharactersAsDynamoDB()
     {
-        SortedSetOfString.Unmarshall(new() { ["Element"] = new() { SS = ["a", "A"] } }).Element.Should().HaveCount(2);
-        SortedSetOfNullableString.Unmarshall(new() { ["Element"] = new() { SS = ["a", "A"] } }).Element.Should().HaveCount(2);
+        // The last two are the same letter in every culture, but not the same bytes.
+        SortedSetOfString.Unmarshall(new() { ["Element"] = new() { SS = ["\u00E9", "e\u0301", "a", "B", "A"] } }).Element.Should().Equal("A", "B", "a", "e\u0301", "\u00E9");
+        SortedSetOfNullableString.Unmarshall(new() { ["Element"] = new() { SS = ["\u00E9", "e\u0301", "a", "B", "A"] } }).Element.Should().Equal("A", "B", "a", "e\u0301", "\u00E9");
     }
 
     [Fact]
@@ -200,6 +202,21 @@ public sealed partial class SetTests
             .WithMessage("A set can not contain null, DynamoDB does not allow null elements in sets. (Data member 'Element[UNKNOWN]')")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
+    public static IEnumerable<TheoryDataRow<Action>> SetsWithUnstorableNumber =>
+    [
+        ContainerRows.Unwritable(HashSetOfDouble, [1, double.NaN]),
+        ContainerRows.Unwritable(HashSetOfDouble, [1, 1E+126]),
+        ContainerRows.Unwritable(HashSetOfNullableDouble, [1, double.PositiveInfinity]),
+        ContainerRows.Unwritable(HashSetOfFloat, [1, float.NegativeInfinity])
+    ];
+
+    [Theory]
+    [MemberData(nameof(SetsWithUnstorableNumber))]
+    public void Marshall_NumberInSetThatCanNotBeStored_ReportsElement(Action act) =>
+        act.Should().ThrowExactly<DynamoDBMarshallingException>()
+            .WithMessage("The number '*' can not be stored*")
+            .Which.MemberName.Should().Be("Element[UNKNOWN]");
+
     public static IEnumerable<TheoryDataRow<Action>> StoredSetsWithNull =>
     [
         ContainerRows.Unreadable(HashSetOfString, new() { SS = ["a", null!] }),
@@ -222,7 +239,8 @@ public sealed partial class SetTests
         ContainerRows.Unreadable(HashSetOfNullableInt, new() { NS = ["1", "x"] }),
         ContainerRows.Unreadable(SortedSetOfNullableInt, new() { NS = ["1", "x"] }),
         ContainerRows.Unreadable(HashSetOfByte, new() { NS = ["1", "256"] }),
-        ContainerRows.Unreadable(HashSetOfByte, new() { NS = ["1", "1.5"] })
+        ContainerRows.Unreadable(HashSetOfByte, new() { NS = ["1", "1.5"] }),
+        ContainerRows.Unreadable(HashSetOfFloat, new() { NS = ["1", "1E+39"] })
     ];
 
     [Theory]

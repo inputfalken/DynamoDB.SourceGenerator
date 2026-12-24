@@ -1,5 +1,6 @@
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Attributes;
+using DynamoDBGenerator.Extensions;
 using DynamoDBGenerator.SourceGenerator.Tests.Support;
 
 namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
@@ -10,6 +11,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(HidingMembers))]
 [DynamoDBMarshaller(EntityType = typeof(IgnoredHidingMembers))]
 [DynamoDBMarshaller(EntityType = typeof(IgnoredOverrides))]
+[DynamoDBMarshaller(EntityType = typeof(HiddenMembers), ArgumentType = typeof(IOrder), AccessName = "InterfaceArgument")]
 public sealed partial class InheritanceTests
 {
     public static IEnumerable<TheoryDataRow<StoredCase>> Objects =>
@@ -116,6 +118,41 @@ public sealed partial class InheritanceTests
                 ["IgnoredOnBase"] = new() { S = "1" },
                 ["IgnoredOnOverride"] = new() { S = "2" }
             });
+
+    [Fact]
+    public void ToAttributeExpression_InheritedInterfaceMembers_WritesThem()
+    {
+        var order = new Order { Id = "1", Total = 2, Customer = new Order { Id = "3", Total = 4 } };
+
+        var result = InterfaceArgument.ToAttributeExpression(order, (_, x) => $"{x.Id} {x.Total} {x.Customer}");
+
+        result.Values.Should().BeEquivalentTo(new Dictionary<string, AttributeValue>
+        {
+            [":p1"] = new() { S = "1" },
+            [":p2"] = new() { N = "2" },
+            [":p3"] = new() { M = new() { ["Id"] = new() { S = "3" } } }
+        });
+    }
+
+    public interface IEntity
+    {
+        string Id { get; }
+    }
+
+    public interface ICustomer : IEntity;
+
+    public interface IOrder : ICustomer
+    {
+        int Total { get; }
+        ICustomer? Customer { get; }
+    }
+
+    public sealed class Order : IOrder
+    {
+        public required string Id { get; init; }
+        public int Total { get; init; }
+        public ICustomer? Customer { get; init; }
+    }
 
     public abstract class AttributesBase
     {

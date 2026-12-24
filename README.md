@@ -60,7 +60,7 @@ await client.PutItemAsync("People", item);
 // Load
 var key = Person.PersonMarshaller.PrimaryKeyMarshaller.PartitionKey("1"); // { "Id": { "S": "1" } }
 var response = await client.GetItemAsync("People", key);
-var person = response.Item is null ? null : Person.PersonMarshaller.Unmarshall(response.Item);
+var person = response.IsItemSet ? Person.PersonMarshaller.Unmarshall(response.Item) : null;
 
 // Update: db has the names in the table, arg has your values
 var update = Person.PersonMarshaller.ToAttributeExpression(

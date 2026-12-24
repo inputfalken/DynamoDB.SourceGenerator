@@ -12,6 +12,8 @@ internal sealed class CharConverter : IValueTypeConverter<char>, IStaticSingleto
 
     public AttributeValue Write(char element)
     {
-        return new AttributeValue { S = element.ToString() };
+        return char.IsSurrogate(element)
+            ? throw ExceptionHelper.HalfOfSurrogatePair(element)
+            : new AttributeValue { S = element.ToString() };
     }
 }

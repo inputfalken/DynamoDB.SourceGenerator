@@ -30,6 +30,10 @@ public sealed class ScalarTests
         ContainerRows.Stored(Scalar.Float, float.MinValue, new() { N = "-3.4028235E+38" }),
         ContainerRows.Stored(Scalar.Double, 0.30000000000000004, new() { N = "0.30000000000000004" }),
         ContainerRows.Stored(Scalar.Double, -1.5E+100, new() { N = "-1.5E+100" }),
+        ContainerRows.Stored(Scalar.Double, 9.999999999999998E+125, new() { N = "9.999999999999998E+125" }),
+        ContainerRows.Stored(Scalar.Double, -1E-130, new() { N = "-1E-130" }),
+        ContainerRows.Stored(Scalar.Double, 0, new() { N = "0" }),
+        ContainerRows.Stored(Scalar.Float, float.Epsilon, new() { N = "1E-45" }),
         ContainerRows.Stored(Scalar.Decimal, 30.32093290329m, new() { N = "30.32093290329" }),
         ContainerRows.Stored(Scalar.Decimal, decimal.MinValue, new() { N = "-79228162514264337593543950335" }),
         ContainerRows.Stored(Scalar.Char, 'A', new() { S = "A" }),
@@ -64,6 +68,8 @@ public sealed class ScalarTests
         ContainerRows.Unreadable(Scalar.Long, new() { N = "9223372036854775808" }),
         ContainerRows.Unreadable(Scalar.ULong, new() { N = "-1" }),
         ContainerRows.Unreadable(Scalar.Float, new() { N = "x" }),
+        ContainerRows.Unreadable(Scalar.Float, new() { N = "1E+39" }),
+        ContainerRows.Unreadable(Scalar.Float, new() { N = "-1E+39" }),
         ContainerRows.Unreadable(Scalar.Double, new() { N = "x" }),
         ContainerRows.Unreadable(Scalar.Decimal, new() { N = "x" }),
         ContainerRows.Unreadable(Scalar.Char, new() { N = "1" }),
@@ -82,6 +88,26 @@ public sealed class ScalarTests
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { S = "x" }),
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { S = "P" }),
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { S = "P99999999D" })
+    ];
+
+    public static IEnumerable<TheoryDataRow<Action>> UnstorableNumbers =>
+    [
+        ContainerRows.Unwritable(Scalar.Double, double.NaN),
+        ContainerRows.Unwritable(Scalar.Double, double.PositiveInfinity),
+        ContainerRows.Unwritable(Scalar.Double, double.NegativeInfinity),
+        ContainerRows.Unwritable(Scalar.Double, 1E+126),
+        ContainerRows.Unwritable(Scalar.Double, -1E+126),
+        ContainerRows.Unwritable(Scalar.Double, 9.999999999999999E-131),
+        ContainerRows.Unwritable(Scalar.NullableDouble, double.NaN),
+        ContainerRows.Unwritable(Scalar.Float, float.NaN),
+        ContainerRows.Unwritable(Scalar.Float, float.PositiveInfinity)
+    ];
+
+    public static IEnumerable<TheoryDataRow<Action>> HalvesOfSurrogatePairs =>
+    [
+        ContainerRows.Unwritable(Scalar.Char, '\uD83D'),
+        ContainerRows.Unwritable(Scalar.Char, '\uDE00'),
+        ContainerRows.Unwritable(Scalar.NullableChar, '\uD83D')
     ];
 
     public static IEnumerable<TheoryDataRow<StoredCase>> OtherPrecisions =>
@@ -150,6 +176,26 @@ public sealed class ScalarTests
             .Which.MemberName.Should().Be("Element");
 
     [Theory]
+    [MemberData(nameof(UnstorableNumbers))]
+    public void Marshall_NumberOutsideRangeOfDynamoDB_ReportsMember(Action marshall) =>
+        marshall.Should().ThrowExactly<DynamoDBMarshallingException>()
+            .WithMessage("The number '*' can not be stored, DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125*")
+            .Which.MemberName.Should().Be("Element");
+
+    [Theory]
+    [MemberData(nameof(HalvesOfSurrogatePairs))]
+    public void Marshall_HalfOfSurrogatePair_ReportsMember(Action marshall) =>
+        marshall.Should().ThrowExactly<DynamoDBMarshallingException>()
+            .WithMessage("The character 'U+*' is half of a surrogate pair and can not be stored*")
+            .Which.MemberName.Should().Be("Element");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Marshall_Bool_WritesSeparateValues(bool value) =>
+        Scalar.Bool.Marshall(new(value))["Element"].Should().NotBeSameAs(Scalar.Bool.Marshall(new(value))["Element"]);
+
+    [Theory]
     [MemberData(nameof(MissingValues))]
     public void Unmarshall_RequiredMemberWithoutValue_SaysThatItIsNull(Action unmarshall) =>
         unmarshall.Should().ThrowExactly<DynamoDBMarshallingException>()
@@ -204,6 +250,7 @@ public sealed class ScalarTests
 [DynamoDBMarshaller(EntityType = typeof(Container<ulong>), AccessName = "ULong")]
 [DynamoDBMarshaller(EntityType = typeof(Container<float>), AccessName = "Float")]
 [DynamoDBMarshaller(EntityType = typeof(Container<double>), AccessName = "Double")]
+[DynamoDBMarshaller(EntityType = typeof(Container<double?>), AccessName = "NullableDouble")]
 [DynamoDBMarshaller(EntityType = typeof(Container<decimal>), AccessName = "Decimal")]
 [DynamoDBMarshaller(EntityType = typeof(Container<char>), AccessName = "Char")]
 [DynamoDBMarshaller(EntityType = typeof(Container<char?>), AccessName = "NullableChar")]

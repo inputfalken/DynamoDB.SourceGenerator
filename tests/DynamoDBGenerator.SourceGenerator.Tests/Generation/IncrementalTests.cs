@@ -47,6 +47,16 @@ public sealed class IncrementalTests
         "public class Item(int a = 1) { public readonly int B = a; public int C = 1; }",
         Label = "Field initializers that use a primary constructor"
     )]
+    [InlineData(
+        "public partial record Item(int A); public partial record Item { public int A { get; set; } = 1; }",
+        "public partial record Item(int A); public partial record Item { public int A { get; set; } = A; }",
+        Label = "Property initializer in another part of a record"
+    )]
+    [InlineData(
+        "public record Item(int A) : Base(1); public record Base { public int A { get; set; } public Base(int a) => A = a; }",
+        "public record Item(int A) : Base(A); public record Base { public int A { get; set; } public Base(int a) => A = a; }",
+        Label = "Argument for the base type"
+    )]
     [InlineData("#nullable enable\npublic class Item { public string A { get; set; } }", "#nullable disable\npublic class Item { public string A { get; set; } }", Label = "Changed nullable directive")]
     [InlineData("#nullable enable\npublic class Item { public string A { get; set; } }", "public class Item { public string A { get; set; } }", Label = "Removed nullable directive")]
     [InlineData("#if false\n#nullable enable\n#endif\npublic class Item { public string A { get; set; } }", "#if true\n#nullable enable\n#endif\npublic class Item { public string A { get; set; } }", Label = "Activated nullable directive")]

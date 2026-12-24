@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Internal;
@@ -14,6 +13,6 @@ internal sealed class DoubleConverter : IValueTypeConverter<double>, IStaticSing
 
     public AttributeValue Write(double element)
     {
-        return new AttributeValue { N = element.ToString(CultureInfo.InvariantCulture) };
+        return new AttributeValue { N = MarshallHelper.ToNumberOrNull(element) ?? throw ExceptionHelper.NumberOutOfRange("<UNKNOWN>", element) };
     }
 }

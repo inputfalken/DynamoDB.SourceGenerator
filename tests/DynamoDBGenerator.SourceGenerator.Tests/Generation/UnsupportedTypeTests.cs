@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
 
@@ -108,7 +109,76 @@ public sealed class UnsupportedTypeTests
         ).Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
 
     [Theory]
+    [InlineData("bool", "bool")]
+    [InlineData("bool?", "bool?")]
+    [InlineData("byte[]", "byte[]")]
+    [InlineData("List<string>", "System.Collections.Generic.List<string>")]
+    [InlineData("HashSet<string>", "System.Collections.Generic.HashSet<string>")]
+    [InlineData("Dictionary<string, int>", "System.Collections.Generic.Dictionary<string, int>")]
+    [InlineData("Address", "Address")]
+    public void RunGenerators_UnsupportedKeyType_ReportsMemberAndType(string type, string reportedType)
+    {
+        foreach (var attribute in (string[])["DynamoDBHashKey", "DynamoDBRangeKey", "DynamoDBLocalSecondaryIndexRangeKey(\"Index\")", "DynamoDBGlobalSecondaryIndexHashKey(\"Index\")", "DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")"])
+            Messages($"[DynamoDBMarshaller] public partial class Host {{ [{attribute}] public {type} Value {{ get; set; }} }} public class Address {{ public string City {{ get; set; }} }}")
+                .Should().Equal($"Could not generate a marshaller for 'Host': 'Value' can not be a key, because '{reportedType}' is not stored as a string, number or binary value. Add a custom converter for it or remove the key attribute");
+    }
+
+    [Theory]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBHashKey] public string B { get; set; }", "A table can only have one partition key, but several members are marked as it: A, B")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBRangeKey] public string B { get; set; } [DynamoDBRangeKey] public string C { get; set; }", "A table can only have one sort key, but several members are marked as it: B, C")]
+    [InlineData("[DynamoDBHashKey, DynamoDBRangeKey] public string A { get; set; }", "'A' can not be both the partition key and the sort key of the table")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(\"Index\"), DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; }", "'B' can not be both the partition key and the sort key of the index 'Index'")]
+    [InlineData("[DynamoDBHashKey, DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string A { get; set; }", "'A' can not be both the partition key and the sort key of the index 'Index'")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string C { get; set; }", "Several indexes have the name 'Index'")]
+    [InlineData("[DynamoDBHashKey] public string A { get; set; } [DynamoDBLocalSecondaryIndexRangeKey(\"Index\")] public string B { get; set; } [DynamoDBGlobalSecondaryIndexHashKey(\"Index\")] public string C { get; set; }", "Several indexes have the name 'Index'")]
+    [InlineData("[DynamoDBLocalSecondaryIndexRangeKey] public string A { get; set; }", "The index attribute on 'A' has no index name")]
+    public void RunGenerators_KeysThatNoTableCanHave_ReportsThem(string members, string reason) =>
+        Messages($"[DynamoDBMarshaller] public partial class Host {{ {members} }}").Should().Equal($"Could not generate a marshaller for 'Host': {reason}");
+
+    [Theory]
+    [InlineData("ab")]
+    [InlineData("a b")]
+    [InlineData("a/b")]
+    [InlineData("indéx")]
+    [InlineData("index\n")]
+    [InlineData("a\"b")]
+    public void RunGenerators_InvalidIndexName_ReportsName(string name)
+    {
+        var literal = SymbolDisplay.FormatLiteral(name, true);
+
+        Messages($"[DynamoDBMarshaller] public partial class Host {{ [DynamoDBHashKey] public string A {{ get; set; }} [DynamoDBLocalSecondaryIndexRangeKey({literal})] public string B {{ get; set; }} }}")
+            .Should().Equal($"Could not generate a marshaller for 'Host': The index name '{name}' is not valid, only 3 to 255 characters of letters, digits, '_', '-' and '.' are");
+    }
+
+    [Theory]
+    [InlineData(255, 0)]
+    [InlineData(256, 1)]
+    public void RunGenerators_LongIndexName_ReportsThoseAboveLimit(int length, int errors) =>
+        Messages($"[DynamoDBMarshaller] public partial class Host {{ [DynamoDBHashKey] public string A {{ get; set; }} [DynamoDBGlobalSecondaryIndexHashKey(\"{new string('a', length)}\")] public string B {{ get; set; }} }}")
+            .Should().HaveCount(errors);
+
+    [Theory]
+    [InlineData("public interface IArgument : ILeft, IRight;", Label = "Two properties")]
+    [InlineData("public interface IArgument : ILeft, IMethod;", Label = "Property and method")]
+    [InlineData("public interface IArgument : ILeft { new string Name(); }", Label = "Property hidden by a method")]
+    [InlineData("public interface IArgument : IIgnored, ILeft;", Label = "One property is ignored")]
+    public void RunGenerators_AmbiguousInterfaceMember_ReportsMember(string argument) =>
+        Messages(
+            $$"""
+              [DynamoDBMarshaller(ArgumentType = typeof(IArgument))] public partial class Host;
+              {{argument}}
+              public interface ILeft { string Name { get; } }
+              public interface IRight { string Name { get; } }
+              public interface IMethod { string Name(); }
+              public interface IIgnored { [DynamoDBIgnore] string Name { get; } }
+              """
+        ).Should().Equal("Could not generate a marshaller for 'Host': 'IArgument' has several members with the name 'Name', declare the one to use in 'IArgument' too");
+
+    [Theory]
     [InlineData("public partial record Host([property: DynamoDBIgnore] string Name);", Label = "Parameter of an ignored property")]
+    [InlineData("public partial record Host(string Id, int Count) { public int Count { get; } }", Label = "Record parameter that a read-only member does not store")]
+    [InlineData("public partial record Host(string Id, int Count = 1) { public int Count { get; private set; } }", Label = "Optional record parameter that a member with a private setter does not store")]
+    [InlineData("public partial record Host(string Id) : Base(\"x\"); public record Base { public string Id { get; } public Base(string id) => Id = id; }", Label = "Record parameter that is not passed to the base type")]
     [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = Math.Abs(count); } }", Label = "Changed value in a class")]
     [InlineData("public partial class Host { public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int count = 1) { Count = count + 1; } }", Label = "Calculated value")]
     [InlineData("public partial struct Host { public string Name { get; } public int Count { get; } [DynamoDBMarshallerConstructor] public Host(string name, int count = 1) { Name = name; Count = Math.Abs(count); } }", Label = "Changed value in a struct")]

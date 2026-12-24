@@ -31,6 +31,17 @@ public sealed class MarshallerOptions
     public bool IsConvertable(TypeIdentifier typeIdentifier) =>
         typeIdentifier.TypeSymbol.TypeKind is TypeKind.Enum || Converters.ContainsKey(typeIdentifier.TypeSymbol);
 
+    /// <summary>
+    ///     If the type is stored as a string, number or binary value, which are the only types that DynamoDB allows for keys.
+    /// </summary>
+    public bool CanBeKey(TypeIdentifier typeIdentifier)
+    {
+        var type = typeIdentifier is SingleGeneric { Type: SingleGeneric.SupportedType.Nullable } nullable ? nullable.T : typeIdentifier;
+
+        return IsConvertable(type)
+               && (type.TypeSymbol.SpecialType is not SpecialType.System_Boolean || _convertersType.ToDisplayString() is not Constants.DynamoDBGenerator.DynamoDBConverterFullName);
+    }
+
     private MarshallerOptions(
         INamedTypeSymbol originalType,
         INamedTypeSymbol convertersType,
@@ -232,12 +243,15 @@ public sealed class MarshallerOptions
         return converter.Interface is null ? reference : $"(({converter.Interface}<{type.AnnotatedString.TrimEnd('?')}>){reference})";
     }
 
-    public string? TryWriteConversion(TypeIdentifier typeIdentifier, string elementParam)
+    public string? TryWriteConversion(TypeIdentifier typeIdentifier, string elementParam, string dataMember)
     {
         var typeSymbol = typeIdentifier.TypeSymbol;
         // Converters comes first so that you your customized converters are always prioritized.
         if (ConverterOrNull(typeIdentifier) is { } converter)
-            return $"{converter}.Write({elementParam})";
+            // Only the default converters of these have values that can't be stored, and the error needs the name of the member.
+            return typeSymbol.SpecialType is SpecialType.System_Char or SpecialType.System_Double or SpecialType.System_Single
+                ? $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.Write}({converter}, {elementParam}, {dataMember})"
+                : $"{converter}.Write({elementParam})";
 
         if (typeSymbol.TypeKind is TypeKind.Enum)
         {

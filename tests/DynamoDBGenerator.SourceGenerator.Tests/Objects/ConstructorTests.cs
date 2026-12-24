@@ -20,6 +20,11 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(Customer))]
 [DynamoDBMarshaller(EntityType = typeof(Subscriber))]
 [DynamoDBMarshaller(EntityType = typeof(InternalConstructor))]
+[DynamoDBMarshaller(EntityType = typeof(ParametersThatAreNotStored))]
+[DynamoDBMarshaller(EntityType = typeof(DerivedParameterThatIsNotStored))]
+[DynamoDBMarshaller(EntityType = typeof(SecondConstructorThatDoesNotStore))]
+[DynamoDBMarshaller(EntityType = typeof(ChangedParameters))]
+[DynamoDBMarshaller(EntityType = typeof(ChangedBaseParameter))]
 [DynamoDBMarshaller(EntityType = typeof(AssignedAtOnce))]
 public sealed partial class ConstructorTests
 {
@@ -146,8 +151,37 @@ public sealed partial class ConstructorTests
             SubscriberMarshaller,
             new("1", 2),
             new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" } }
+        ),
+        ObjectRows.Stored(
+            ParametersThatAreNotStoredMarshaller,
+            new("1", 2, "3", "4") { Id = "1", Count = 2, Name = "3", Field = "4" },
+            new() { ["Id"] = new() { S = "1" }, ["Count"] = new() { N = "2" }, ["Name"] = new() { S = "3" }, ["Field"] = new() { S = "4" } }
+        ),
+        ObjectRows.Stored(
+            DerivedParameterThatIsNotStoredMarshaller,
+            new("1") { Name = "1" },
+            new() { ["Name"] = new() { S = "1" } }
+        ),
+        ObjectRows.Stored(
+            SecondConstructorThatDoesNotStoreMarshaller,
+            new("1") { Age = 2 },
+            new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" } }
         )
     ];
+
+    [Fact]
+    public void Unmarshall_RecordChangesParameters_KeepsChangedValues()
+    {
+        var result = ChangedParametersMarshaller.Unmarshall(new()
+        {
+            ["Id"] = new() { S = " 1 " },
+            ["Name"] = new() { S = " 2 " },
+            ["Field"] = new() { S = " 3 " }
+        });
+
+        (result.Id, result.Name, result.Field).Should().Be(("1", "2", "3"));
+        ChangedBaseParameterMarshaller.Unmarshall(new() { ["Name"] = new() { S = " 1 " } }).Name.Should().Be("1");
+    }
 
     [Theory]
     [MemberData(nameof(Records))]
@@ -343,6 +377,56 @@ public sealed partial class ConstructorTests
         public Subscriber(string Id, int Age) : this(Id) => this.Age = Age;
 
         public int Age { get; }
+    }
+
+    public sealed record ParametersThatAreNotStored(string Id, int Count, string Name, string Field)
+    {
+        public string Id { get; set; } = "x";
+        public int Count { get; init; }
+        public string Field = "";
+        private string _name = "";
+
+        public string Name
+        {
+            get => _name;
+            init => _name = value;
+        }
+
+        [DynamoDBIgnore]
+        public string Original { get; } = $"{Id} {Count} {Name} {Field}";
+    }
+
+    public record Named(string Name)
+    {
+        public string Name { get; set; } = Name.Trim();
+    }
+
+    public sealed record DerivedParameterThatIsNotStored(string Name) : Named("x")
+    {
+        [DynamoDBIgnore]
+        public string Original { get; } = Name;
+    }
+
+    public sealed record ChangedBaseParameter(string Name) : Named(Name);
+
+    public sealed record SecondConstructorThatDoesNotStore(string Id)
+    {
+        public SecondConstructorThatDoesNotStore(string Id, int Age) : this(Id) => ArgumentOutOfRangeException.ThrowIfNegative(Age);
+
+        public int Age { get; set; }
+    }
+
+    public sealed record ChangedParameters(string Id, string Name, string Field)
+    {
+        public string Id { get; set; } = Id.Trim();
+        public string Field = Field.Trim();
+        private readonly string _name = Name.Trim();
+
+        public string Name
+        {
+            get => _name;
+            init => _name = value;
+        }
     }
 
     public sealed record Customer(string Id)

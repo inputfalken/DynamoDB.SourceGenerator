@@ -6,6 +6,7 @@ using DynamoDBGenerator.SourceGenerator.Tests.Support;
 namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 
 [DynamoDBMarshaller(EntityType = typeof(NameInConstructor))]
+[DynamoDBMarshaller(EntityType = typeof(NamedKeys))]
 [DynamoDBMarshaller(EntityType = typeof(NameInArgument))]
 [DynamoDBMarshaller(EntityType = typeof(NameInOtherAttributes))]
 [DynamoDBMarshaller(EntityType = typeof(SeveralNames))]
@@ -19,17 +20,20 @@ public sealed partial class AttributeNameTests
     [
         ObjectRows.Stored(
             NameInConstructorMarshaller,
-            new("1", "2", "3", "4", "5", "6", "7"),
+            new("1", "2", "3", "4", "5"),
             new()
             {
                 ["Plain"] = new() { S = "1" },
                 ["Property"] = new() { S = "2" },
                 ["name"] = new() { S = "3" },
                 ["HashKey"] = new() { S = "4" },
-                ["PK"] = new() { S = "5" },
-                ["RangeKey"] = new() { S = "6" },
-                ["SK"] = new() { S = "7" }
+                ["RangeKey"] = new() { S = "5" }
             }
+        ),
+        ObjectRows.Stored(
+            NamedKeysMarshaller,
+            new("1", "2"),
+            new() { ["PK"] = new() { S = "1" }, ["SK"] = new() { S = "2" } }
         ),
         ObjectRows.Stored(
             NameInArgumentMarshaller,
@@ -148,9 +152,12 @@ public sealed partial class AttributeNameTests
         [property: DynamoDBProperty] string Property,
         [property: DynamoDBProperty("name")] string NamedProperty,
         [property: DynamoDBHashKey] string HashKey,
-        [property: DynamoDBHashKey("PK")] string NamedHashKey,
-        [property: DynamoDBRangeKey] string RangeKey,
-        [property: DynamoDBRangeKey("SK")] string NamedRangeKey
+        [property: DynamoDBRangeKey] string RangeKey
+    );
+
+    public sealed record NamedKeys(
+        [property: DynamoDBHashKey("PK")] string HashKey,
+        [property: DynamoDBRangeKey("SK")] string RangeKey
     );
 
     public sealed record NameInArgument(

@@ -17,6 +17,9 @@ public sealed class SupportedTypeTests
     [InlineData("[DynamoDBPolymorphicType(\"a\", typeof(ReadOnly))] public ReadOnly Value { get; set; }")]
     [InlineData("[DynamoDBProperty(\"pk\")] public string Id { get; set; } [DynamoDBIgnore] public string pk => Id;", Label = "Ignored member with the attribute name of another")]
     [InlineData("[DynamoDBHashKey(\"pk\")] public string Key => $\"USER#{Id}\"; public string Id { get; set; }", Label = "Computed key")]
+    [InlineData("[DynamoDBHashKey] public MyEnum? Key { get; set; } [DynamoDBRangeKey] public System.IO.MemoryStream Range { get; set; }", Label = "Nullable enum and binary keys")]
+    [InlineData("[DynamoDBHashKey] public Version Key { get; set; } [DynamoDBRangeKey] public bool Range { get; set; }", Label = "Keys with custom converters")]
+    [InlineData("public KeyAttributes Value { get; set; }", Label = "Key attributes of a nested type")]
     [InlineData("public int Count { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1, string text = null) => (Count, Name) = (number, text);", Label = "Optional parameters that are assigned at once")]
     [InlineData("public int Count { get; set; } public Host(int number = 1) => Count = number;", Label = "Optional parameter of a settable member")]
     [InlineData("public int Count { get; } = 1; public string Name { get; set; } public Host(string text = null) => Name = text;", Label = "Read-only member that the constructor does not set")]
@@ -30,6 +33,8 @@ public sealed class SupportedTypeTests
               [DynamoDBMarshaller, DynamoDbMarshallerOptions(Converters = typeof(Converters))] public partial class Host { {{members}} }
               public class Converters : AttributeValueConverters { public IReferenceTypeConverter<Version> Version { get; } }
               public class ReadOnly { public int Count { get; } }
+              public enum MyEnum { A }
+              public class KeyAttributes { [DynamoDBHashKey] public bool A { get; set; } [DynamoDBHashKey] public List<int> B { get; set; } [DynamoDBLocalSecondaryIndexRangeKey] public string C { get; set; } }
               public class _1st { public int Count { get; set; } }
               public class Box<T> { public T Value { get; set; } }
               public class A1 { public class A2 { public class A3 { public class A4 { public class A5 { public class A6 { public class A7 { public class A8 { public class A9 { public class A10 { public class A11 { public int Value { get; set; } } } } } } } } } } } }
@@ -55,6 +60,23 @@ public sealed class SupportedTypeTests
              [DynamoDBMarshaller(ArgumentType = {argumentType})] public partial class Host;
              public record Range([property: DynamoDBProperty("Age")] int Min, [property: DynamoDBProperty("Age")] int Max);
              """
+        ).Should().BeEmpty();
+
+    [Theory]
+    [InlineData("public interface IArgument : ILeft, IRight { new string Name { get; } }", Label = "Property that hides two others")]
+    [InlineData("public interface IArgument : ILeft, IDerived;", Label = "Property that is hidden through another interface")]
+    [InlineData("public interface IArgument : IIgnored, IMethod;", Label = "Ignored property with the name of a method")]
+    public void RunGenerators_InterfaceWithMembersOfSameName_Compiles(string argument) =>
+        GeneratorRun.Diagnose(
+            $$"""
+              [DynamoDBMarshaller(ArgumentType = typeof(IArgument))] public partial class Host;
+              {{argument}}
+              public interface ILeft { string Name { get; } }
+              public interface IRight { string Name { get; } }
+              public interface IDerived : ILeft { new int Name { get; } }
+              public interface IMethod { string Name(); }
+              public interface IIgnored { [DynamoDBIgnore] string Name { get; } }
+              """
         ).Should().BeEmpty();
 
     [Theory]

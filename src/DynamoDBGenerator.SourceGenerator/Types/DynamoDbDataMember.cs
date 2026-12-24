@@ -110,47 +110,78 @@ public sealed class DynamoDbDataMember
             ContainingAssembly.Name: Constants.AWSSDKDynamoDBv2.AssemblyName
         });
 
-    public static DynamoDBKeyStructure? GetKeyStructure(IEnumerable<DynamoDbDataMember> members)
+    /// <summary>
+    ///     The keys of the table, whose index name is null, followed by those of its indexes. Empty when the table has no partition key.
+    /// </summary>
+    public static (string? IndexName, DynamoDbDataMember[] PartitionKeys, DynamoDbDataMember[] SortKeys)[] GetKeySchemas(IEnumerable<DynamoDbDataMember> members, MarshallerOptions options)
     {
-        var items = members
-            .SelectMany(x => x._attributes, (x, y) => (DataMember: x, Attribute: y))
+        var keys = members
+            .SelectMany(x => x._attributes, (x, y) => (Member: x, Attribute: y))
+            .SelectMany(
+                x => x.Attribute.AttributeClass?.Name switch
+                {
+                    Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey => new string?[] {null},
+                    Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey
+                        or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey
+                        or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey => IndexNames(x.Attribute, x.Member.DataMember.Name),
+                    _ => Enumerable.Empty<string?>()
+                },
+                (x, y) => (x.Member, Role: x.Attribute.AttributeClass?.Name, IndexName: y)
+            )
+            .Distinct()
             .ToArray();
 
-        var partitionKey = MemberOrNull(items, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
+        if (keys.Select(x => x.Member.DataMember).FirstOrDefault(x => options.CanBeKey(x.TypeIdentifier) is false) is {Name: { } name} dataMember)
+            throw new NotSupportedException($"'{name}' can not be a key, because '{dataMember.TypeIdentifier.TypeSymbol.ToDisplayString()}' is not stored as a string, number or binary value. Add a custom converter for it or remove the key attribute");
 
-        if (partitionKey is null)
-            return null;
+        var partitionKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
 
-        var rangeKey = MemberOrNull(items, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey);
+        var schemas = keys
+            .GroupBy(x => x.IndexName)
+            .OrderBy(x => x.Key is not null)
+            .Select(x => x.Key is null
+                ? Table(partitionKeys, MembersOf(x, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey))
+                : Index(x.Key, x.ToArray()))
+            .ToArray();
 
-        var lsi = items
-            .Where(x => x.Attribute.AttributeClass is {Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey})
-            .SelectMany(x => GetIndexNames(x.Attribute),
-                (x, y) => new LocalSecondaryIndex(x.DataMember, y));
+        return partitionKeys.Length is 0
+            ? Array.Empty<(string?, DynamoDbDataMember[], DynamoDbDataMember[])>()
+            : schemas;
 
-        var gsi = items
-            .Where(x => x.Attribute.AttributeClass is
-            {
-                Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey
-            })
-            .SelectMany(
-                x => GetIndexNames(x.Attribute).DefaultIfEmpty(),
-                (x, y) => (x.DataMember, x.Attribute, IndexName: y ?? throw new NotSupportedException($"The index attribute on '{x.DataMember.DataMember.Name}' has no index name"))
-            )
-            .GroupBy(x => x.IndexName, x => (x.DataMember, x.Attribute))
-            .Select(x => new GlobalSecondaryIndex(
-                MemberOrNull(x, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey) ?? partitionKey,
-                MemberOrNull(x, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey),
-                x.Key
-            ));
+        static (string?, DynamoDbDataMember[], DynamoDbDataMember[]) Table(DynamoDbDataMember[] partitionKeys, DynamoDbDataMember[] sortKeys)
+        {
+            if (new[] {partitionKeys, sortKeys}.FirstOrDefault(x => x.Length > 1) is { } several)
+                throw new NotSupportedException($"A table can only have one {(several == partitionKeys ? "partition" : "sort")} key, but several members are marked as it: {string.Join(", ", several.Select(x => x.DataMember.Name))}");
 
-        return new DynamoDBKeyStructure(partitionKey, rangeKey, lsi, gsi);
+            ThrowIfShared(partitionKeys, sortKeys, "the table");
+            return (null, partitionKeys, sortKeys);
+        }
 
-        static DynamoDbDataMember? MemberOrNull(IEnumerable<(DynamoDbDataMember DataMember, AttributeData Attribute)> items, string attributeName) =>
-            items.FirstOrDefault(x => x.Attribute.AttributeClass?.Name == attributeName).DataMember;
+        (string?, DynamoDbDataMember[], DynamoDbDataMember[]) Index(string indexName, (DynamoDbDataMember Member, string? Role, string? IndexName)[] keys)
+        {
+            var localSortKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBLocalSecondaryIndexRangeKey);
+            if (localSortKeys.Length > 0 && keys.Length > 1)
+                throw new NotSupportedException($"Several indexes have the name '{indexName}'");
 
-        static IEnumerable<string> GetIndexNames(AttributeData attribute) =>
-            attribute.NamedArguments
+            var globalPartitionKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexHashKey);
+            var globalSortKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBGlobalSecondaryIndexRangeKey);
+            ThrowIfShared(localSortKeys.Length > 0 ? partitionKeys : globalPartitionKeys, localSortKeys.Concat(globalSortKeys), $"the index '{indexName}'");
+
+            return (indexName, globalPartitionKeys.Length > 0 ? globalPartitionKeys : partitionKeys, localSortKeys.Length > 0 ? localSortKeys : globalSortKeys);
+        }
+
+        static void ThrowIfShared(IEnumerable<DynamoDbDataMember> partitionKeys, IEnumerable<DynamoDbDataMember> sortKeys, string owner)
+        {
+            if (partitionKeys.Intersect(sortKeys).FirstOrDefault() is { } shared)
+                throw new NotSupportedException($"'{shared.DataMember.Name}' can not be both the partition key and the sort key of {owner}");
+        }
+
+        static DynamoDbDataMember[] MembersOf(IEnumerable<(DynamoDbDataMember Member, string? Role, string? IndexName)> keys, string role) =>
+            keys.Where(x => x.Role == role).Select(x => x.Member).ToArray();
+
+        static IEnumerable<string?> IndexNames(AttributeData attribute, string member)
+        {
+            var names = attribute.NamedArguments
                 .Where(x => x.Key is Constants.AWSSDKDynamoDBv2.Attribute.IndexNamesArgument)
                 .Select(x => x.Value)
                 .Concat(attribute.ConstructorArguments)
@@ -158,7 +189,13 @@ public sealed class DynamoDbDataMember
                     .OfType<string>()
                     .ToArray()
                 )
-                .FirstOrDefault(x => x.Length > 0) ?? Enumerable.Empty<string>();
+                .FirstOrDefault(x => x.Length > 0) ?? throw new NotSupportedException($"The index attribute on '{member}' has no index name");
+
+            // https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html#limits-naming-rules-tables-secondary-indexes
+            return names.FirstOrDefault(x => Regex.IsMatch(x, @"\A[a-zA-Z0-9_.-]{3,255}\z") is false) is { } invalid
+                ? throw new NotSupportedException($"The index name '{invalid}' is not valid, only 3 to 255 characters of letters, digits, '_', '-' and '.' are")
+                : names;
+        }
     }
 
     private static string? FilterString(TypedConstant constant) =>

@@ -123,10 +123,9 @@ public static class UnMarshaller
                 SingleGeneric.SupportedType.List => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
                 SingleGeneric.SupportedType.ICollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T || ConvertsFrom(x, SingleGeneric.SupportedType.List)
                     => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
-                SingleGeneric.SupportedType.Array => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
+                SingleGeneric.SupportedType.Array or SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
                 SingleGeneric.SupportedType.IReadOnlyCollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T || ConvertsFrom(x, SingleGeneric.SupportedType.Array)
                     => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
-                SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToEnumerable, "L", x.T),
                 SingleGeneric.SupportedType.Set when IsReadableSet(x) is false => throw NotSupported(x),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", "SS", x.T, null),
                 SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", "NS", x.T, $"<{x.T.UnannotatedString}>"),
@@ -247,11 +246,16 @@ public static class UnMarshaller
                 .FirstOrDefault() is { } record => record
                 .DescendantNodes(x => x == record || x is ParameterListSyntax or ConstructorDeclarationSyntax)
                 .OfType<ParameterSyntax>()
-                .Select(x => (MemberName: x.Identifier.ValueText, ParameterName: x.Identifier.Text, HasFallback: false)),
+                .Select(x => (Parameter: x, IsStored: IsStored(record, x)))
+                .Where(x => x.IsStored || IsReadOnly(x.Parameter.Identifier.ValueText) is false)
+                // Members that a constructor does not store are set after it, as those with a fallback.
+                .OrderBy(x => x.IsStored)
+                .GroupBy(x => x.Parameter.Identifier.ValueText, (_, x) => x.First())
+                .Select(x => (MemberName: x.Parameter.Identifier.ValueText, ParameterName: x.Parameter.Identifier.Text, HasFallback: x.IsStored is false)),
             {IsRecord: true, DeclaringSyntaxReferences.IsEmpty: true} => namedTypeSymbol.InstanceConstructors
                 .Where(x => x.DeclaredAccessibility is Accessibility.Public)
                 .Where(x => x.Parameters.All(y => namedTypeSymbol.GetMembersToObject().OfType<IPropertySymbol>().Any(z => z.Name == y.Name && SymbolEqualityComparer.Default.Equals(z.Type, y.Type))))
-                .OrderByDescending(x => x.Parameters.Count(IsReadOnlyMember))
+                .OrderByDescending(x => x.Parameters.Count(y => IsReadOnly(y.Name)))
                 .ThenByDescending(IsPrimary)
                 .ThenBy(x => x.Parameters.Length)
                 .Take(1)
@@ -261,9 +265,39 @@ public static class UnMarshaller
             _ => Array.Empty<(string, string, bool)>()
         };
 
-        bool IsReadOnlyMember(IParameterSymbol parameter) => Types.DataMember
-            .FromProperty(namedTypeSymbol.GetMembersToObject().OfType<IPropertySymbol>().First(x => x.Name == parameter.Name))
-            .IsAssignable is false;
+        ISymbol? MemberOrNull(string name) => namedTypeSymbol.GetMembersToObject().FirstOrDefault(x => x.Name == name && x is IPropertySymbol or IFieldSymbol);
+
+        bool IsReadOnly(string name) => MemberOrNull(name) is { } member && Types.DataMember.FromSymbol(member).IsAssignable is false;
+
+        // The compiler does not store a parameter in a member that is declared in another way.
+        bool IsStored(RecordDeclarationSyntax record, ParameterSyntax parameter)
+        {
+            var name = parameter.Identifier.ValueText;
+
+            if (MemberOrNull(name) is not { } member || member.DeclaringSyntaxReferences.Any(x => x.GetSyntax() == parameter))
+                return true;
+
+            if (parameter.Parent?.Parent is ConstructorDeclarationSyntax constructor)
+                return UsesParameter(constructor.Initializer) || (AssignsMember(constructor) && (UsesParameter(constructor.Body) || UsesParameter(constructor.ExpressionBody)));
+
+            if (SymbolEqualityComparer.Default.Equals(member.ContainingType, namedTypeSymbol) is false)
+                return UsesParameter(record.BaseList);
+
+            var initialized = namedTypeSymbol.DeclaringSyntaxReferences.SelectMany(x => AssignedMembers(x.GetSyntax())).Where(x => UsesParameter(x.Value));
+            var dataMember = Types.DataMember.FromSymbol(member);
+
+            return dataMember.IsComputed is false
+                ? initialized.Any(x => x.Member == name)
+                // Its value comes from the members that it uses.
+                : dataMember.IsAssignable is false || UsesParameter(record.BaseList) || initialized.Any(x => member.DeclaringSyntaxReferences.Any(y => Uses(y.GetSyntax(), x.Member)));
+
+            bool UsesParameter(SyntaxNode? node) => Uses(node, name);
+
+            static bool Uses(SyntaxNode? node, string name) => node?.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(x => x.Identifier.ValueText == name) is true;
+
+            // The parameter has the same name, so the member needs `this`.
+            bool AssignsMember(SyntaxNode node) => node.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(x => x.Expression is ThisExpressionSyntax or BaseExpressionSyntax && x.Name.Identifier.ValueText == name);
+        }
 
         // The compiler gives records a `Deconstruct` with the parameters of the primary constructor.
         bool IsPrimary(IMethodSymbol constructor) => namedTypeSymbol.GetMembers("Deconstruct")
@@ -272,16 +306,17 @@ public static class UnMarshaller
                       && x.Parameters.Select(y => y.Type).SequenceEqual(constructor.Parameters.Select(y => y.Type), SymbolEqualityComparer.Default));
     }
 
-    private static IEnumerable<(string Member, ExpressionSyntax Value)> AssignedMembers(IMethodSymbol constructor)
+    private static IEnumerable<(string Member, ExpressionSyntax Value)> AssignedMembers(IMethodSymbol constructor) =>
+        constructor.DeclaringSyntaxReferences.SelectMany(x => AssignedMembers(x.GetSyntax()));
+
+    private static IEnumerable<(string Member, ExpressionSyntax Value)> AssignedMembers(SyntaxNode declaration)
     {
-        return constructor.DeclaringSyntaxReferences
-            .Select(x => x.GetSyntax())
-            .SelectMany(x => x switch
-            {
-                ConstructorDeclarationSyntax y => y.DescendantNodes().OfType<AssignmentExpressionSyntax>().SelectMany(z => Assigned(z.Left, z.Right)),
-                TypeDeclarationSyntax y => y.Members.SelectMany(Initialized),
-                _ => Enumerable.Empty<(string, ExpressionSyntax)>()
-            });
+        return declaration switch
+        {
+            ConstructorDeclarationSyntax x => x.DescendantNodes().OfType<AssignmentExpressionSyntax>().SelectMany(y => Assigned(y.Left, y.Right)),
+            TypeDeclarationSyntax x => x.Members.SelectMany(Initialized),
+            _ => Enumerable.Empty<(string, ExpressionSyntax)>()
+        };
 
         static IEnumerable<(string, ExpressionSyntax)> Assigned(ExpressionSyntax target, ExpressionSyntax value) => (target, value) switch
         {

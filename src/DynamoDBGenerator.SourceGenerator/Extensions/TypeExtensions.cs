@@ -88,14 +88,31 @@ public static class TypeExtensions
                 .Where(x => x.Kind is SymbolKind.Field or SymbolKind.Property)
                 .Where(x => x.CanBeReferencedByName)
                 // Members come from the most derived type first, which is the one that is accessible.
-                .GroupBy(x => x.Name, (_, x) => x.FirstOrDefault(y => y.IsOverride is false || DynamoDbDataMember.IsIgnored(y) is false))
+                .GroupBy(x => x.Name, (_, x) => symbol.TypeKind is TypeKind.Interface
+                    ? InterfaceMemberOrNull(symbol, x.ToArray())
+                    : x.FirstOrDefault(y => y.IsOverride is false || DynamoDbDataMember.IsIgnored(y) is false))
                 .OfType<ISymbol>()
                 .Where(x => DynamoDbDataMember.IsIgnored(x) is false)
-                .Select(x => x is IPropertySymbol property ? DataMember.FromProperty(property) : DataMember.FromField((IFieldSymbol)x));
+                .Select(DataMember.FromSymbol);
 
         return items
             .Select(x => new DynamoDbDataMember(x, DynamoDbDataMember.GetDynamoDbAttributes(x.BaseSymbol)))
             .ToArray();
+
+        static ISymbol? InterfaceMemberOrNull(ITypeSymbol type, ISymbol[] members)
+        {
+            var member = members[0];
+
+            // An interface only hides members of those it inherits from, and methods can hide or be ambiguous with properties too.
+            if (type.GetMembersToObject()
+                .Where(x => x.Name == member.Name && x.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal)
+                .All(x => SymbolEqualityComparer.Default.Equals(x, member) || member.ContainingType.AllInterfaces.Contains(x.ContainingType, SymbolEqualityComparer.Default)))
+                return member;
+
+            return members.All(DynamoDbDataMember.IsIgnored)
+                ? null
+                : throw new NotSupportedException($"'{type.ToDisplayString()}' has several members with the name '{member.Name}', declare the one to use in '{type.Name}' too");
+        }
 
         static int Depth(ITypeSymbol? type) => type switch
         {
@@ -108,10 +125,13 @@ public static class TypeExtensions
 
     public static IEnumerable<ISymbol> GetMembersToObject(this ITypeSymbol typeSymbol)
     {
-        // Return ImmutableArray<T> if we can.
-        return typeSymbol.BaseType is { SpecialType: SpecialType.System_Object }
-            ? typeSymbol.GetMembers()
-            : Iterator(typeSymbol);
+        return typeSymbol switch
+        {
+            // Return ImmutableArray<T> if we can.
+            { BaseType.SpecialType: SpecialType.System_Object } => typeSymbol.GetMembers(),
+            { TypeKind: TypeKind.Interface } => typeSymbol.AllInterfaces.Prepend(typeSymbol).SelectMany(x => x.GetMembers()),
+            _ => Iterator(typeSymbol)
+        };
 
         static IEnumerable<ISymbol> Iterator(ITypeSymbol typeSymbol)
         {

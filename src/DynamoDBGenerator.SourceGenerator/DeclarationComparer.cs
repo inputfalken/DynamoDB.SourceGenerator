@@ -43,5 +43,5 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
 
     private static bool IsInitializedByPrimaryConstructor(SyntaxNode node) =>
         node is PropertyDeclarationSyntax { Initializer: not null } or FieldDeclarationSyntax
-        && node.Parent is TypeDeclarationSyntax { ParameterList: not null };
+        && node.Parent is RecordDeclarationSyntax or TypeDeclarationSyntax { ParameterList: not null };
 }
