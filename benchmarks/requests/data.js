@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798109432643,
+  "lastUpdate": 1798109802834,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Keys and Expressions": [
@@ -240,6 +240,54 @@ window.BENCHMARK_DATA = {
             "value": 98.60454673426491,
             "unit": "ns",
             "range": "± 0.34071216018252937"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4120f1502b7dc162a6023d9deeab63d2525efde7",
+          "message": "Merge pull request #272 from inputfalken/support-remaining-declarations\n\nSupport more declarations and report the rest with clear errors",
+          "timestamp": "2026-12-24T11:51:46+01:00",
+          "tree_id": "78b803bfda8a63be9d41ca2f7f30f7fd6a3c6924",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/4120f1502b7dc162a6023d9deeab63d2525efde7"
+        },
+        "date": 1798109801548,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Expression_Update",
+            "value": 654.9082053991465,
+            "unit": "ns",
+            "range": "± 5.709949439042432"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Expression_Query",
+            "value": 860.0798736299787,
+            "unit": "ns",
+            "range": "± 8.064229958455128"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Key_Primary",
+            "value": 41.83191773891449,
+            "unit": "ns",
+            "range": "± 0.44336511878648016"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Key_Index",
+            "value": 102.4516454253878,
+            "unit": "ns",
+            "range": "± 0.5609424276445851"
           }
         ]
       }
