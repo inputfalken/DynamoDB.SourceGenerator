@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798068668830,
+  "lastUpdate": 1798109434839,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Keys and Expressions Memory": [
@@ -155,6 +155,50 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/203c4cb9934002583e7db2729fea0a3d0167955c"
         },
         "date": 1798068668409,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Expression_Update",
+            "value": 2560,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Expression_Query",
+            "value": 2664,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Key_Primary",
+            "value": 304,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.RequestBenchmarks.Key_Index",
+            "value": 592,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "robert.andersson.swe@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "distinct": true,
+          "id": "b0377460f547d668241bfb0c3cc9a4bbe5153376",
+          "message": "Keep read-only members that a second constructor fills, and check the resolved index keys",
+          "timestamp": "2026-12-24T11:48:15+01:00",
+          "tree_id": "2fd2455f02b131c99922d32bc57847225918bbe2",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/b0377460f547d668241bfb0c3cc9a4bbe5153376"
+        },
+        "date": 1798109434295,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
