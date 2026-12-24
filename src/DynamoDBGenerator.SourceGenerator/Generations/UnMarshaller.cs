@@ -278,7 +278,9 @@ public static class UnMarshaller
                 return true;
 
             if (parameter.Parent?.Parent is ConstructorDeclarationSyntax constructor)
-                return UsesParameter(constructor.Initializer) || (AssignsMember(constructor) && (UsesParameter(constructor.Body) || UsesParameter(constructor.ExpressionBody)));
+                return UsesParameter(constructor.Initializer)
+                       || constructor.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(x => UsesParameter(x.ArgumentList) && CanAssign(x.Expression))
+                       || ((AssignsMember(constructor) || AssignedMembers(constructor).Any(IsValueOfMember)) && (UsesParameter(constructor.Body) || UsesParameter(constructor.ExpressionBody)));
 
             if (SymbolEqualityComparer.Default.Equals(member.ContainingType, namedTypeSymbol) is false)
                 return UsesParameter(record.BaseList);
@@ -289,11 +291,22 @@ public static class UnMarshaller
             return dataMember.IsComputed is false
                 ? initialized.Any(x => x.Member == name)
                 // Its value comes from the members that it uses.
-                : dataMember.IsAssignable is false || UsesParameter(record.BaseList) || initialized.Any(x => member.DeclaringSyntaxReferences.Any(y => Uses(y.GetSyntax(), x.Member)));
+                : dataMember.IsAssignable is false || UsesParameter(record.BaseList) || initialized.Any(IsValueOfMember);
 
             bool UsesParameter(SyntaxNode? node) => Uses(node, name);
 
             static bool Uses(SyntaxNode? node, string name) => node?.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(x => x.Identifier.ValueText == name) is true;
+
+            bool IsValueOfMember((string Member, ExpressionSyntax) assigned) => assigned.Member != name && member.DeclaringSyntaxReferences.Any(x => Uses(x.GetSyntax(), assigned.Member));
+
+            bool CanAssign(ExpressionSyntax method) => method switch
+            {
+                IdentifierNameSyntax x => IsInstanceMethod(x),
+                MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax } x => IsInstanceMethod(x.Name),
+                _ => false
+            };
+
+            bool IsInstanceMethod(SimpleNameSyntax method) => namedTypeSymbol.GetMembersToObject().Any(x => x is IMethodSymbol { IsStatic: false } && x.Name == method.Identifier.ValueText);
 
             // The parameter has the same name, so the member needs `this`.
             bool AssignsMember(SyntaxNode node) => node.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(x => x.Expression is ThisExpressionSyntax or BaseExpressionSyntax && x.Name.Identifier.ValueText == name);

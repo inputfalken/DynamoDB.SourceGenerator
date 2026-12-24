@@ -25,8 +25,8 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
             && HasDirectiveInInitializer(y) is false
             // Roslyn does not compare if a directive is active.
             && NullableDirectives(x).SequenceEqual(NullableDirectives(y))
-            // The generated code depends on what a constructor assigns, and Roslyn ignores constants after another field.
-            && ConstructorsAndConstants(x).Zip(ConstructorsAndConstants(y), (a, b) => SyntaxFactory.AreEquivalent(a, b, topLevel: false)).All(isSame => isSame));
+            // The generated code depends on what a constructor assigns and where records store it, and Roslyn ignores constants after another field.
+            && BodiesAndConstants(x).Zip(BodiesAndConstants(y), (a, b) => SyntaxFactory.AreEquivalent(a, b, topLevel: false)).All(isSame => isSame));
 
     private static bool HasDirectiveInInitializer(SyntaxTree tree) => tree.GetRoot()
         .DescendantNodes(x => x.ContainsDirectives)
@@ -37,11 +37,14 @@ internal sealed class DeclarationComparer : IEqualityComparer<(Compilation Compi
         .OfType<NullableDirectiveTriviaSyntax>()
         .Select(x => x.IsActive);
 
-    private static IEnumerable<SyntaxNode> ConstructorsAndConstants(SyntaxTree tree) => tree.GetRoot()
+    private static IEnumerable<SyntaxNode> BodiesAndConstants(SyntaxTree tree) => tree.GetRoot()
         .DescendantNodes(x => x is not BlockSyntax)
-        .Where(x => x is ConstructorDeclarationSyntax || IsInitializedByPrimaryConstructor(x) || (x is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.ConstKeyword)));
+        .Where(x => x is ConstructorDeclarationSyntax || CanStoreParameter(x) || (x is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.ConstKeyword)));
 
-    private static bool IsInitializedByPrimaryConstructor(SyntaxNode node) =>
-        node is PropertyDeclarationSyntax { Initializer: not null } or FieldDeclarationSyntax
-        && node.Parent is RecordDeclarationSyntax or TypeDeclarationSyntax { ParameterList: not null };
+    private static bool CanStoreParameter(SyntaxNode node) => node.Parent switch
+    {
+        RecordDeclarationSyntax => node is PropertyDeclarationSyntax or FieldDeclarationSyntax,
+        TypeDeclarationSyntax { ParameterList: not null } => node is PropertyDeclarationSyntax { Initializer: not null } or FieldDeclarationSyntax,
+        _ => false
+    };
 }
