@@ -106,7 +106,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
         var arguments = Arguments(attributes, type).ToArray();
 
         if (arguments.Select(x => x.ArgumentType.TypeSymbol).OfType<INamedTypeSymbol>().FirstOrDefault(x => x.IsUnboundGenericType) is { } unbound)
-            throw new NotSupportedException($"'{unbound.ToDisplayString()}' can not be an argument type, because it has no type arguments");
+            throw new NotSupportedException($"'{unbound.ToDisplayString()}' can not be used, because it has no type arguments");
 
         if (arguments.SelectMany(x => new[] { x.EntityTypeSymbol.TypeSymbol, x.ArgumentType.TypeSymbol }).Append(converter).FirstOrDefault(x => x.IsPublic() is false) is { } hidden)
             throw new NotSupportedException($"'{hidden.ToDisplayString()}' is not public, which the types of a public marshaller must be");
