@@ -112,7 +112,7 @@ public sealed partial class SetTests
         stored.Unmarshall().Should().BeEquivalentTo(stored.Value);
 
     [Fact]
-    public void Unmarshall_SortedSet_ComparesCharactersAsDynamoDB()
+    public void Unmarshall_SortedSet_ComparesCharacterCodes()
     {
         // The last two are the same letter in every culture, but not the same bytes.
         SortedSetOfString.Unmarshall(new() { ["Element"] = new() { SS = ["\u00E9", "e\u0301", "a", "B", "A"] } }).Element.Should().Equal("A", "B", "a", "e\u0301", "\u00E9");
