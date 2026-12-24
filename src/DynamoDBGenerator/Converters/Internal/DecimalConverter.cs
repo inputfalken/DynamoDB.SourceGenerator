@@ -1,10 +1,9 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class DecimalConverter : IValueTypeConverter<decimal>, IStaticSingleton<DecimalConverter>
+internal sealed class DecimalConverter : IValueTypeConverter<decimal>
 {
     public decimal? Read(AttributeValue attributeValue)
     {

@@ -23,11 +23,8 @@ public static class StringExtensions
         yield return "}";
     }
 
-    public static IEnumerable<string> CreateScope(this string header, string content) =>
-        new[] { header, "{", content, "}" };
-
-    public static IEnumerable<string> CreateScope(this string header, string content, string second) =>
-        new[] { header, "{", content, second, "}" };
+    public static IEnumerable<string> CreateScope(this string header, params string[] content) =>
+        content.ScopeTo(header);
 
     public static StringBuilder AppendIndentedLines(this StringBuilder builder, IEnumerable<string> lines)
     {
@@ -59,13 +56,6 @@ public static class StringExtensions
 
     public static string ToAlphaNumericMethodName(this string txt)
     {
-        var index = 0;
-
-        Span<char> arr = stackalloc char[txt.Length];
-        foreach (var c in txt.AsSpan())
-            if (char.IsLetter(c) || (index > 0 && char.IsNumber(c)))
-                arr[index++] = c;
-
-        return arr.Slice(0, index).ToString();
+        return string.Concat(txt.Where(x => char.IsLetter(x) || char.IsNumber(x)).SkipWhile(char.IsNumber));
     }
 }

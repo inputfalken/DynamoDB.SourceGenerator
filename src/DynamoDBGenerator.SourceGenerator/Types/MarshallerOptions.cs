@@ -60,10 +60,8 @@ public sealed class MarshallerOptions
                 x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
                 SymbolEqualityComparer.Default
             );
-        GetDynamoDbProperties = TypeExtensions.CacheFactory(
-            SymbolEqualityComparer.IncludeNullability,
-            TypeExtensions.GetDynamoDbProperties
-        );
+        var properties = new Dictionary<ITypeSymbol, DynamoDbDataMember[]>(SymbolEqualityComparer.IncludeNullability);
+        GetDynamoDbProperties = x => properties.TryGetValue(x, out var members) ? members : properties[x] = x.GetDynamoDbProperties();
         var marshalledTypes = WithDependencies(arguments.SelectMany(x => new[] { x.EntityTypeSymbol, x.ArgumentType }), Dependencies, SymbolEqualityComparer.Default)
             .ToArray();
         ObsoleteDiagnosticIds = marshalledTypes
@@ -348,8 +346,7 @@ public sealed class MarshallerOptions
         var keyValuePairs = converterTypeSymbol
             .GetMembersToObject()
             .Select(x => ConverterDataMemberOrNull(x, compilation))
-            .Where(x => x.HasValue)
-            .Select(x => x!.Value)
+            .OfType<(string Name, string? Interface, ITypeSymbol Type, bool IsUsable)>()
             .GroupBy(x => x.Name, (_, x) => x.First());
 
         return new MarshallerOptions(orignalType, converterTypeSymbol, keyValuePairs, enumStrategy, arguments, compilation);
@@ -389,7 +386,6 @@ public sealed class MarshallerOptions
         {
             ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Converters,
             TypeKind: TypeKind.Interface, Name: Constants.DynamoDBGenerator.Converter.ReferenceType or Constants.DynamoDBGenerator.Converter.ValueType,
-            TypeParameters.Length: 1,
             ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
         };
     }

@@ -3,7 +3,7 @@ using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class CharConverter : IValueTypeConverter<char>, IStaticSingleton<CharConverter>
+internal sealed class CharConverter : IValueTypeConverter<char>
 {
     public char? Read(AttributeValue attributeValue)
     {

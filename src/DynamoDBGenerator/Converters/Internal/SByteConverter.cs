@@ -1,10 +1,9 @@
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class SByteConverter : IValueTypeConverter<sbyte>, IStaticSingleton<SByteConverter>
+internal sealed class SByteConverter : IValueTypeConverter<sbyte>
 {
     public sbyte? Read(AttributeValue attributeValue)
     {

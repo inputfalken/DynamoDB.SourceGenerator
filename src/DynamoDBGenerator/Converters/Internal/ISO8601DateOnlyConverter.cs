@@ -1,11 +1,10 @@
 using System;
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
-using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class ISO8601DateOnlyConverter : IValueTypeConverter<DateOnly>, IStaticSingleton<ISO8601DateOnlyConverter>
+internal sealed class ISO8601DateOnlyConverter : IValueTypeConverter<DateOnly>
 {
     public DateOnly? Read(AttributeValue attributeValue)
     {

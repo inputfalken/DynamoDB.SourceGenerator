@@ -10,8 +10,8 @@ public static class CompilationExtensions
         ImmutableArray<SyntaxNode> classDeclarations)
     {
         return classDeclarations
-            .Select(x => compilation.GetSemanticModel(x.SyntaxTree).GetDeclaredSymbol(x) as INamedTypeSymbol
-                         ?? throw new ArgumentException($"Could not convert the '{x.ToFullString()}' into a '{nameof(ITypeSymbol)}'."))
+            .Select(x => compilation.GetSemanticModel(x.SyntaxTree).GetDeclaredSymbol(x))
+            .OfType<INamedTypeSymbol>()
             .Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default);
     }
 }

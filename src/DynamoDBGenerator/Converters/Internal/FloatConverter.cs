@@ -4,7 +4,7 @@ using DynamoDBGenerator.Internal;
 
 namespace DynamoDBGenerator.Converters.Internal;
 
-internal sealed class FloatConverter : IValueTypeConverter<float>, IStaticSingleton<FloatConverter>
+internal sealed class FloatConverter : IValueTypeConverter<float>
 {
     public float? Read(AttributeValue attributeValue)
     {

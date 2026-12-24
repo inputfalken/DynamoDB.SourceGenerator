@@ -8,12 +8,6 @@ public readonly struct CodeFactory
         _dependantTypes = dependantTypes;
     }
 
-    public CodeFactory(IEnumerable<string> lines)
-    {
-        _lines = lines;
-        _dependantTypes = Enumerable.Empty<TypeIdentifier>();
-    }
-
     /// <summary>
     ///     The code lines.
     /// </summary>

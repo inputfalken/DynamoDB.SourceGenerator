@@ -237,14 +237,8 @@ public static class UnMarshaller
         if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
             return Enumerable.Empty<(string, string, bool)>();
 
-        if (namedTypeSymbol.InstanceConstructors.Length is 0)
-            return Enumerable.Empty<(string, string, bool)>();
-
         if (namedTypeSymbol.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.KeyValuePair<TKey, TValue>")
-            return namedTypeSymbol.InstanceConstructors
-                .First(x => x.Parameters.Length is 2)
-                .Parameters
-                .Select(x => (MemberName: $"{char.ToUpperInvariant(x.Name[0])}{x.Name.Substring(1)}", ParameterName: x.Name, HasFallback: false));
+            return new[] { ("Key", "key", false), ("Value", "value", false) };
 
         var marked = namedTypeSymbol.InstanceConstructors
             .FirstOrDefault(x => x.GetAttributes().Any(y => y.IsGeneratorAttribute(Constants.DynamoDBGenerator.Attribute.DynamoDBMarshallerConstructor)));
@@ -257,7 +251,7 @@ public static class UnMarshaller
                                  && ctor.Parameters.Any(y => y.Name == parameter.ValueText)
                     ? new[] { (MemberName: x.Member, ParameterName: parameter.Text, HasFallback: x.Value is BinaryExpressionSyntax) }
                     : Array.Empty<(string MemberName, string ParameterName, bool HasFallback)>()),
-            {IsRecord: true} when namedTypeSymbol.InstanceConstructors[0]
+            {IsRecord: true} when namedTypeSymbol.InstanceConstructors.FirstOrDefault()?
                 .DeclaringSyntaxReferences
                 .Select(x => x.GetSyntax())
                 .OfType<RecordDeclarationSyntax>()

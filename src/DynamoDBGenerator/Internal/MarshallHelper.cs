@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Converters;
@@ -89,14 +88,9 @@ public static class MarshallHelper
         static bool IsStorable(double number) => double.Abs(number) is 0 or (>= 1E-130 and < 1E+126);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static AttributeValue? GetAttributeValueOrNull(Dictionary<string, AttributeValue> dict, string key)
     {
-        ref readonly var attributeValue = ref CollectionsMarshal.GetValueRefOrNullRef(dict, key);
-
-        return Unsafe.IsNullRef(in attributeValue)
-            ? null
-            : attributeValue;
+        return dict.TryGetValue(key, out var attributeValue) ? attributeValue : null;
     }
 
     public static Dictionary<string, AttributeValue>? GetMapOrNull(AttributeValue? attributeValue, string? dataMember)
@@ -137,17 +131,10 @@ public static class MarshallHelper
         string? dataMember,
         Func<T, TArgument, string?, AttributeValue> resultSelector)
     {
-        Dictionary<string, AttributeValue> dict;
-        if (dictionary.TryGetNonEnumeratedCount(out var count))
-        {
-            if (count is 0)
-                return new AttributeValue { IsMSet = true };
+        if (dictionary.TryGetNonEnumeratedCount(out var count) && count is 0)
+            return new AttributeValue { IsMSet = true };
 
-            dict = new Dictionary<string, AttributeValue>(count);
-        }
-        else
-            dict = [];
-
+        var dict = new Dictionary<string, AttributeValue>(count);
         foreach (var (key, value) in dictionary)
             dict[key] = Convert(value, argument, dataMember, key, resultSelector);
 
@@ -199,13 +186,12 @@ public static class MarshallHelper
 
     private static TSet ToStringSet<TSet>(
         List<string> numbers,
-        Func<int, TSet> factory,
+        TSet set,
         string? dataMember
     )
         where TSet : ICollection<string>
     {
         var span = CollectionsMarshal.AsSpan(numbers);
-        var set = factory(span.Length);
 
         foreach (var @string in span)
         {
@@ -220,14 +206,13 @@ public static class MarshallHelper
 
     private static TSet ToNumberSet<TNumber, TSet>(
         List<string> numbers,
-        Func<int, TSet> factory,
+        TSet set,
         string? dataMember
     )
         where TSet : ICollection<TNumber>
         where TNumber : struct, INumber<TNumber>
     {
         var span = CollectionsMarshal.AsSpan(numbers);
-        var set = factory(span.Length);
 
         foreach (var number in span)
         {
@@ -242,14 +227,13 @@ public static class MarshallHelper
 
     private static TSet ToNullableNumberSet<TNumber, TSet>(
         List<string?> numbers,
-        Func<int, TSet> factory,
+        TSet set,
         string? dataMember
     )
         where TSet : ICollection<TNumber?>
         where TNumber : struct, INumber<TNumber>
     {
         var span = CollectionsMarshal.AsSpan(numbers);
-        var set = factory(span.Length);
 
         foreach (var number in span)
         {
@@ -282,7 +266,7 @@ public static class MarshallHelper
 
     public static HashSet<string> ToStringHashSet(List<string> ss, string? dataMember)
     {
-        return ToStringSet<HashSet<string>>(ss, i => new HashSet<string>(i), dataMember);
+        return ToStringSet(ss, new HashSet<string>(ss.Count), dataMember);
     }
 
     public static ISet<string?> ToNullableStringISet(List<string?> ss, string? _)
@@ -307,7 +291,7 @@ public static class MarshallHelper
 
     public static SortedSet<string> ToStringSortedSet(List<string> ss, string? dataMember)
     {
-        return ToStringSet(ss, _ => new SortedSet<string>(StringComparer.Ordinal), dataMember);
+        return ToStringSet(ss, new SortedSet<string>(StringComparer.Ordinal), dataMember);
     }
 
     public static ISet<TNumber> ToNumberISet<TNumber>(List<string> ns, string? dataMember)
@@ -325,13 +309,13 @@ public static class MarshallHelper
     public static HashSet<TNumber> ToNumberHashSet<TNumber>(List<string> ss, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNumberSet<TNumber, HashSet<TNumber>>(ss, i => new HashSet<TNumber>(i), dataMember);
+        return ToNumberSet<TNumber, HashSet<TNumber>>(ss, new HashSet<TNumber>(ss.Count), dataMember);
     }
 
     public static SortedSet<TNumber> ToNumberSortedSet<TNumber>(List<string> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNumberSet<TNumber, SortedSet<TNumber>>(ns, _ => [], dataMember);
+        return ToNumberSet<TNumber, SortedSet<TNumber>>(ns, [], dataMember);
     }
 
     public static ISet<TNumber?> ToNullableNumberISet<TNumber>(List<string?> ns, string? dataMember)
@@ -349,13 +333,13 @@ public static class MarshallHelper
     public static HashSet<TNumber?> ToNullableNumberHashSet<TNumber>(List<string?> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNullableNumberSet<TNumber, HashSet<TNumber?>>(ns, i => new HashSet<TNumber?>(i), dataMember);
+        return ToNullableNumberSet<TNumber, HashSet<TNumber?>>(ns, new HashSet<TNumber?>(ns.Count), dataMember);
     }
 
     public static SortedSet<TNumber?> ToNullableNumberSortedSet<TNumber>(List<string?> ns, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
-        return ToNullableNumberSet<TNumber, SortedSet<TNumber?>>(ns, _ => [], dataMember);
+        return ToNullableNumberSet<TNumber, SortedSet<TNumber?>>(ns, [], dataMember);
     }
 
     public static ILookup<string, T> ToLookup<T, TArgument>(
@@ -454,14 +438,11 @@ public static class MarshallHelper
         string? dataMember,
         Func<T, TArgument, string?, AttributeValue> resultSelector)
     {
-        if (enumerable.TryGetNonEnumeratedCount(out var count) is false)
-            return ToElements([..enumerable.Select((element, i) => Convert(element, argument, dataMember, i, resultSelector))]);
-
-        if (count == 0)
+        if (enumerable.TryGetNonEnumeratedCount(out var count) && count is 0)
             return new AttributeValue { IsLSet = true };
 
         var list = new List<AttributeValue>(count);
-        foreach (var (element, i) in enumerable.Select((x, y) => (x, y)))
+        foreach (var (i, element) in enumerable.Index())
             list.Add(Convert(element, argument, dataMember, i, resultSelector));
 
         return ToElements(list);

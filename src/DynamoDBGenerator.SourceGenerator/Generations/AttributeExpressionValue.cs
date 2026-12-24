@@ -91,7 +91,7 @@ public static class AttributeExpressionValue
     {
         var typeIdentifier = x.DDB.DataMember.TypeIdentifier;
 
-        if (typeIdentifier.CanBeNull is false || (typeIdentifier.IsSupposedToBeNull && x.IsUnknown is false))
+        if (typeIdentifier.CanBeNull is false || x.IsUnknown is false)
             return notNull;
 
         var whenNull = typeIdentifier.IsSupposedToBeNull
