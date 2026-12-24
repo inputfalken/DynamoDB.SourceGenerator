@@ -26,6 +26,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(ChangedParameters))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedBaseParameter))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedBySecondConstructor))]
+[DynamoDBMarshaller(EntityType = typeof(StoredInOtherWays))]
 [DynamoDBMarshaller(EntityType = typeof(AssignedAtOnce))]
 public sealed partial class ConstructorTests
 {
@@ -183,6 +184,20 @@ public sealed partial class ConstructorTests
         });
 
         (result.ReadOnly, result.Settable, result.Local, result.Method).Should().Be(("2", "3", "4", "5"));
+    }
+
+    [Fact]
+    public void Unmarshall_SecondConstructorFillsReadOnlyMembers_ReadsValues()
+    {
+        var result = StoredInOtherWaysMarshaller.Unmarshall(new()
+        {
+            ["Id"] = new() { S = "1" },
+            ["Tags"] = new() { L = [new() { S = "a" }] },
+            ["Age"] = new() { N = "2" }
+        });
+
+        result.Tags.Should().Equal("a");
+        result.Age.Should().Be(2);
     }
 
     [Fact]
@@ -430,6 +445,23 @@ public sealed partial class ConstructorTests
         public SecondConstructorThatDoesNotStore(string Id, int Age) : this(Id) => ArgumentOutOfRangeException.ThrowIfNegative(Age);
 
         public int Age { get; set; }
+    }
+
+    public sealed record StoredInOtherWays(string Id)
+    {
+        private readonly List<string> _tags = [];
+        private int _age;
+
+        public StoredInOtherWays(string Id, IReadOnlyList<string> Tags, int Age) : this(Id)
+        {
+            _tags.AddRange(Tags);
+            Set(ref _age, Age);
+        }
+
+        public IReadOnlyList<string> Tags => _tags;
+        public int Age => _age;
+
+        private static void Set(ref int field, int value) => field = value;
     }
 
     public sealed record ChangedBySecondConstructor(string Id)
