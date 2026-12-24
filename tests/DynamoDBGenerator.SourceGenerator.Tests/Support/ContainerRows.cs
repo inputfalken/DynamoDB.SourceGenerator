@@ -37,7 +37,7 @@ public static class ContainerRows
     }
 
     /// <summary>
-    /// A stored value that can not be read.
+    /// A stored value that cannot be read.
     /// </summary>
     public static TheoryDataRow<Action> Unreadable<T, TArgument, TNames, TValues>(
         IDynamoDBMarshaller<Container<T>, TArgument, TNames, TValues> marshaller,
@@ -50,7 +50,7 @@ public static class ContainerRows
         new(() => marshaller.Unmarshall(Attributes(attribute))) { Label = $"{marshallerText}: {attributeText}" };
 
     /// <summary>
-    /// A value that can not be stored.
+    /// A value that cannot be stored.
     /// </summary>
     public static TheoryDataRow<Action> Unwritable<T, TArgument, TNames, TValues>(
         IDynamoDBMarshaller<Container<T>, TArgument, TNames, TValues> marshaller,

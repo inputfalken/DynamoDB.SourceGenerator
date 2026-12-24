@@ -152,14 +152,14 @@ public sealed partial class TupleTests
     [MemberData(nameof(TuplesWithNull))]
     public void Marshall_NullInRequiredElement_ReportsElement(Action marshall, string element) =>
         marshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage($"The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member '{element}')")
+            .WithMessage($"The value is null or missing, but its type is not nullable. To allow this, make the type nullable. (Data member '{element}')")
             .Which.MemberName.Should().Be(element);
 
     [Theory]
     [MemberData(nameof(AttributesWithoutElement))]
     public void Unmarshall_RequiredElementIsMissing_ReportsElement(Action unmarshall, string element) =>
         unmarshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage($"The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member '{element}')")
+            .WithMessage($"The value is null or missing, but its type is not nullable. To allow this, make the type nullable. (Data member '{element}')")
             .Which.MemberName.Should().Be(element);
 
     public sealed record NullableTuples((int X, int Y)? Point, (int X, int Y, int Z)? Space);

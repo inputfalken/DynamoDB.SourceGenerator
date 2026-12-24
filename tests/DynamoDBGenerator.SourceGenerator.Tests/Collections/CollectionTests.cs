@@ -162,7 +162,7 @@ public sealed partial class CollectionTests
     [MemberData(nameof(StoredSets))]
     public void Unmarshall_SetInNullableList_ReportsUnreadableValue(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage(
-            "The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it. (Data member 'Element')");
+            "The stored value cannot be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it. (Data member 'Element')");
 
     [Fact]
     public void Marshall_NullCollections_LeavesThemOut() =>

@@ -2,7 +2,7 @@ using System;
 namespace DynamoDBGenerator.Exceptions;
 
 /// <summary>
-/// The exception that is thrown when a value can not be stored in or read from DynamoDB.
+/// The exception that is thrown when a value cannot be stored in or read from DynamoDB.
 /// </summary>
 /// <remarks>
 /// Common causes:

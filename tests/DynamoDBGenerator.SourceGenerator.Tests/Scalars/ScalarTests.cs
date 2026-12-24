@@ -172,21 +172,21 @@ public sealed class ScalarTests
     [MemberData(nameof(UnreadableValues))]
     public void Unmarshall_ValueOfOtherFormat_SaysThatItIsUnreadable(Action unmarshall) =>
         unmarshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member.*")
+            .WithMessage("The stored value cannot be converted to the type of the data member.*")
             .Which.MemberName.Should().Be("Element");
 
     [Theory]
     [MemberData(nameof(UnstorableNumbers))]
     public void Marshall_NumberOutsideRangeOfDynamoDB_ReportsMember(Action marshall) =>
         marshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The number '*' can not be stored, because DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125*")
+            .WithMessage("The number '*' cannot be stored, because DynamoDB only allows 0 and numbers between 1E-130 and 9.9999999999999999999999999999999999999E+125*")
             .Which.MemberName.Should().Be("Element");
 
     [Theory]
     [MemberData(nameof(HalvesOfSurrogatePairs))]
     public void Marshall_HalfOfSurrogatePair_ReportsMember(Action marshall) =>
         marshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The character 'U+*' is half of a surrogate pair and can not be stored*")
+            .WithMessage("The character 'U+*' is half of a surrogate pair and cannot be stored*")
             .Which.MemberName.Should().Be("Element");
 
     [Theory]

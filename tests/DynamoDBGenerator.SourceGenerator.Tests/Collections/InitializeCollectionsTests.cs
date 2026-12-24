@@ -47,8 +47,8 @@ public sealed partial class InitializeCollectionsTests : IDisposable
         var required = () => RequiredMarshaller.Unmarshall(item);
         var optional = () => OptionalMarshaller.Unmarshall(item);
 
-        required.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The stored value can not be converted*").Which.MemberName.Should().Be(name);
-        optional.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The stored value can not be converted*").Which.MemberName.Should().Be(name);
+        required.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The stored value cannot be converted*").Which.MemberName.Should().Be(name);
+        optional.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The stored value cannot be converted*").Which.MemberName.Should().Be(name);
     }
 
     [Theory]
@@ -76,7 +76,7 @@ public sealed partial class InitializeCollectionsTests : IDisposable
 
         var act = () => RequiredMarshaller.Unmarshall(item);
 
-        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The stored value can not be converted*").Which.MemberName.Should().Be("Lookup[a]");
+        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The stored value cannot be converted*").Which.MemberName.Should().Be("Lookup[a]");
     }
 
     [Fact]

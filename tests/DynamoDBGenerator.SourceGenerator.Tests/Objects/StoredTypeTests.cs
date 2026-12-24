@@ -31,7 +31,7 @@ public sealed partial class StoredTypeTests
         var act = () => NullableMembersMarshaller.Unmarshall(new() { [name] = new() { BOOL = true } });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member.*")
+            .WithMessage("The stored value cannot be converted to the type of the data member.*")
             .Which.MemberName.Should().Be(name);
     }
 
@@ -42,7 +42,7 @@ public sealed partial class StoredTypeTests
         var act = () => NullableMembersMarshaller.Unmarshall(new() { [name] = stored });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member.*")
+            .WithMessage("The stored value cannot be converted to the type of the data member.*")
             .Which.MemberName.Should().Be(name);
     }
 
@@ -60,7 +60,7 @@ public sealed partial class StoredTypeTests
         });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member.*")
+            .WithMessage("The stored value cannot be converted to the type of the data member.*")
             .Which.MemberName.Should().Be("List[2]");
     }
 

@@ -81,7 +81,7 @@ public sealed partial class LookupTests
         var act = () => Numbers.Marshall(new(Lookup((null!, 1))));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A key can not be null, because it is the name of an attribute. (Data member 'Element')")
+            .WithMessage("A key cannot be null, because it is the name of an attribute. (Data member 'Element')")
             .Which.MemberName.Should().Be("Element");
     }
 
@@ -118,7 +118,7 @@ public sealed partial class LookupTests
         var act = () => Texts.Unmarshall(new() { ["Element"] = new() { M = new() { ["a"] = new() { NULL = true } } } });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The value is null or missing, but the data member is not nullable. To allow this, make the data member nullable. (Data member 'Element[a]')")
+            .WithMessage("The value is null or missing, but its type is not nullable. To allow this, make the type nullable. (Data member 'Element[a]')")
             .Which.MemberName.Should().Be("Element[a]");
     }
 
@@ -136,7 +136,7 @@ public sealed partial class LookupTests
         var act = () => Texts.Unmarshall(new() { ["Element"] = new() { M = new() { ["a"] = new() { S = "x" } } } });
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it. (Data member 'Element[a]')")
+            .WithMessage("The stored value cannot be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it. (Data member 'Element[a]')")
             .Which.MemberName.Should().Be("Element[a]");
     }
 

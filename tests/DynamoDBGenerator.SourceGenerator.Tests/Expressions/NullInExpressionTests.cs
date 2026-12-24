@@ -48,7 +48,7 @@ public sealed partial class NullInExpressionTests
         var act = () => NodeMarshaller.ToAttributeExpression(NodeWithNulls, (_, y) => readValue(y));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage($"The data member is null, so its members can not be used in an expression. (Data member '{memberName}')")
+            .WithMessage($"The data member is null, so its members cannot be used in an expression. (Data member '{memberName}')")
             .Which.MemberName.Should().Be(memberName);
     }
 
@@ -86,11 +86,11 @@ public sealed partial class NullInExpressionTests
 
     // The generated type is shared with the nullable member of OptionalParent, where null is allowed.
     [Fact]
-    public void ToAttributeExpression_NullArgumentOfTypeNullableElsewhere_ThrowsNotSupposedToBeNull()
+    public void ToAttributeExpression_NullArgumentOfTypeNullableElsewhere_ReportsArgument()
     {
         var act = () => ChildMarshaller.ToAttributeExpression(null!, (_, y) => y.City);
 
-        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The value is null or missing*");
+        act.Should().ThrowExactly<DynamoDBMarshallingException>().WithMessage("The argument of an expression cannot be null. (Data member 'arg')");
     }
 
     [Fact]

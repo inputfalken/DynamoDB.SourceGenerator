@@ -107,10 +107,10 @@ internal static class Constants
             public const string NullExceptionMethod = $"{ExceptionHelperClass}.NotNull";
             public const string NotReadableExceptionMethod = $"{ExceptionHelperClass}.NotReadable";
             public const string MembersOfNullExceptionMethod = $"{ExceptionHelperClass}.MembersOfNull";
+            public const string ExpressionArgumentNullExceptionMethod = $"{ExceptionHelperClass}.ExpressionArgumentNotNull";
             public const string KeysArgumentNullExceptionMethod = $"{ExceptionHelperClass}.KeysArgumentNotNull";
             public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";
-            public const string KeysMissingDynamoDBAttributeExceptionMethod = $"{ExceptionHelperClass}.MissingDynamoDBAttribute";
             public const string KeyHasSeveralAttributesExceptionMethod = $"{ExceptionHelperClass}.KeyHasSeveralAttributes";
             public const string MissMatchedIndexNameExceptionMethod = $"{ExceptionHelperClass}.MissMatchedIndex";
             public const string NoDynamoDBKeyAttributesExceptionMethod = $"{ExceptionHelperClass}.NoDynamoDBAttributes";

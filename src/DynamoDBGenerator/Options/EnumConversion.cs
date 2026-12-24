@@ -16,7 +16,7 @@ namespace DynamoDBGenerator.Options;
 public enum EnumConversion
 {
     /// <summary>
-    /// Stores the underlying number, so names can be changed but numbers can not.
+    /// Stores the underlying number, so names can be changed but numbers cannot.
     /// </summary>
     Number = 1,
 

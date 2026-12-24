@@ -43,7 +43,7 @@ public interface IDynamoDBMarshaller<TEntity, in TArgument, out TEntityAttribute
     /// <param name="entity">The object to convert.</param>
     /// <returns>The values by attribute name. Nullable data members that are null are left out.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="entity"/> is null.</exception>
-    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value can not be stored, or is null without being nullable.</exception>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value cannot be stored, or is null without being nullable.</exception>
     public Dictionary<string, AttributeValue> Marshall(TEntity entity);
 
     /// <summary>
@@ -52,7 +52,7 @@ public interface IDynamoDBMarshaller<TEntity, in TArgument, out TEntityAttribute
     /// <param name="attributes">The values by attribute name, such as <c>GetItemResponse.Item</c>. Attributes without a data member are ignored.</param>
     /// <returns>The converted object.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="attributes"/> is null.</exception>
-    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value can not be converted, or is missing for a data member that is not nullable.</exception>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value cannot be converted, or is missing for a data member that is not nullable.</exception>
     public TEntity Unmarshall(Dictionary<string, AttributeValue> attributes);
 
     /// <summary>

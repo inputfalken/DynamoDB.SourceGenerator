@@ -69,7 +69,7 @@ public sealed class EnumTests
     [MemberData(nameof(UnreadableValues))]
     public void Unmarshall_UnknownValue_SaysThatItIsUnreadable(Action unmarshall) =>
         unmarshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member.*")
+            .WithMessage("The stored value cannot be converted to the type of the data member.*")
             .Which.MemberName.Should().Be("Element");
 
     // Earlier versions saved large uint values as negative numbers.
