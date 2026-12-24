@@ -146,7 +146,7 @@ public sealed class DynamoDbDataMember
             .ToArray();
 
         if (keys.Select(x => x.Member.DataMember).FirstOrDefault(x => options.CanBeKey(x.TypeIdentifier) is false) is {Name: { } name} dataMember)
-            throw new NotSupportedException($"'{name}' can not be a key, because '{dataMember.TypeIdentifier.TypeSymbol.ToDisplayString()}' is not stored as a string, number or binary value. Add a custom converter for it or remove the key attribute");
+            throw new NotSupportedException($"'{name}' can not be a key, because '{dataMember.TypeIdentifier.TypeSymbol.ToDisplayString()}' is not stored as a string, number or binary value. Remove the key attribute, or add a custom converter if the table has this key");
 
         var partitionKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
 

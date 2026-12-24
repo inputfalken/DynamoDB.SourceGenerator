@@ -6,7 +6,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Generation;
 
 public sealed class UnsupportedTypeTests
 {
-    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor of a class or struct also needs [DynamoDBMarshallerConstructor]";
+    private const string NoConstructor = "has no constructor that takes the values that are read and assigns them to their members. The constructor must be public or internal, and that of a class or struct also needs [DynamoDBMarshallerConstructor]";
 
     [Fact]
     public void RunGenerators_UnsupportedMember_ReportsErrorOnTypeName()
@@ -120,7 +120,7 @@ public sealed class UnsupportedTypeTests
     {
         foreach (var attribute in (string[])["DynamoDBHashKey", "DynamoDBRangeKey", "DynamoDBLocalSecondaryIndexRangeKey(\"Index\")", "DynamoDBGlobalSecondaryIndexHashKey(\"Index\")", "DynamoDBGlobalSecondaryIndexRangeKey(\"Index\")"])
             Messages($"[DynamoDBMarshaller] public partial class Host {{ [{attribute}] public {type} Value {{ get; set; }} }} public class Address {{ public string City {{ get; set; }} }}")
-                .Should().Equal($"Could not generate a marshaller for 'Host': 'Value' can not be a key, because '{reportedType}' is not stored as a string, number or binary value. Add a custom converter for it or remove the key attribute");
+                .Should().Equal($"Could not generate a marshaller for 'Host': 'Value' can not be a key, because '{reportedType}' is not stored as a string, number or binary value. Remove the key attribute, or add a custom converter if the table has this key");
     }
 
     [Theory]
