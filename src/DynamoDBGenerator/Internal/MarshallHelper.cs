@@ -53,9 +53,9 @@ public static class MarshallHelper
             return resultSelector(element, argument, null);
         }
         // Creating the name for every element takes longer than converting it, so the position is only added to errors.
-        catch (DynamoDBMarshallingException e) when (e.MemberName is "<UNKNOWN>" or ['[', ..])
+        catch (DynamoDBMarshallingException e) when (e.MemberName is ExceptionHelper.UnknownMember or ['[', ..])
         {
-            throw new DynamoDBMarshallingException($"{dataMember}[{position}]{(e.MemberName is "<UNKNOWN>" ? null : e.MemberName)}", e.Reason);
+            throw new DynamoDBMarshallingException($"{dataMember}[{position}]{(e.MemberName is ExceptionHelper.UnknownMember ? null : e.MemberName)}", e.Reason);
         }
     }
 
@@ -67,8 +67,7 @@ public static class MarshallHelper
         {
             return converter.Write(element);
         }
-        // Converters don't know the member, and the position in a collection is added by Convert.
-        catch (DynamoDBMarshallingException e) when (dataMember is not null && e.MemberName is "<UNKNOWN>")
+        catch (DynamoDBMarshallingException e) when (dataMember is not null && e.MemberName is ExceptionHelper.UnknownMember)
         {
             throw new DynamoDBMarshallingException(dataMember, e.Reason);
         }
@@ -162,7 +161,7 @@ public static class MarshallHelper
         foreach (var number in numbers)
         {
             var value = number ?? throw ExceptionHelper.SetContainsNull(dataMember);
-            list.Add(ToNumberOrNull(value) ?? throw ExceptionHelper.NumberOutOfRange($"{dataMember}[UNKNOWN]", value));
+            list.Add(ToNumberOrNull(value) ?? throw ExceptionHelper.NumberOutOfRange(ExceptionHelper.UnknownElementOf(dataMember), value));
         }
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
@@ -173,7 +172,7 @@ public static class MarshallHelper
     {
         var list = CreateSetList(numbers);
         foreach (var number in numbers)
-            list.Add(ToNumberOrNull(number) ?? throw ExceptionHelper.NumberOutOfRange($"{dataMember}[UNKNOWN]", number));
+            list.Add(ToNumberOrNull(number) ?? throw ExceptionHelper.NumberOutOfRange(ExceptionHelper.UnknownElementOf(dataMember), number));
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
@@ -191,7 +190,6 @@ public static class MarshallHelper
 
     private static List<string> CreateSetList<T>(IEnumerable<T> elements) => elements.TryGetNonEnumeratedCount(out var count) ? new List<string>(count) : [];
 
-    // DynamoDB rejects empty sets and null set elements, so fail here rather than build a request it will reject.
     private static List<string> EnsureNotEmpty(List<string> list, string? dataMember)
     {
         return list.Count is 0
@@ -212,7 +210,7 @@ public static class MarshallHelper
         foreach (var @string in span)
         {
             if (@string is null)
-                throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
+                throw ExceptionHelper.NotNull(ExceptionHelper.UnknownElementOf(dataMember));
 
             set.Add(@string);
         }
@@ -234,7 +232,7 @@ public static class MarshallHelper
         foreach (var number in span)
         {
             if (number is null)
-                throw ExceptionHelper.NotNull($"{dataMember}[UNKNOWN]");
+                throw ExceptionHelper.NotNull(ExceptionHelper.UnknownElementOf(dataMember));
 
             set.Add(ParseNumber<TNumber>(number, dataMember));
         }
@@ -269,7 +267,7 @@ public static class MarshallHelper
     {
         return TNumber.TryParse(number, CultureInfo.InvariantCulture, out var result) && TNumber.IsFinite(result)
             ? result
-            : throw ExceptionHelper.NotReadable($"{dataMember}[UNKNOWN]");
+            : throw ExceptionHelper.NotReadable(ExceptionHelper.UnknownElementOf(dataMember));
     }
 
     public static ISet<string> ToStringISet(List<string> ss, string? dataMember)

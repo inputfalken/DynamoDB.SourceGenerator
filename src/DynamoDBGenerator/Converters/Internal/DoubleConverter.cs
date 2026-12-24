@@ -13,6 +13,6 @@ internal sealed class DoubleConverter : IValueTypeConverter<double>, IStaticSing
 
     public AttributeValue Write(double element)
     {
-        return new AttributeValue { N = MarshallHelper.ToNumberOrNull(element) ?? throw ExceptionHelper.NumberOutOfRange("<UNKNOWN>", element) };
+        return new AttributeValue { N = MarshallHelper.ToNumberOrNull(element) ?? throw ExceptionHelper.NumberOutOfRange(ExceptionHelper.UnknownMember, element) };
     }
 }

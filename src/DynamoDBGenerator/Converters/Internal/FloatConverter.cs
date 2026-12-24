@@ -13,6 +13,6 @@ internal sealed class FloatConverter : IValueTypeConverter<float>, IStaticSingle
 
     public AttributeValue Write(float element)
     {
-        return new AttributeValue { N = MarshallHelper.ToNumberOrNull(element) ?? throw ExceptionHelper.NumberOutOfRange("<UNKNOWN>", element) };
+        return new AttributeValue { N = MarshallHelper.ToNumberOrNull(element) ?? throw ExceptionHelper.NumberOutOfRange(ExceptionHelper.UnknownMember, element) };
     }
 }
