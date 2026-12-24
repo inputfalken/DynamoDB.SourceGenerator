@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798109391937,
+  "lastUpdate": 1798109763772,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator": [
@@ -210,6 +210,48 @@ window.BENCHMARK_DATA = {
             "value": 142652.1639873798,
             "unit": "ns",
             "range": "± 574.1433152678707"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4120f1502b7dc162a6023d9deeab63d2525efde7",
+          "message": "Merge pull request #272 from inputfalken/support-remaining-declarations\n\nSupport more declarations and report the rest with clear errors",
+          "timestamp": "2026-12-24T11:51:46+01:00",
+          "tree_id": "78b803bfda8a63be9d41ca2f7f30f7fd6a3c6924",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/4120f1502b7dc162a6023d9deeab63d2525efde7"
+        },
+        "date": 1798109763151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 1382390.18203125,
+            "unit": "ns",
+            "range": "± 22589.390016459132"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 1385440.7559895834,
+            "unit": "ns",
+            "range": "± 12059.670901887308"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 317454.58567708335,
+            "unit": "ns",
+            "range": "± 2039.541671748095"
           }
         ]
       }
