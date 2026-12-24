@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798111162684,
+  "lastUpdate": 1798112826898,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator": [
@@ -336,6 +336,48 @@ window.BENCHMARK_DATA = {
             "value": 182115.28955078125,
             "unit": "ns",
             "range": "± 1080.7969140865293"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a15a608acdd08e127df534107474bab76e64f9fd",
+          "message": "Remove dead code and use built-in .NET and Roslyn features (#279)\n\nDrop checks that can never fail, and replace own helpers with what the framework offers. Generated code no longer repeats null checks. Behavior stays the same.",
+          "timestamp": "2026-12-24T12:45:43+01:00",
+          "tree_id": "fdcef118507897dc3edac09b73d0158eeff07cd7",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/a15a608acdd08e127df534107474bab76e64f9fd"
+        },
+        "date": 1798112825929,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 815720.5305232558,
+            "unit": "ns",
+            "range": "± 30212.22703058477"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 778115.9534040178,
+            "unit": "ns",
+            "range": "± 30557.44268873851"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 135442.88739013672,
+            "unit": "ns",
+            "range": "± 2479.2661669410354"
           }
         ]
       }
