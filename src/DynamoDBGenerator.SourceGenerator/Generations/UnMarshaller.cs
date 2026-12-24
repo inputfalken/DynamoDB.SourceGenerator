@@ -31,7 +31,10 @@ public static class UnMarshaller
                 .ToArray();
             // A fallback would replace a saved null, so those members are set after the constructor when it can be called without them.
             var withoutFallbacks = candidates.Where(x => x.IsAssignable is false || x.HasFallback is false).ToArray();
-            var arguments = HasConstructor(withoutFallbacks) ? withoutFallbacks : candidates;
+            var arguments = ArgumentsPerConstructor()
+                .Prepend(candidates)
+                .Prepend(withoutFallbacks)
+                .FirstOrDefault(HasConstructor) ?? candidates;
 
             if (HasConstructor(arguments) is false)
                 throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class also needs [DynamoDBMarshallerConstructor]");
@@ -59,8 +62,19 @@ public static class UnMarshaller
             foreach (var valueTuple in resolve)
                 yield return valueTuple;
 
+            // Several constructors of a record can take different members, and those that are left out are set afterwards.
+            IEnumerable<(string DataMember, string ParameterName, bool HasFallback, bool IsAssignable)[]> ArgumentsPerConstructor() => type is INamedTypeSymbol { IsRecord: true } record
+                ? record.InstanceConstructors
+                    .Select(x => candidates.ToLookup(y => x.Parameters.Any(z => z.Name == y.ParameterName.TrimStart('@'))))
+                    .Where(x => x[false].All(y => y.IsAssignable))
+                    .Select(x => x[true].ToArray())
+                : Enumerable.Empty<(string, string, bool, bool)[]>();
+
             bool HasConstructor((string DataMember, string ParameterName, bool HasFallback, bool IsAssignable)[] arguments)
             {
+                if (type.IsAbstract)
+                    return false;
+
                 return type is not INamedTypeSymbol named || named.InstanceConstructors.Any(IsCallable);
 
                 bool IsCallable(IMethodSymbol constructor) =>
@@ -167,8 +181,7 @@ public static class UnMarshaller
         static string IsNull(TypeIdentifier type) => type switch
         {
             { IsSupposedToBeNull: false } => $"{Value} is null",
-            { TypeSymbol.IsReferenceType: true } => $"{AttributeValueUtilityFactory.IsNullOrEmpty}({Value})",
-            _ => $"{Value} is null || {Value}.NULL is true"
+            _ => $"{AttributeValueUtilityFactory.IsNullOrEmpty}({Value})"
         };
 
         static string ReadCollection(string attribute) =>
@@ -211,9 +224,9 @@ public static class UnMarshaller
 
     internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        return $"public {typeIdentifier.AnnotatedString} {Marshaller.UnmarshalMethodName}({Constants.AWSSDKDynamoDBv2.AttributeValues} entity)".CreateScope(
-            "global::System.ArgumentNullException.ThrowIfNull(entity);",
-            $"return {options.NamespacePrefix}{UnMarshallerClass}.{typeIdentifier.AnnotatedName}(entity, {MarshallerOptions.FieldReference});");
+        return $"public {typeIdentifier.AnnotatedString} {Marshaller.UnmarshalMethodName}({Constants.AWSSDKDynamoDBv2.AttributeValues} attributes)".CreateScope(
+            "global::System.ArgumentNullException.ThrowIfNull(attributes);",
+            $"return {options.NamespacePrefix}{UnMarshallerClass}.{typeIdentifier.AnnotatedName}(attributes, {MarshallerOptions.FieldReference});");
     }
     internal static IEnumerable<(string DataMember, string ParameterName, bool HasFallback)> TryGetMatchedConstructorArguments(ITypeSymbol typeSymbol)
     {

@@ -26,6 +26,8 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Objects;
 [DynamoDBMarshaller(EntityType = typeof(ChangedParameters))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedBaseParameter))]
 [DynamoDBMarshaller(EntityType = typeof(ChangedBySecondConstructor))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorPerMember))]
+[DynamoDBMarshaller(EntityType = typeof(ConstructorWithReadOnlyMember))]
 [DynamoDBMarshaller(EntityType = typeof(StoredInOtherWays))]
 [DynamoDBMarshaller(EntityType = typeof(AssignedAtOnce))]
 public sealed partial class ConstructorTests
@@ -168,6 +170,16 @@ public sealed partial class ConstructorTests
             SecondConstructorThatDoesNotStoreMarshaller,
             new("1") { Age = 2 },
             new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" } }
+        ),
+        ObjectRows.Stored(
+            ConstructorPerMemberMarshaller,
+            new("1") { Age = 2, Name = "3" },
+            new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" }, ["Name"] = new() { S = "3" } }
+        ),
+        ObjectRows.Stored(
+            ConstructorWithReadOnlyMemberMarshaller,
+            new("1", "3") { Age = 2 },
+            new() { ["Id"] = new() { S = "1" }, ["Age"] = new() { N = "2" }, ["Name"] = new() { S = "3" } }
         )
     ];
 
@@ -445,6 +457,24 @@ public sealed partial class ConstructorTests
         public SecondConstructorThatDoesNotStore(string Id, int Age) : this(Id) => ArgumentOutOfRangeException.ThrowIfNegative(Age);
 
         public int Age { get; set; }
+    }
+
+    public sealed record ConstructorPerMember(string Id)
+    {
+        public ConstructorPerMember(string Id, int Age) : this(Id) => this.Age = Age;
+        public ConstructorPerMember(string Id, string Name) : this(Id) => this.Name = Name;
+
+        public int Age { get; set; }
+        public string Name { get; set; } = "";
+    }
+
+    public sealed record ConstructorWithReadOnlyMember(string Id)
+    {
+        public ConstructorWithReadOnlyMember(string Id, int Age) : this(Id) => this.Age = Age;
+        public ConstructorWithReadOnlyMember(string Id, string Name) : this(Id) => this.Name = Name;
+
+        public int Age { get; set; }
+        public string Name { get; } = "";
     }
 
     public sealed record StoredInOtherWays(string Id)

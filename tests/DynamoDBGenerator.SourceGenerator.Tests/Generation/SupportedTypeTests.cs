@@ -20,6 +20,7 @@ public sealed class SupportedTypeTests
     [InlineData("[DynamoDBHashKey] public MyEnum? Key { get; set; } [DynamoDBRangeKey] public System.IO.MemoryStream Range { get; set; }", Label = "Nullable enum and binary keys")]
     [InlineData("[DynamoDBHashKey] public Version Key { get; set; } [DynamoDBRangeKey] public bool Range { get; set; }", Label = "Keys with custom converters")]
     [InlineData("public KeyAttributes Value { get; set; }", Label = "Key attributes of a nested type")]
+    [InlineData("public int Value { internal get; set; }", Label = "Internal getter")]
     [InlineData("public int Count { get; } public string Name { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1, string text = null) => (Count, Name) = (number, text);", Label = "Optional parameters that are assigned at once")]
     [InlineData("public int Count { get; set; } public Host(int number = 1) => Count = number;", Label = "Optional parameter of a settable member")]
     [InlineData("public int Count { get; } = 1; public string Name { get; set; } public Host(string text = null) => Name = text;", Label = "Read-only member that the constructor does not set")]

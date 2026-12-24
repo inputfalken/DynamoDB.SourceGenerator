@@ -20,6 +20,9 @@ internal static partial class Marshaller
         var properties = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
             .Select(x =>
             {
+                if (x.DataMember.IsReadable is false)
+                    throw new NotSupportedException($"'{x.DataMember.Name}' in '{typeIdentifier.TypeSymbol.ToDisplayString()}' has no getter that can be used, add one or ignore the member");
+
                 var accessPattern = $"{ParamReference}.{x.DataMember.NameAsIdentifier}";
 
                 var marshallerInvocation = InvokeMarshallerMethod(x.DataMember.TypeIdentifier, accessPattern, $"\"{x.DataMember.Name}\"", options);
@@ -39,6 +42,8 @@ internal static partial class Marshaller
             .ToArray();
 
         var body = NullGuard(typeIdentifier)
+            // An object that contains itself would otherwise end the process.
+            .Append("global::System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();")
             .Concat(InitializeDictionary(properties.Select(x => x.capacityTernary)))
             .Concat(properties.SelectMany(x => x.dictionaryAssignment))
             .Append($"return {DictionaryReference};");

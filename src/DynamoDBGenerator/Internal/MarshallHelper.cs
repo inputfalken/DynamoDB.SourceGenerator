@@ -108,7 +108,7 @@ public static class MarshallHelper
     }
 
     // With AWSConfigs.InitializeCollections, unset collections are empty too, and so are those that were set by hand.
-    public static T EmptyOrThrow<T>(T? collection, bool isSet, AttributeValue attributeValue, string? dataMember) where T : class
+    public static T EmptyOrThrow<T>(T? collection, bool isSet, AttributeValue? attributeValue, string? dataMember) where T : class
     {
         return collection is null || isSet is false && attributeValue
             is { NULL: true }
@@ -394,7 +394,7 @@ public static class MarshallHelper
         {
             foreach (var (key, value) in dictionary)
             {
-                var elements = value.L is { Count: > 0 } list ? list : EmptyOrThrow(value.L, value.IsLSet, value, $"{dataMember}[{key}]");
+                var elements = value?.L is { Count: > 0 } list ? list : EmptyOrThrow(value?.L, value?.IsLSet is true, value, $"{dataMember}[{key}]");
                 for (var i = 0; i < elements.Count; i++)
                     yield return new KeyValuePair<string, T>(key, resultSelector(elements[i], argument, $"{dataMember}[{key}][{i}]"));
             }

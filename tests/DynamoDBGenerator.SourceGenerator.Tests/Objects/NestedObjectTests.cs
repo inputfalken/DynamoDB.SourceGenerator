@@ -65,6 +65,25 @@ public sealed partial class NestedObjectTests
         stored.Unmarshall().Should().BeEquivalentTo(stored.Value);
 
     [Fact]
+    public void Marshall_ObjectContainsItself_Throws()
+    {
+        var siblings = new List<Animal>();
+        var animal = new Animal("1", siblings);
+        siblings.Add(animal);
+
+        // The assertion library follows the members of the object too, so only the type is checked.
+        Assert.Throws<InsufficientExecutionStackException>(() => AnimalMarshaller.Marshall(animal));
+    }
+
+    [Fact]
+    public void Unmarshall_NullItem_ReportsArgument()
+    {
+        var act = () => ParentMarshaller.Unmarshall(null!);
+
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("attributes");
+    }
+
+    [Fact]
     public void Marshall_NullChild_IsLeftOut() =>
         ParentMarshaller
             .Marshall(new() { Id = "1", Child = null })
