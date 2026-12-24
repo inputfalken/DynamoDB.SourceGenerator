@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798113056491,
+  "lastUpdate": 1798113428213,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -6816,6 +6816,102 @@ window.BENCHMARK_DATA = {
             "value": 211707.86837565104,
             "unit": "ns",
             "range": "± 2006.001086572105"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "270cdbe65d01cb172899e82afa3fd86cdacfb676",
+          "message": "Report structs whose read-only members would lose their values (#276)",
+          "timestamp": "2026-12-24T12:49:48+01:00",
+          "tree_id": "2bfcae44daea96d2f6fbb675de24ff0964ac2a1c",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/270cdbe65d01cb172899e82afa3fd86cdacfb676"
+        },
+        "date": 1798113427245,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 558.9904648462931,
+            "unit": "ns",
+            "range": "± 2.8009633134522365"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Unmarshall_Person_DTO",
+            "value": 515.2959406534831,
+            "unit": "ns",
+            "range": "± 2.58087113993306"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 6791.209308369955,
+            "unit": "ns",
+            "range": "± 21.47010163233515"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 729.0459895384939,
+            "unit": "ns",
+            "range": "± 16.247054498894837"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Marshall_Person_DTO",
+            "value": 661.3155054679283,
+            "unit": "ns",
+            "range": "± 10.34847366332183"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 7418.918746948242,
+            "unit": "ns",
+            "range": "± 46.82680968653859"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Large_Person_DTO",
+            "value": 15123.681423950195,
+            "unit": "ns",
+            "range": "± 37.49857355705916"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Unmarshall_Large_Person_DTO",
+            "value": 14537.05776977539,
+            "unit": "ns",
+            "range": "± 29.36051042119314"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Large_Person_DTO",
+            "value": 165155.63427734375,
+            "unit": "ns",
+            "range": "± 1366.9690513126352"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Large_Person_DTO",
+            "value": 17552.919576791617,
+            "unit": "ns",
+            "range": "± 241.32514273221813"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Marshall_Large_Person_DTO",
+            "value": 17113.190643310547,
+            "unit": "ns",
+            "range": "± 324.77432463175256"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Large_Person_DTO",
+            "value": 205132.21069335938,
+            "unit": "ns",
+            "range": "± 618.210999856586"
           }
         ]
       }
