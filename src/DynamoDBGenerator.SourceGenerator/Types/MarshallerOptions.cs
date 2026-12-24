@@ -385,18 +385,12 @@ public sealed class MarshallerOptions
             return (symbol.Name, isHidden ? $"global::{converter.ContainingNamespace.ToDisplayString()}.{converter.Name}" : null, converter.TypeArguments[0], symbol.IsStatic is false && IsReadable(DataMember.FromSymbol(symbol), compilation));
         }
 
-        static bool Predicate(ITypeSymbol x)
+        static bool Predicate(ITypeSymbol x) => x is INamedTypeSymbol
         {
-            if (x is not INamedTypeSymbol namedTypeSymbol)
-                return false;
-
-            return namedTypeSymbol is
-            {
-                ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Converters,
-                TypeKind: TypeKind.Interface, Name: Constants.DynamoDBGenerator.Converter.ReferenceType or Constants.DynamoDBGenerator.Converter.ValueType,
-                TypeParameters.Length: 1,
-                ContainingAssembly.Name : Constants.DynamoDBGenerator.AssemblyName
-            };
-        }
+            ContainingNamespace.Name: Constants.DynamoDBGenerator.Namespace.Converters,
+            TypeKind: TypeKind.Interface, Name: Constants.DynamoDBGenerator.Converter.ReferenceType or Constants.DynamoDBGenerator.Converter.ValueType,
+            TypeParameters.Length: 1,
+            ContainingAssembly.Name: Constants.DynamoDBGenerator.AssemblyName
+        };
     }
 }

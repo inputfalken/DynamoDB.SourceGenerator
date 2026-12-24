@@ -158,7 +158,7 @@ public static class MarshallHelper
     public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? dataMember)
         where T : struct, INumber<T>
     {
-        var list = CreateSetList(numbers, dataMember);
+        var list = CreateSetList(numbers);
         foreach (var number in numbers)
         {
             var value = number ?? throw ExceptionHelper.SetContainsNull(dataMember);
@@ -171,42 +171,27 @@ public static class MarshallHelper
     public static AttributeValue FromNumberSet<T>(IEnumerable<T> numbers, string? dataMember)
         where T : struct, INumber<T>
     {
-        var list = CreateSetList(numbers, dataMember);
+        var list = CreateSetList(numbers);
         foreach (var number in numbers)
             list.Add(ToNumberOrNull(number) ?? throw ExceptionHelper.NumberOutOfRange($"{dataMember}[UNKNOWN]", number));
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
 
+    public static AttributeValue FromStringSet(IEnumerable<string> strings, string? dataMember) => FromNullableStringSet(strings, dataMember);
+
     public static AttributeValue FromNullableStringSet(IEnumerable<string?> strings, string? dataMember)
     {
-        var list = CreateSetList(strings, dataMember);
+        var list = CreateSetList(strings);
         foreach (var @string in strings)
             list.Add(@string ?? throw ExceptionHelper.SetContainsNull(dataMember));
 
         return new AttributeValue { SS = EnsureNotEmpty(list, dataMember) };
     }
 
-    public static AttributeValue FromStringSet(IEnumerable<string> strings, string? dataMember)
-    {
-        var list = CreateSetList(strings, dataMember);
-        foreach (var @string in strings)
-            list.Add(@string ?? throw ExceptionHelper.SetContainsNull(dataMember));
-
-        return new AttributeValue { SS = EnsureNotEmpty(list, dataMember) };
-    }
+    private static List<string> CreateSetList<T>(IEnumerable<T> elements) => elements.TryGetNonEnumeratedCount(out var count) ? new List<string>(count) : [];
 
     // DynamoDB rejects empty sets and null set elements, so fail here rather than build a request it will reject.
-    private static List<string> CreateSetList<T>(IEnumerable<T> elements, string? dataMember)
-    {
-        if (elements.TryGetNonEnumeratedCount(out var count) is false)
-            return [];
-
-        return count is 0
-            ? throw ExceptionHelper.SetIsEmpty(dataMember)
-            : new List<string>(count);
-    }
-
     private static List<string> EnsureNotEmpty(List<string> list, string? dataMember)
     {
         return list.Count is 0
@@ -423,9 +408,6 @@ public static class MarshallHelper
         string? dataMember,
         Func<AttributeValue, TArgument, string?, T> resultSelector)
     {
-        if (dictionary.Count is 0)
-            return [];
-
         var elements = new Dictionary<string, T>(dictionary.Count);
 
         foreach (var (key, value) in dictionary)
@@ -495,9 +477,6 @@ public static class MarshallHelper
     )
     {
         var span = CollectionsMarshal.AsSpan(attributeValues);
-        if (span.Length is 0)
-            return [];
-
         var elements = new List<TResult>(span.Length);
         for (var i = 0; i < span.Length; i++)
             elements.Add(Convert(span[i], argument, dataMember, i, resultSelector));
