@@ -52,7 +52,7 @@ public sealed partial class ToAttributeExpressionTests
     }
 
     [Fact]
-    public void ToAttributeExpression_SameNameInSeveralPaths_ContainsNameOnce()
+    public void ToAttributeExpression_SameNameInSeveralPaths_SharesName()
     {
         var result = OrderMarshaller.ToAttributeExpression(new("1", 2.5m, new("3", "Rob")), (x, y) => $"{x.Id} = {y.Id} AND {x.Buyer.Id} = {y.Buyer.Id}");
 
