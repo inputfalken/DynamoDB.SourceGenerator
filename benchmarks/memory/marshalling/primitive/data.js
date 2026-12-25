@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798113512827,
+  "lastUpdate": 1798159599749,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Primitive Marshalling Memory": [
@@ -869,6 +869,100 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/270cdbe65d01cb172899e82afa3fd86cdacfb676"
         },
         "date": 1798113512404,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Bool",
+            "value": 24,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Bool",
+            "value": 304,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Int32",
+            "value": 24,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Int",
+            "value": 304,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Double",
+            "value": 24,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Double",
+            "value": 344,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Decimal",
+            "value": 32,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Decimal",
+            "value": 344,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_String",
+            "value": 24,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_String",
+            "value": 304,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_Guid",
+            "value": 32,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_Guid",
+            "value": 400,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Unmarshall_EnumName",
+            "value": 24,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.PrimitiveBenchmarks.Marshall_EnumName",
+            "value": 328,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": false,
+          "id": "fb52f24f9a2e34818f2beb6f050aef7aaa3770a4",
+          "message": "Make error messages say what is wrong and what to do (#280)\n\n* Make the errors for keys and constructors say what to do\n\n* Make the other error messages say what is wrong and what to do\n\n* Give all error messages the same format\n\n* Correct misleading error messages and leave out key values",
+          "timestamp": "2026-12-25T01:40:39+01:00",
+          "tree_id": "89752ab61351d826a31479782d7955e6ee40e673",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/fb52f24f9a2e34818f2beb6f050aef7aaa3770a4"
+        },
+        "date": 1798159599492,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
