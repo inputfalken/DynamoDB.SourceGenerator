@@ -26,11 +26,10 @@ The generated code uses no reflection, so it is [fast](#performance) and works w
 
 ## Installation
 
-Requires .NET 10 and version 4 of the AWS SDK for .NET. Install both packages:
+Requires .NET 10 and version 4 of the AWS SDK for .NET. Install the package:
 
 ```shell
 dotnet add package DynamoDBGenerator
-dotnet add package DynamoDBGenerator.SourceGenerator
 ```
 
 Upgrading from 2.x? See [Migrate to 3.0.0](https://github.com/inputfalken/DynamoDB.SourceGenerator/wiki/Migrate-to-3.0.0).
