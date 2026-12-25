@@ -42,14 +42,15 @@ public static class AttributeExpressionName
         {
             foreach (var s in $"internal {AccessedNames} {UsedNames}()".CreateScope(dataMembers.SelectMany(YieldSelector)))
                 yield return s;
+
+            yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.DistinctBy({UsedNames}(), static x => x.Key);";
         }
         else
         {
             yield return $"private static readonly {AccessedName}[] {Names} = {{ {string.Join(", ", dataMembers.Select(x => $"new (\"{x.DDB.Placeholder}\", {x.DDB.AttributeNameLiteral})"))} }};";
             yield return $"internal {AccessedNames} {UsedNames}() => {Constants.DynamoDBGenerator.AttributeValueUtilityFactory.UsedNames}({MarshallerOptions.PlaceholdersReference}, {Names});";
+            yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => {UsedNames}();";
         }
-
-        yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.DistinctBy({UsedNames}(), static x => x.Key);";
 
         yield return $@"public override string ToString() => {self} ?? throw new global::System.NotSupportedException(""The whole item cannot be used in an expression. Use its members instead."");";
     }
