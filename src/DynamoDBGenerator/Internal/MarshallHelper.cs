@@ -22,22 +22,14 @@ public static class MarshallHelper
 #pragma warning disable CS1591
     public static AttributeValue Null => new() { NULL = true };
 
-    [return: NotNullIfNotNull(nameof(dict))]
-    public static AttributeValue? ToAttributeValue(
-        Dictionary<string, AttributeValue>? dict
-    )
-    {
-        return dict is null
-            ? null
-            : ToMap(dict);
-    }
-
     // The SDK sends empty collections without their type when AWSConfigs.InitializeCollections is true, unless they are marked as set.
-    private static AttributeValue ToMap(Dictionary<string, AttributeValue> map) =>
-        map.Count is 0 ? new AttributeValue { IsMSet = true } : new AttributeValue { M = map };
-
-    private static AttributeValue ToElements(List<AttributeValue> elements) =>
-        elements.Count is 0 ? new AttributeValue { IsLSet = true } : new AttributeValue { L = elements };
+    [return: NotNullIfNotNull(nameof(dict))]
+    public static AttributeValue? ToAttributeValue(Dictionary<string, AttributeValue>? dict) => dict switch
+    {
+        null => null,
+        { Count: 0 } => new AttributeValue { IsMSet = true },
+        _ => new AttributeValue { M = dict }
+    };
 
     private static TResult Convert<T, TArgument, TPosition, TResult>(
         T element,
@@ -138,7 +130,7 @@ public static class MarshallHelper
         foreach (var (key, value) in dictionary)
             dict[key] = Convert(value, argument, dataMember, key, resultSelector);
 
-        return ToMap(dict);
+        return ToAttributeValue(dict);
     }
 
     public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? dataMember)
@@ -334,9 +326,9 @@ public static class MarshallHelper
 
         foreach (var grouping in lookup)
             attributeValues[grouping.Key ?? throw ExceptionHelper.KeyIsNull(dataMember)] =
-                FromEnumerable(grouping, argument, $"{dataMember}[{grouping.Key}]", resultSelector);
+                Convert(grouping, (argument, resultSelector), dataMember, grouping.Key, static (elements, x) => FromSequence(elements, x.argument, null, x.resultSelector));
 
-        return ToMap(attributeValues);
+        return ToAttributeValue(attributeValues);
     }
 
     public static Dictionary<string, T> ToDictionary<T, TArgument>(
@@ -353,30 +345,21 @@ public static class MarshallHelper
         return elements;
     }
 
-    public static AttributeValue FromArray<T, TArgument>(
-        T[] array,
-        TArgument argument,
-        string? dataMember,
-        Func<T, TArgument, AttributeValue> resultSelector)
-    {
-        // `AsSpan` does not allow an array of a derived type.
-        ReadOnlySpan<T> span = array;
-        if (span.Length is 0)
-            return new AttributeValue { IsLSet = true };
-        var attributeValues = new List<AttributeValue>(span.Length);
-        for (var i = 0; i < span.Length; i++)
-            attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
-
-        return ToElements(attributeValues);
-    }
-
     public static AttributeValue FromList<T, TArgument>(
         List<T> list,
         TArgument argument,
         string? dataMember,
         Func<T, TArgument, AttributeValue> resultSelector)
     {
-        var span = CollectionsMarshal.AsSpan(list);
+        return FromSpan(CollectionsMarshal.AsSpan(list), argument, dataMember, resultSelector);
+    }
+
+    private static AttributeValue FromSpan<T, TArgument>(
+        ReadOnlySpan<T> span,
+        TArgument argument,
+        string? dataMember,
+        Func<T, TArgument, AttributeValue> resultSelector)
+    {
         if (span.Length is 0)
             return new AttributeValue { IsLSet = true };
 
@@ -384,10 +367,27 @@ public static class MarshallHelper
         for (var i = 0; i < span.Length; i++)
             attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
-        return ToElements(attributeValues);
+        return new AttributeValue { L = attributeValues };
     }
 
     public static AttributeValue FromEnumerable<T, TArgument>(
+        IEnumerable<T> enumerable,
+        TArgument argument,
+        string? dataMember,
+        Func<T, TArgument, AttributeValue> resultSelector)
+    {
+        // `AsSpan` does not allow an array of a derived type.
+        if (enumerable is T[] array)
+            return FromSpan(array, argument, dataMember, resultSelector);
+
+        // A type that inherits the list can enumerate other elements.
+        if (enumerable.GetType() == typeof(List<T>))
+            return FromList((List<T>)enumerable, argument, dataMember, resultSelector);
+
+        return FromSequence(enumerable, argument, dataMember, resultSelector);
+    }
+
+    private static AttributeValue FromSequence<T, TArgument>(
         IEnumerable<T> enumerable,
         TArgument argument,
         string? dataMember,
@@ -397,10 +397,10 @@ public static class MarshallHelper
             return new AttributeValue { IsLSet = true };
 
         var list = new List<AttributeValue>(count);
-        foreach (var (i, element) in enumerable.Index())
-            list.Add(Convert(element, argument, dataMember, i, resultSelector));
+        foreach (var element in enumerable)
+            list.Add(Convert(element, argument, dataMember, list.Count, resultSelector));
 
-        return ToElements(list);
+        return list.Count is 0 ? new AttributeValue { IsLSet = true } : new AttributeValue { L = list };
     }
 
     public static List<TResult> ToList<TResult, TArgument>(

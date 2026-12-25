@@ -73,9 +73,9 @@ internal static partial class Marshaller
             SingleGeneric x => Method(x.Type switch
             {
                 SingleGeneric.SupportedType.Nullable => InvokeMarshallerMethod(x.T, $"{ParamReference}.Value", DataMember, options),
-                SingleGeneric.SupportedType.Array => FromElements(AttributeValueUtilityFactory.FromArray, x.T),
                 SingleGeneric.SupportedType.List => FromElements(AttributeValueUtilityFactory.FromList, x.T),
-                SingleGeneric.SupportedType.IReadOnlyCollection
+                SingleGeneric.SupportedType.Array
+                    or SingleGeneric.SupportedType.IReadOnlyCollection
                     or SingleGeneric.SupportedType.IEnumerable
                     or SingleGeneric.SupportedType.ICollection => FromElements(AttributeValueUtilityFactory.FromEnumerable, x.T),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String
