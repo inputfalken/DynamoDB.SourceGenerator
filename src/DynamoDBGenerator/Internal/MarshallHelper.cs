@@ -51,11 +51,16 @@ public static class MarshallHelper
             return resultSelector(element, argument);
         }
         // Creating the name for every element takes longer than converting it, so the position is only added to errors.
-        catch (DynamoDBMarshallingException e) when (e.MemberName is ExceptionHelper.UnknownMember or ['[', ..])
+        catch (DynamoDBMarshallingException e) when (IsWithoutDataMember(e))
         {
-            throw new DynamoDBMarshallingException($"{dataMember}[{position}]{(e.MemberName is ExceptionHelper.UnknownMember ? null : e.MemberName)}", e.Reason);
+            throw AtPosition(e, dataMember, position);
         }
     }
+
+    private static bool IsWithoutDataMember(DynamoDBMarshallingException e) => e.MemberName is ExceptionHelper.UnknownMember or ['[', ..];
+
+    private static DynamoDBMarshallingException AtPosition<TPosition>(DynamoDBMarshallingException e, string? dataMember, TPosition position) =>
+        new($"{dataMember}[{position}]{(e.MemberName is ExceptionHelper.UnknownMember ? null : e.MemberName)}", e.Reason);
 
     public static AttributeValue Write<TConverter, T>(TConverter converter, T element, string? dataMember)
         where TConverter : IValueTypeConverter<T>
@@ -199,11 +204,31 @@ public static class MarshallHelper
         if (dictionary.TryGetNonEnumeratedCount(out var count) && count is 0)
             return new AttributeValue { IsMSet = true };
 
-        var dict = new Dictionary<string, AttributeValue>(count);
-        foreach (var (key, value) in dictionary)
-            dict[key] = Convert(value, argument, dataMember, key, resultSelector);
+        // The enumerator of the most common type is a struct, which is slower when it is used through the interface.
+        return dictionary.GetType() == typeof(Dictionary<string, T>)
+            ? FromEntries<T, TArgument, Dictionary<string, T>.Enumerator>(((Dictionary<string, T>)dictionary).GetEnumerator(), count, argument, dataMember, resultSelector)
+            : FromEntries<T, TArgument, IEnumerator<KeyValuePair<string, T>>>(dictionary.GetEnumerator(), count, argument, dataMember, resultSelector);
+    }
 
-        return ToAttributeValue(dict);
+    private static AttributeValue FromEntries<T, TArgument, TEnumerator>(
+        TEnumerator entries,
+        int count,
+        TArgument argument,
+        string? dataMember,
+        Func<T, TArgument, AttributeValue> resultSelector)
+        where TEnumerator : IEnumerator<KeyValuePair<string, T>>
+    {
+        var attributeValues = new Dictionary<string, AttributeValue>(count);
+        using (entries)
+        {
+            while (entries.MoveNext())
+            {
+                var (key, value) = entries.Current;
+                attributeValues[key] = Convert(value, argument, dataMember, key, resultSelector);
+            }
+        }
+
+        return ToAttributeValue(attributeValues);
     }
 
     public static AttributeValue FromNullableNumberSet<T>(IEnumerable<T?> numbers, string? dataMember)
@@ -223,10 +248,23 @@ public static class MarshallHelper
         where T : struct, INumber<T>
     {
         var list = CreateSetList(numbers);
-        foreach (var number in numbers)
-            list.Add(ToNumberOrNull(number) ?? throw ExceptionHelper.NumberOutOfRange(ExceptionHelper.UnknownElementOf(dataMember), number));
+        if (numbers.GetType() == typeof(HashSet<T>))
+            AddNumbers<T, HashSet<T>.Enumerator>(list, ((HashSet<T>)numbers).GetEnumerator(), dataMember);
+        else
+            AddNumbers<T, IEnumerator<T>>(list, numbers.GetEnumerator(), dataMember);
 
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
+    }
+
+    private static void AddNumbers<T, TEnumerator>(List<string> list, TEnumerator numbers, string? dataMember)
+        where T : struct, INumber<T>
+        where TEnumerator : IEnumerator<T>
+    {
+        using (numbers)
+        {
+            while (numbers.MoveNext())
+                list.Add(ToNumberOrNull(numbers.Current) ?? throw ExceptionHelper.NumberOutOfRange(ExceptionHelper.UnknownElementOf(dataMember), numbers.Current));
+        }
     }
 
     public static AttributeValue FromStringSet(IEnumerable<string?> strings, string? dataMember)
@@ -441,8 +479,16 @@ public static class MarshallHelper
             return new AttributeValue { IsLSet = true };
 
         var attributeValues = new List<AttributeValue>(span.Length);
-        for (var i = 0; i < span.Length; i++)
-            attributeValues.Add(Convert(span[i], argument, dataMember, i, resultSelector));
+        var i = 0;
+        try
+        {
+            for (; i < span.Length; i++)
+                attributeValues.Add(resultSelector(span[i], argument));
+        }
+        catch (DynamoDBMarshallingException e) when (IsWithoutDataMember(e))
+        {
+            throw AtPosition(e, dataMember, i);
+        }
 
         return new AttributeValue { L = attributeValues };
     }
@@ -489,8 +535,16 @@ public static class MarshallHelper
     {
         var span = CollectionsMarshal.AsSpan(ListOrThrow(attributeValue, dataMember));
         var elements = new List<TResult>(span.Length);
-        for (var i = 0; i < span.Length; i++)
-            elements.Add(Convert(span[i], argument, dataMember, i, resultSelector));
+        var i = 0;
+        try
+        {
+            for (; i < span.Length; i++)
+                elements.Add(resultSelector(span[i], argument));
+        }
+        catch (DynamoDBMarshallingException e) when (IsWithoutDataMember(e))
+        {
+            throw AtPosition(e, dataMember, i);
+        }
 
         return elements;
     }
@@ -507,8 +561,16 @@ public static class MarshallHelper
             return [];
 
         var elements = new TResult[span.Length];
-        for (var i = 0; i < span.Length; i++)
-            elements[i] = Convert(span[i], argument, dataMember, i, resultSelector);
+        var i = 0;
+        try
+        {
+            for (; i < span.Length; i++)
+                elements[i] = resultSelector(span[i], argument);
+        }
+        catch (DynamoDBMarshallingException e) when (IsWithoutDataMember(e))
+        {
+            throw AtPosition(e, dataMember, i);
+        }
 
         return elements;
     }
