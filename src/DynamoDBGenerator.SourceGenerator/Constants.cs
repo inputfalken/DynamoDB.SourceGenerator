@@ -75,6 +75,7 @@ internal static class Constants
 
         public const string KeyMarshallerImplementationTypeName = $"global::{Namespace.InternalFullName}.DynamoDBKeyMarshallerDelegator";
         public const string IndexKeyMarshallerImplementationTypeName = $"global::{Namespace.InternalFullName}.IndexDynamoDBMarshallerDelegator";
+        public const string DistinctNamesTypeName = $"global::{Namespace.InternalFullName}.DistinctNames";
 
         
         public static class AttributeValueUtilityFactory
@@ -98,6 +99,7 @@ internal static class Constants
             public const string GetMapOrNull = $"{ClassName}.GetMapOrNull";
             public const string IsNullOrEmpty = $"{ClassName}.IsNullOrEmpty";
             public const string GetMap = $"{ClassName}.GetMap";
+            public const string CreateValuePlaceholders = $"{ClassName}.CreateValuePlaceholders";
             public const string UsedNames = $"{ClassName}.UsedNames";
             public const string ValuesOfNull = $"{ClassName}.ValuesOfNull";
             public const string FromNumber = $"{ClassName}.FromNumber";

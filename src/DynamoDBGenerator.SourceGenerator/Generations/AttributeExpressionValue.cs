@@ -141,13 +141,9 @@ public static class AttributeExpressionValue
             dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 
-    internal static IEnumerable<string> RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
+    internal static string RootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         var typeName = options.QualifiedTrackerTypeName(typeIdentifier, Suffix);
-        return $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
-            .CreateScope(
-                "var current = 0;",
-                $"return new {typeName}(() => $\":p{{++current}}\", {MarshallerOptions.FieldReference});"
-            );
+        return $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}() => new {typeName}({AttributeValueUtilityFactory.CreateValuePlaceholders}(), {MarshallerOptions.FieldReference});";
     }
 }

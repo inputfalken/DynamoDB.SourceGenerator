@@ -21,6 +21,8 @@ namespace DynamoDBGenerator.Internal;
 public static class MarshallHelper
 {
 #pragma warning disable CS1591
+    private static readonly string[] ValuePlaceholders = [":p1", ":p2", ":p3", ":p4", ":p5", ":p6", ":p7", ":p8"];
+
     public static AttributeValue Null => new() { NULL = true };
 
     // The SDK sends empty collections without their type when AWSConfigs.InitializeCollections is true, unless they are marked as set.
@@ -87,6 +89,16 @@ public static class MarshallHelper
 
     public static T? ToEnumFromName<T>(AttributeValue attributeValue, bool ignoreCase) where T : struct, Enum =>
         Enum.TryParse<T>(attributeValue.S, ignoreCase, out var value) ? value : null;
+
+    public static Func<string> CreateValuePlaceholders()
+    {
+        var current = 0;
+        return () =>
+        {
+            var index = current++;
+            return index < ValuePlaceholders.Length ? ValuePlaceholders[index] : $":p{index + 1}";
+        };
+    }
 
     public static IEnumerable<KeyValuePair<string, string>> UsedNames(string?[] placeholders, KeyValuePair<string, string>[] names)
     {

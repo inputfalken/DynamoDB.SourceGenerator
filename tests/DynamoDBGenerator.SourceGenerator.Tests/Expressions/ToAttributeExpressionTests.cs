@@ -51,6 +51,19 @@ public sealed partial class ToAttributeExpressionTests
         });
     }
 
+    [Fact]
+    public void ToAttributeExpression_SameNameInSeveralPaths_SharesName()
+    {
+        var result = OrderMarshaller.ToAttributeExpression(new("1", 2.5m, new("3", "Rob")), (x, y) => $"{x.Id} = {y.Id} AND {x.Buyer.Id} = {y.Buyer.Id}");
+
+        result.Expressions.Should().Equal("#Id = :p1 AND #User.#Id = :p2");
+        result.Names.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            ["#Id"] = "Id",
+            ["#User"] = "User"
+        });
+    }
+
     public static IEnumerable<TheoryDataRow<Sets, string>> InvalidSets =>
     [
         new(new([], ["a"]), "Numbers") { Label = "empty set" },
