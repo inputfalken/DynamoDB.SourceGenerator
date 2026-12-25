@@ -16,32 +16,26 @@ public static class AttributeExpressionName
         CodeFactory.Create(arguments.Select(x => x.EntityTypeSymbol), x => options.TrackerTypeName(x, Suffix), x => CreateStruct(x, options));
 
     private static IEnumerable<string> TypeContent(
-        (bool IsUnknown, DynamoDbDataMember DDB)[] dataMembers,
+        (bool IsUnknown, DynamoDbDataMember DDB, string Field)[] dataMembers,
         string structName,
         MarshallerOptions options)
     {
         const string self = "___this___";
         var constructorFieldAssignments = dataMembers
-            .Select(x =>
-            {
-                var ternaryExpressionName =
-                    $"{ConstructorAttributeName} is null ? {@$"""{x.DDB.Placeholder}"""}: {@$"$""{{{ConstructorAttributeName}}}.{x.DDB.Placeholder}"""}";
-                return x.IsUnknown
-                    ? $"{x.DDB.DataMember.NameAsPrivateField} = new (() => new ({ternaryExpressionName}));"
-                    : $"{x.DDB.DataMember.NameAsPrivateField} = new (() => {ternaryExpressionName});";
-            })
-            .Append(
-                $@"{self} = new(() => {ConstructorAttributeName} ?? throw new global::System.NotSupportedException(""The whole item cannot be used in an expression. Use its members instead.""));");
+            .Where(x => x.IsUnknown)
+            .Select(x => $"{x.Field} = new (() => new ({ExpressionName(ConstructorAttributeName, x.DDB)}));")
+            .Append($"{MarshallerOptions.PlaceholdersReference} = new string?[{dataMembers.Length}];")
+            .Append($"{self} = {ConstructorAttributeName};");
 
         foreach (var fieldAssignment in
                  $"public {structName}(string? {ConstructorAttributeName})"
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
-        foreach (var member in options.TrackerMemberDeclarations(dataMembers, Suffix))
+        foreach (var member in options.TrackerMemberDeclarations(dataMembers, Suffix, x => ExpressionName(self, x)))
             yield return member;
 
-        yield return $"private readonly global::System.Lazy<string> {self};";
+        yield return $"private readonly string? {self};";
 
         var yields = dataMembers
             .SelectMany(YieldSelector)
@@ -50,25 +44,26 @@ public static class AttributeExpressionName
         foreach (var s in $"internal {AccessedNames} {UsedNames}()".CreateScope(yields))
             yield return s;
 
-        yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.Distinct({UsedNames}());";
+        yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.DistinctBy({UsedNames}(), static x => x.Key);";
 
-        yield return $"public override string ToString() => {self}.Value;";
+        yield return $@"public override string ToString() => {self} ?? throw new global::System.NotSupportedException(""The whole item cannot be used in an expression. Use its members instead."");";
     }
 
-    private static IEnumerable<string> YieldSelector((bool IsUnknown, DynamoDbDataMember DDB) x)
+    private static string ExpressionName(string parent, DynamoDbDataMember dataMember) =>
+        $@"{parent} is null ? ""{dataMember.Placeholder}"" : $""{{{parent}}}.{dataMember.Placeholder}""";
+
+    private static IEnumerable<string> YieldSelector((bool IsUnknown, DynamoDbDataMember DDB, string Field) x)
     {
         var name = $"yield return new {AccessedName}(\"{x.DDB.Placeholder}\", {x.DDB.AttributeNameLiteral});";
 
-        return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(x.IsUnknown
+        return $"if ({MarshallerOptions.IsUsed(x)})".CreateScope(x.IsUnknown
             ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{UsedNames}())".CreateScope("yield return x;").Prepend(name)
             : new[] { name });
     }
 
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        var dataMembers = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
-            .Select(x => (IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier), DDB: x))
-            .ToArray();
+        var dataMembers = options.TrackerMembers(typeIdentifier);
 
         var structName = options.TrackerTypeName(typeIdentifier, Suffix);
 

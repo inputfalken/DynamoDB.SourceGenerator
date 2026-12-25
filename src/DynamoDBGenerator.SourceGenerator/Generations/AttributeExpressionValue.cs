@@ -11,6 +11,7 @@ public static class AttributeExpressionValue
     internal const string Suffix = "Values";
 
     private const string ValueProvider = "valueIdProvider";
+    private const string ValueProviderField = "___valueIdProvider___";
     private const string ValuesOfNull = "___valuesOfNull___";
 
     // The compiler names an explicitly implemented method after its interface, and writes tuples as `ValueTuple`.
@@ -20,28 +21,29 @@ public static class AttributeExpressionValue
 
     private static IEnumerable<string> TypeContents(
         TypeIdentifier typeIdentifier,
-        (bool IsUnknown, DynamoDbDataMember DDB)[] dataMembers,
+        (bool IsUnknown, DynamoDbDataMember DDB, string Field)[] dataMembers,
         string structName,
         string interfaceName,
         MarshallerOptions options
     )
     {
-        const string self = "___this___";
+        var argumentIndex = dataMembers.Length;
+        var self = $"{MarshallerOptions.PlaceholdersReference}[{argumentIndex}]";
         var constructorFieldAssignments = dataMembers
-            .Select(x => x.IsUnknown
-                ? $"{x.DDB.DataMember.NameAsPrivateField} = new (() => new ({ValueProvider}, {MarshallerOptions.ParamReference}));"
-                : $"{x.DDB.DataMember.NameAsPrivateField} = new ({ValueProvider});")
-            .Append($"{self} = new({ValueProvider});")
+            .Where(x => x.IsUnknown)
+            .Select(x => $"{x.Field} = new (() => new ({ValueProvider}, {MarshallerOptions.ParamReference}));")
+            .Append($"{MarshallerOptions.PlaceholdersReference} = new string?[{argumentIndex + 1}];")
+            .Append($"{ValueProviderField} = {ValueProvider};")
             .Append($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};");
         foreach (var fieldAssignment in $"public {structName}(global::System.Func<string> {ValueProvider}, {options.FullName} options)"
                      .CreateScope(constructorFieldAssignments))
             yield return fieldAssignment;
 
         yield return options.FieldDeclaration;
-        foreach (var member in options.TrackerMemberDeclarations(dataMembers, Suffix))
+        foreach (var member in options.TrackerMemberDeclarations(dataMembers, Suffix, _ => $"{ValueProviderField}()"))
             yield return member;
 
-        yield return $"private readonly global::System.Lazy<string> {self};";
+        yield return $"private readonly global::System.Func<string> {ValueProviderField};";
 
         const string param = "entity";
 
@@ -55,9 +57,9 @@ public static class AttributeExpressionValue
             .Concat(dataMembers
                 .SelectMany(x => YieldSelector(x, options))
                 .Concat(
-                    $"if ({self}.IsValueCreated)"
+                    $"if ({self} is not null)"
                         .CreateScope(
-                            $"yield return new ({self}.Value, {Marshaller.InvokeMarshallerMethod(typeIdentifier, "entity", $"\"{structName}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(typeIdentifier)});"
+                            $"yield return new (ToString(), {Marshaller.InvokeMarshallerMethod(typeIdentifier, "entity", $"\"{structName}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(typeIdentifier)});"
                         )
                 )
             )
@@ -70,15 +72,15 @@ public static class AttributeExpressionValue
 
         const string throwMembersOfNull = $"throw {ExceptionHelper.MembersOfNullExceptionMethod}(dataMember);";
         var valuesOfNull = dataMembers
-            .SelectMany(x => $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)".CreateScope(x.IsUnknown
+            .SelectMany(x => $"if ({MarshallerOptions.IsUsed(x)})".CreateScope(x.IsUnknown
                 ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{ValuesOfNull}(dataMember))".CreateScope(throwMembersOfNull)
                 : new[] { throwMembersOfNull }))
-            .Concat($"if ({self}.IsValueCreated)".CreateScope($"yield return new ({self}.Value, {AttributeValueUtilityFactory.Null});"));
+            .Concat($"if ({self} is not null)".CreateScope($"yield return new (ToString(), {AttributeValueUtilityFactory.Null});"));
 
         foreach (var line in $"internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>> {ValuesOfNull}(string dataMember)".CreateScope(valuesOfNull))
             yield return line;
 
-        yield return $"public override string ToString() => {self}.Value;";
+        yield return $"public override string ToString() => {self} ??= {ValueProviderField}();";
     }
 
     private static string InterfaceName(TypeIdentifier typeIdentifier) =>
@@ -87,7 +89,7 @@ public static class AttributeExpressionValue
     private static string? HandeNullability(TypeIdentifier typeSymbol) =>
         typeSymbol.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null;
 
-    private static IEnumerable<string> NullStatement((bool IsUnknown, DynamoDbDataMember DDB) x, string accessPattern, IEnumerable<string> notNull)
+    private static IEnumerable<string> NullStatement((bool IsUnknown, DynamoDbDataMember DDB, string Field) x, string accessPattern, IEnumerable<string> notNull)
     {
         var typeIdentifier = x.DDB.DataMember.TypeIdentifier;
 
@@ -102,7 +104,7 @@ public static class AttributeExpressionValue
     }
 
     private static IEnumerable<string> YieldSelector(
-        (bool IsUnknown, DynamoDbDataMember DDB) x,
+        (bool IsUnknown, DynamoDbDataMember DDB, string Field) x,
         MarshallerOptions options)
     {
         var accessPattern = $"entity.{x.DDB.DataMember.NameAsIdentifier}";
@@ -112,10 +114,10 @@ public static class AttributeExpressionValue
                 .CreateScope("yield return x;")
             : new[]
             {
-                $"yield return new ({x.DDB.DataMember.NameAsPrivateField}.Value, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, accessPattern, $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
+                $"yield return new (this.{x.DDB.DataMember.NameAsIdentifier}, {Marshaller.InvokeMarshallerMethod(x.DDB.DataMember.TypeIdentifier, accessPattern, $"\"{x.DDB.DataMember.Name}\"", options, MarshallerOptions.FieldReference)}{HandeNullability(x.DDB.DataMember.TypeIdentifier)});"
             };
 
-        return $"if ({x.DDB.DataMember.NameAsPrivateField}.IsValueCreated)"
+        return $"if ({MarshallerOptions.IsUsed(x)})"
             .CreateScope(NullStatement(x, accessPattern, yields));
     }
 
@@ -125,10 +127,8 @@ public static class AttributeExpressionValue
     private static CodeFactory CreateStruct(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         var dataMembers = options.IsUnknown(typeIdentifier)
-            ? options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
-                .Select(x => (IsUnknown: options.IsUnknown(x.DataMember.TypeIdentifier), DDB: x))
-                .ToArray()
-            : Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB)>();
+            ? options.TrackerMembers(typeIdentifier)
+            : Array.Empty<(bool IsUnknown, DynamoDbDataMember DDB, string Field)>();
 
         $"{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerInterface}<{typeIdentifier.TypeSymbol.ToDisplayString(MetadataName).Replace(", ", ",")}>.{Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerAccessedValues}".ThrowIfTooLong(typeIdentifier);
 
@@ -149,8 +149,8 @@ public static class AttributeExpressionValue
         var typeName = options.QualifiedTrackerTypeName(typeIdentifier, Suffix);
         return $"public {typeName} {Constants.DynamoDBGenerator.Marshaller.AttributeExpressionValueTrackerMethodName}()"
             .CreateScope(
-                $"var incrementer = new global::{Namespace.InternalFullName}.DynamoExpressionValueIncrementer();",
-                $"return new {typeName}(incrementer.GetNext, {MarshallerOptions.FieldReference});"
+                "var current = 0;",
+                $"return new {typeName}(() => $\":p{{++current}}\", {MarshallerOptions.FieldReference});"
             );
     }
 }

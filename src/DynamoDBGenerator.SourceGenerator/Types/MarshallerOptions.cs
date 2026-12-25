@@ -15,6 +15,7 @@ public sealed class MarshallerOptions
     private const string DefaultTypeName = "MarshallerOptions";
     public const string FieldReference = "___options___";
     public const string ParamReference = "options";
+    public const string PlaceholdersReference = "___placeholders___";
     private const string ConvertersProperty = "Converters";
     private readonly string _converterFullPath;
     private readonly string _typeName;
@@ -154,17 +155,34 @@ public sealed class MarshallerOptions
         );
     }
 
-    public IEnumerable<string> TrackerMemberDeclarations(IEnumerable<(bool IsUnknown, DynamoDbDataMember DDB)> dataMembers, string suffix)
+    public (bool IsUnknown, DynamoDbDataMember DDB, string Field)[] TrackerMembers(TypeIdentifier typeIdentifier) =>
+        GetDynamoDbProperties(typeIdentifier.TypeSymbol)
+            .Select((x, i) => IsUnknown(x.DataMember.TypeIdentifier) ? (true, x, x.DataMember.NameAsPrivateField) : (false, x, $"{PlaceholdersReference}[{i}]"))
+            .ToArray();
+
+    public static string IsUsed((bool IsUnknown, DynamoDbDataMember DDB, string Field) x) =>
+        x.IsUnknown ? $"{x.Field}.IsValueCreated" : $"{x.Field} is not null";
+
+    public IEnumerable<string> TrackerMemberDeclarations(IEnumerable<(bool IsUnknown, DynamoDbDataMember DDB, string Field)> dataMembers, string suffix, Func<DynamoDbDataMember, string> createValue)
     {
         foreach (var x in dataMembers)
         {
             if (x.DDB.DataMember.Name is nameof(ToString))
                 throw new NotSupportedException($"A member cannot have the name '{nameof(ToString)}', rename it and set the attribute name with [DynamoDBProperty]");
 
-            var typeName = x.IsUnknown ? TrackerTypeName(x.DDB.DataMember.TypeIdentifier, suffix) : "string";
-            yield return $"private readonly global::System.Lazy<{typeName}> {x.DDB.DataMember.NameAsPrivateField};";
-            yield return $"public {typeName} {x.DDB.DataMember.NameAsIdentifier} => {x.DDB.DataMember.NameAsPrivateField}.Value;";
+            if (x.IsUnknown)
+            {
+                var typeName = TrackerTypeName(x.DDB.DataMember.TypeIdentifier, suffix);
+                yield return $"private readonly global::System.Lazy<{typeName}> {x.Field};";
+                yield return $"public {typeName} {x.DDB.DataMember.NameAsIdentifier} => {x.Field}.Value;";
+            }
+            else
+            {
+                yield return $"public string {x.DDB.DataMember.NameAsIdentifier} => {x.Field} ??= {createValue(x.DDB)};";
+            }
         }
+
+        yield return $"private readonly string?[] {PlaceholdersReference};";
     }
 
     private static string ToAvailableName(string typeName, Func<string, bool> isTaken) =>
