@@ -43,7 +43,7 @@ public static class AttributeExpressionName
             foreach (var s in $"internal {AccessedNames} {UsedNames}()".CreateScope(dataMembers.SelectMany(YieldSelector)))
                 yield return s;
 
-            yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.DistinctBy({UsedNames}(), static x => x.Key);";
+            yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => new {Constants.DynamoDBGenerator.DistinctNamesTypeName}({UsedNames}());";
         }
         else
         {

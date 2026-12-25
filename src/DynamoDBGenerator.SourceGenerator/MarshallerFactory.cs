@@ -21,15 +21,16 @@ public static class MarshallerFactory
             var implementationName = options.ImplementationName(argument);
             var constructor =
                 $"public {implementationName}({options.FullName} {MarshallerOptions.ParamReference})"
-                    .CreateScope($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};",
-                        $"{Marshaller.KeyMarshaller.PrimaryKeyMarshallerReference} = {Marshaller.KeyMarshaller.AssignmentRoot(argument.EntityTypeSymbol, options)};");
+                    .CreateScope(Marshaller.KeyMarshaller.ConstructorAssignments(argument.EntityTypeSymbol, options)
+                        .Prepend($"{MarshallerOptions.FieldReference} = {MarshallerOptions.ParamReference};"));
 
             return constructor.Concat(Marshaller.RootSignature(argument.EntityTypeSymbol, options))
                 .Concat(UnMarshaller.RootSignature(argument.EntityTypeSymbol, options))
-                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature(argument.EntityTypeSymbol, options))
-                .Concat(AttributeExpressionValue.RootSignature(argument.ArgumentType, options))
+                .Concat(Marshaller.KeyMarshaller.IndexKeyMarshallerRootSignature())
+                .Append(AttributeExpressionValue.RootSignature(argument.ArgumentType, options))
                 .Append(AttributeExpressionName.RootSignature(argument.EntityTypeSymbol, options))
                 .Append(Marshaller.KeyMarshaller.PrimaryKeyMarshallerDeclaration)
+                .Prepend(Marshaller.KeyMarshaller.KeysDeclaration)
                 .Prepend(options.FieldDeclaration)
                 .Concat(InstanceDeclaration(implementationName))
                 .ScopeTo($"file sealed class {implementationName}: {InterfaceName(argument, options)}");

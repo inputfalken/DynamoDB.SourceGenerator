@@ -62,25 +62,29 @@ internal static partial class Marshaller
             _ => $"if ({validateReference})".CreateScope($"throw {ExceptionHelper.KeyHasSeveralAttributesExceptionMethod}(index, \"{keyReference}\");")
         };
 
-        internal static IEnumerable<string> IndexKeyMarshallerRootSignature(TypeIdentifier typeIdentifier, MarshallerOptions options)
+        internal static IEnumerable<string> IndexKeyMarshallerRootSignature()
         {
             return
                 $"public {Constants.DynamoDBGenerator.Marshaller.IndexKeyMarshallerInterface} IndexKeyMarshaller(string index)"
                     .CreateScope(
                         "global::System.ArgumentNullException.ThrowIfNull(index);",
-                        $"return new {IndexKeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.NamespacePrefix}{ClassName}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm), index);"
+                        $"return new {IndexKeyMarshallerImplementationTypeName}({KeysReference}, index);"
                     );
         }
 
-        public const string PrimaryKeyMarshallerReference = "PrimaryKeyMarshaller";
+        private const string PrimaryKeyMarshallerReference = "PrimaryKeyMarshaller";
+        private const string KeysReference = "___keys___";
+
+        public const string KeysDeclaration =
+            $"private readonly global::System.Func<object?, object?, bool, bool, string?, {Constants.AWSSDKDynamoDBv2.AttributeValues}> {KeysReference};";
 
         public const string PrimaryKeyMarshallerDeclaration =
             $"public {Constants.DynamoDBGenerator.Marshaller.KeyMarshallerInterface} {PrimaryKeyMarshallerReference} {{ get; }}";
 
-        internal static string AssignmentRoot(TypeIdentifier typeIdentifier, MarshallerOptions options)
+        internal static IEnumerable<string> ConstructorAssignments(TypeIdentifier typeIdentifier, MarshallerOptions options)
         {
-            return
-                $"new {KeyMarshallerImplementationTypeName}((pk, rk, ipk, irk, dm) => {options.NamespacePrefix}{ClassName}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, dm))";
+            yield return $"{KeysReference} = (pk, rk, ipk, irk, index) => {options.NamespacePrefix}{ClassName}.{typeIdentifier.AnnotatedName}({MarshallerOptions.FieldReference}, pk, rk, ipk, irk, index);";
+            yield return $"{PrimaryKeyMarshallerReference} = new {KeyMarshallerImplementationTypeName}({KeysReference});";
         }
 
         private static CodeFactory StaticAttributeValueDictionaryKeys(TypeIdentifier typeIdentifier, MarshallerOptions options)
