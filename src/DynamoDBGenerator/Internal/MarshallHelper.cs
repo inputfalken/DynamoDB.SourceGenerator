@@ -44,12 +44,12 @@ public static class MarshallHelper
         TArgument argument,
         string? dataMember,
         TPosition position,
-        Func<T, TArgument, string?, TResult> resultSelector
+        Func<T, TArgument, TResult> resultSelector
     )
     {
         try
         {
-            return resultSelector(element, argument, null);
+            return resultSelector(element, argument);
         }
         // Creating the name for every element takes longer than converting it, so the position is only added to errors.
         catch (DynamoDBMarshallingException e) when (e.MemberName is ExceptionHelper.UnknownMember or ['[', ..])
@@ -129,7 +129,7 @@ public static class MarshallHelper
         IEnumerable<KeyValuePair<string, T>> dictionary,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         if (dictionary.TryGetNonEnumeratedCount(out var count) && count is 0)
             return new AttributeValue { IsMSet = true };
@@ -300,7 +300,7 @@ public static class MarshallHelper
         Dictionary<string, AttributeValue> dictionary,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string, T> resultSelector
+        Func<AttributeValue, TArgument, T> resultSelector
     )
     {
         return Iterator(dictionary, argument, dataMember, resultSelector)
@@ -310,14 +310,15 @@ public static class MarshallHelper
             Dictionary<string, AttributeValue> dictionary,
             TArgument argument,
             string? dataMember,
-            Func<AttributeValue, TArgument, string, T> resultSelector
+            Func<AttributeValue, TArgument, T> resultSelector
         )
         {
             foreach (var (key, value) in dictionary)
             {
-                var elements = value?.L is { Count: > 0 } list ? list : EmptyOrThrow(value?.L, value?.IsLSet is true, value, $"{dataMember}[{key}]");
+                var elementsMember = $"{dataMember}[{key}]";
+                var elements = value?.L is { Count: > 0 } list ? list : EmptyOrThrow(value?.L, value?.IsLSet is true, value, elementsMember);
                 for (var i = 0; i < elements.Count; i++)
-                    yield return new KeyValuePair<string, T>(key, resultSelector(elements[i], argument, $"{dataMember}[{key}][{i}]"));
+                    yield return new KeyValuePair<string, T>(key, Convert(elements[i], argument, elementsMember, i, resultSelector));
             }
         }
     }
@@ -326,7 +327,7 @@ public static class MarshallHelper
         ILookup<string, T> lookup,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector
+        Func<T, TArgument, AttributeValue> resultSelector
     )
     {
         var attributeValues = new Dictionary<string, AttributeValue>(lookup.Count);
@@ -342,7 +343,7 @@ public static class MarshallHelper
         IReadOnlyDictionary<string, AttributeValue> dictionary,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string?, T> resultSelector)
+        Func<AttributeValue, TArgument, T> resultSelector)
     {
         var elements = new Dictionary<string, T>(dictionary.Count);
 
@@ -356,7 +357,7 @@ public static class MarshallHelper
         T[] array,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         // `AsSpan` does not allow an array of a derived type.
         ReadOnlySpan<T> span = array;
@@ -373,7 +374,7 @@ public static class MarshallHelper
         List<T> list,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         var span = CollectionsMarshal.AsSpan(list);
         if (span.Length is 0)
@@ -390,7 +391,7 @@ public static class MarshallHelper
         IEnumerable<T> enumerable,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         if (enumerable.TryGetNonEnumeratedCount(out var count) && count is 0)
             return new AttributeValue { IsLSet = true };
@@ -406,7 +407,7 @@ public static class MarshallHelper
         List<AttributeValue> attributeValues,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string?, TResult> resultSelector
+        Func<AttributeValue, TArgument, TResult> resultSelector
     )
     {
         var span = CollectionsMarshal.AsSpan(attributeValues);
@@ -421,7 +422,7 @@ public static class MarshallHelper
         List<AttributeValue> attributeValues,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string?, TResult> resultSelector
+        Func<AttributeValue, TArgument, TResult> resultSelector
     )
     {
         var span = CollectionsMarshal.AsSpan(attributeValues);
