@@ -24,7 +24,7 @@ public static class MarshallHelper
 
     [return: NotNullIfNotNull(nameof(dict))]
     public static AttributeValue? ToAttributeValue(
-        [NotNullIfNotNull(nameof(dict))] Dictionary<string, AttributeValue>? dict
+        Dictionary<string, AttributeValue>? dict
     )
     {
         return dict is null
@@ -44,12 +44,12 @@ public static class MarshallHelper
         TArgument argument,
         string? dataMember,
         TPosition position,
-        Func<T, TArgument, string?, TResult> resultSelector
+        Func<T, TArgument, TResult> resultSelector
     )
     {
         try
         {
-            return resultSelector(element, argument, null);
+            return resultSelector(element, argument);
         }
         // Creating the name for every element takes longer than converting it, so the position is only added to errors.
         catch (DynamoDBMarshallingException e) when (e.MemberName is ExceptionHelper.UnknownMember or ['[', ..])
@@ -129,7 +129,7 @@ public static class MarshallHelper
         IEnumerable<KeyValuePair<string, T>> dictionary,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         if (dictionary.TryGetNonEnumeratedCount(out var count) && count is 0)
             return new AttributeValue { IsMSet = true };
@@ -164,9 +164,7 @@ public static class MarshallHelper
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
 
-    public static AttributeValue FromStringSet(IEnumerable<string> strings, string? dataMember) => FromNullableStringSet(strings, dataMember);
-
-    public static AttributeValue FromNullableStringSet(IEnumerable<string?> strings, string? dataMember)
+    public static AttributeValue FromStringSet(IEnumerable<string?> strings, string? dataMember)
     {
         var list = CreateSetList(strings);
         foreach (var @string in strings)
@@ -254,29 +252,9 @@ public static class MarshallHelper
             : throw ExceptionHelper.NotReadable(ExceptionHelper.UnknownElementOf(dataMember));
     }
 
-    public static ISet<string> ToStringISet(List<string> ss, string? dataMember)
-    {
-        return ToStringHashSet(ss, dataMember);
-    }
-
-    public static IReadOnlySet<string> ToStringIReadOnlySet(List<string> ss, string? dataMember)
-    {
-        return ToStringHashSet(ss, dataMember);
-    }
-
     public static HashSet<string> ToStringHashSet(List<string> ss, string? dataMember)
     {
         return ToStringSet(ss, new HashSet<string>(ss.Count), dataMember);
-    }
-
-    public static ISet<string?> ToNullableStringISet(List<string?> ss, string? _)
-    {
-        return new HashSet<string?>(ss);
-    }
-
-    public static IReadOnlySet<string?> ToNullableStringIReadOnlySet(List<string?> ss, string? _)
-    {
-        return new HashSet<string?>(ss);
     }
 
     public static HashSet<string?> ToNullableStringHashSet(List<string?> ss, string? _)
@@ -294,18 +272,6 @@ public static class MarshallHelper
         return ToStringSet(ss, new SortedSet<string>(StringComparer.Ordinal), dataMember);
     }
 
-    public static ISet<TNumber> ToNumberISet<TNumber>(List<string> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNumberHashSet<TNumber>(ns, dataMember);
-    }
-
-    public static IReadOnlySet<TNumber> ToNumberIReadOnlySet<TNumber>(List<string> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNumberHashSet<TNumber>(ns, dataMember);
-    }
-
     public static HashSet<TNumber> ToNumberHashSet<TNumber>(List<string> ss, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
@@ -316,18 +282,6 @@ public static class MarshallHelper
         where TNumber : struct, INumber<TNumber>
     {
         return ToNumberSet<TNumber, SortedSet<TNumber>>(ns, [], dataMember);
-    }
-
-    public static ISet<TNumber?> ToNullableNumberISet<TNumber>(List<string?> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNullableNumberHashSet<TNumber>(ns, dataMember);
-    }
-
-    public static IReadOnlySet<TNumber?> ToNullableNumberIReadOnlySet<TNumber>(List<string?> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNullableNumberHashSet<TNumber>(ns, dataMember);
     }
 
     public static HashSet<TNumber?> ToNullableNumberHashSet<TNumber>(List<string?> ns, string? dataMember)
@@ -346,7 +300,7 @@ public static class MarshallHelper
         Dictionary<string, AttributeValue> dictionary,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string, T> resultSelector
+        Func<AttributeValue, TArgument, T> resultSelector
     )
     {
         return Iterator(dictionary, argument, dataMember, resultSelector)
@@ -356,14 +310,15 @@ public static class MarshallHelper
             Dictionary<string, AttributeValue> dictionary,
             TArgument argument,
             string? dataMember,
-            Func<AttributeValue, TArgument, string, T> resultSelector
+            Func<AttributeValue, TArgument, T> resultSelector
         )
         {
             foreach (var (key, value) in dictionary)
             {
-                var elements = value?.L is { Count: > 0 } list ? list : EmptyOrThrow(value?.L, value?.IsLSet is true, value, $"{dataMember}[{key}]");
+                var elementsMember = $"{dataMember}[{key}]";
+                var elements = value?.L is { Count: > 0 } list ? list : EmptyOrThrow(value?.L, value?.IsLSet is true, value, elementsMember);
                 for (var i = 0; i < elements.Count; i++)
-                    yield return new KeyValuePair<string, T>(key, resultSelector(elements[i], argument, $"{dataMember}[{key}][{i}]"));
+                    yield return new KeyValuePair<string, T>(key, Convert(elements[i], argument, elementsMember, i, resultSelector));
             }
         }
     }
@@ -372,7 +327,7 @@ public static class MarshallHelper
         ILookup<string, T> lookup,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector
+        Func<T, TArgument, AttributeValue> resultSelector
     )
     {
         var attributeValues = new Dictionary<string, AttributeValue>(lookup.Count);
@@ -385,10 +340,10 @@ public static class MarshallHelper
     }
 
     public static Dictionary<string, T> ToDictionary<T, TArgument>(
-        IReadOnlyDictionary<string, AttributeValue> dictionary,
+        Dictionary<string, AttributeValue> dictionary,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string?, T> resultSelector)
+        Func<AttributeValue, TArgument, T> resultSelector)
     {
         var elements = new Dictionary<string, T>(dictionary.Count);
 
@@ -402,7 +357,7 @@ public static class MarshallHelper
         T[] array,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         // `AsSpan` does not allow an array of a derived type.
         ReadOnlySpan<T> span = array;
@@ -419,7 +374,7 @@ public static class MarshallHelper
         List<T> list,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         var span = CollectionsMarshal.AsSpan(list);
         if (span.Length is 0)
@@ -436,7 +391,7 @@ public static class MarshallHelper
         IEnumerable<T> enumerable,
         TArgument argument,
         string? dataMember,
-        Func<T, TArgument, string?, AttributeValue> resultSelector)
+        Func<T, TArgument, AttributeValue> resultSelector)
     {
         if (enumerable.TryGetNonEnumeratedCount(out var count) && count is 0)
             return new AttributeValue { IsLSet = true };
@@ -452,7 +407,7 @@ public static class MarshallHelper
         List<AttributeValue> attributeValues,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string?, TResult> resultSelector
+        Func<AttributeValue, TArgument, TResult> resultSelector
     )
     {
         var span = CollectionsMarshal.AsSpan(attributeValues);
@@ -463,22 +418,11 @@ public static class MarshallHelper
         return elements;
     }
 
-    // Only called by code that 2.x generated.
-    public static IEnumerable<TResult> ToEnumerable<TResult, TArgument>(
-        List<AttributeValue> attributeValues,
-        TArgument argument,
-        string? dataMember,
-        Func<AttributeValue, TArgument, string?, TResult> resultSelector
-    )
-    {
-        return ToArray(attributeValues, argument, dataMember, resultSelector);
-    }
-
     public static TResult[] ToArray<TResult, TArgument>(
         List<AttributeValue> attributeValues,
         TArgument argument,
         string? dataMember,
-        Func<AttributeValue, TArgument, string?, TResult> resultSelector
+        Func<AttributeValue, TArgument, TResult> resultSelector
     )
     {
         var span = CollectionsMarshal.AsSpan(attributeValues);

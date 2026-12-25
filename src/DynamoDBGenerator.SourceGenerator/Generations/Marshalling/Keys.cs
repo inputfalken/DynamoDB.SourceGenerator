@@ -49,7 +49,7 @@ internal static partial class Marshaller
                 .SelectMany(x => $"case {(x.IndexName is null ? "null" : @$"""{x.IndexName}""")}:"
                     .CreateScope(Assignments(EnforcePkReference, PkReference, x.PartitionKeys, options).Concat(Assignments(EnforceRkReference, RkReference, x.SortKeys, options)))
                     .Append("break;"))
-                .Append($"default: throw {ExceptionHelper.MissMatchedIndexNameExceptionMethod}(nameof(index), index);");
+                .Append($"default: throw {ExceptionHelper.MismatchedIndexNameExceptionMethod}(nameof(index), index);");
 
             foreach (var s in "switch (index)".CreateScope(switchBody))
                 yield return s;
@@ -64,7 +64,7 @@ internal static partial class Marshaller
         {
             { Length: 1 } => CreateAssignment(validateReference, keyReference, dataMembers[0], options),
             { Length: 0 } => $"if ({validateReference})".CreateScope(
-                $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});"),
+                $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\");"),
             _ => $"if ({validateReference})".CreateScope($"throw {ExceptionHelper.KeyHasSeveralAttributesExceptionMethod}(index, \"{keyReference}\");")
         };
 
