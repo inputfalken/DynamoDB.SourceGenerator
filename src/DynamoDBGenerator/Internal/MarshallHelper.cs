@@ -128,15 +128,10 @@ public static class MarshallHelper
 
     public static Dictionary<string, AttributeValue>? GetMapOrNull(AttributeValue? attributeValue, string? dataMember)
     {
-        return IsNullOrEmpty(attributeValue) ? null : MapOrThrow(attributeValue, dataMember);
+        return IsNullOrEmpty(attributeValue) ? null : GetMap(attributeValue, dataMember);
     }
 
-    public static Dictionary<string, AttributeValue> GetMap(AttributeValue? attributeValue, string? dataMember)
-    {
-        return GetMapOrNull(attributeValue, dataMember) ?? throw ExceptionHelper.NotNull(dataMember);
-    }
-
-    private static Dictionary<string, AttributeValue> MapOrThrow(AttributeValue? attributeValue, string? dataMember) =>
+    public static Dictionary<string, AttributeValue> GetMap(AttributeValue? attributeValue, string? dataMember) =>
         attributeValue?.M is { Count: > 0 } map ? map : EmptyOrThrow(attributeValue?.M, attributeValue?.IsMSet is true, attributeValue, dataMember);
 
     private static List<AttributeValue> ListOrThrow(AttributeValue? attributeValue, string? dataMember) =>
@@ -387,7 +382,7 @@ public static class MarshallHelper
         Func<AttributeValue, TArgument, T> resultSelector
     )
     {
-        return Iterator(MapOrThrow(attributeValue, dataMember), argument, dataMember, resultSelector)
+        return Iterator(GetMap(attributeValue, dataMember), argument, dataMember, resultSelector)
             .ToLookup(static x => x.Key, static x => x.Value);
 
         static IEnumerable<KeyValuePair<string, T>> Iterator(
@@ -429,7 +424,7 @@ public static class MarshallHelper
         string? dataMember,
         Func<AttributeValue, TArgument, T> resultSelector)
     {
-        var dictionary = MapOrThrow(attributeValue, dataMember);
+        var dictionary = GetMap(attributeValue, dataMember);
         var elements = new Dictionary<string, T>(dictionary.Count);
 
         foreach (var (key, value) in dictionary)
