@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798199837893,
+  "lastUpdate": 1798204828554,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Collection Marshalling Memory": [
@@ -1081,6 +1081,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
             "value": 424,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_KeyValuePairList",
+            "value": 128,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_KeyValuePairList",
+            "value": 1824,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4c4a18bcac5e1f80447630825ffd57dd3f74d63f",
+          "message": "Make marshalling faster and generate less code (#285)\n\n* Move repeated generated code into shared helpers\n\n* Convert collections faster\n\n* Write objects with nullable members faster\n\n* Remove the slow start of enums stored as lower- or upper-case names\n\n* Create expressions faster for types without nested objects\n\n* Check required nested objects for null once\n\n* Test collections that inherit a built-in type",
+          "timestamp": "2026-12-25T14:15:30+01:00",
+          "tree_id": "7ab3585ea0a5060425ac5550805bc16b9e8a92f4",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/4c4a18bcac5e1f80447630825ffd57dd3f74d63f"
+        },
+        "date": 1798204827628,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_Dictionary",
+            "value": 240,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_Dictionary",
+            "value": 784,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringHashSet",
+            "value": 200,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringHashSet",
+            "value": 384,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringList",
+            "value": 104,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringList",
+            "value": 648,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_StringReadOnlyList",
+            "value": 72,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_StringReadOnlyList",
+            "value": 680,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Unmarshall_IntHashSet",
+            "value": 192,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.CollectionBenchmarks.Marshall_IntHashSet",
+            "value": 384,
             "unit": "B"
           },
           {
