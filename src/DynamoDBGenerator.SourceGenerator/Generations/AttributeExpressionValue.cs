@@ -70,15 +70,12 @@ public static class AttributeExpressionValue
         foreach (var yield in yields)
             yield return yield;
 
-        const string throwMembersOfNull = $"throw {ExceptionHelper.MembersOfNullExceptionMethod}(dataMember);";
-        var valuesOfNull = dataMembers
-            .SelectMany(x => $"if ({MarshallerOptions.IsUsed(x)})".CreateScope(x.IsUnknown
-                ? $"foreach (var x in this.{x.DDB.DataMember.NameAsIdentifier}.{ValuesOfNull}(dataMember))".CreateScope(throwMembersOfNull)
-                : new[] { throwMembersOfNull }))
-            .Concat($"if ({self} is not null)".CreateScope($"yield return new (ToString(), {AttributeValueUtilityFactory.Null});"));
+        var usesNestedMembers = string.Join(" || ", dataMembers
+            .Where(x => x.IsUnknown)
+            .Select(x => $"({MarshallerOptions.IsUsed(x)} && global::System.Linq.Enumerable.Any(this.{x.DDB.DataMember.NameAsIdentifier}.{ValuesOfNull}(dataMember)))")
+            .DefaultIfEmpty("false"));
 
-        foreach (var line in $"internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>> {ValuesOfNull}(string dataMember)".CreateScope(valuesOfNull))
-            yield return line;
+        yield return $"internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, {Constants.AWSSDKDynamoDBv2.AttributeValue}>> {ValuesOfNull}(string dataMember) => {AttributeValueUtilityFactory.ValuesOfNull}({MarshallerOptions.PlaceholdersReference}, {usesNestedMembers}, dataMember);";
 
         yield return $"public override string ToString() => {self} ??= {ValueProviderField}();";
     }

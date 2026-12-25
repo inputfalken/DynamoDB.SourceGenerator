@@ -19,16 +19,12 @@ internal static partial class Marshaller
         private static IEnumerable<string> CreateAssignment(string validateReference, string keyReference,
             DynamoDbDataMember dataMember, MarshallerOptions options)
         {
-            const string reference = "value";
-            var expression = $"{keyReference} is {dataMember.DataMember.TypeIdentifier.UnannotatedString} {reference}";
+            var member = dataMember.DataMember;
+            var type = member.TypeIdentifier.UnannotatedString;
+            var key = $@"{keyReference} is {type} value ? value : throw {ExceptionHelper.KeysInvalidArgumentExceptionMethod}(""{member.Name}"", ""{keyReference}"", {keyReference}, typeof({type}))";
 
-            var innerContent = $"if ({expression}) "
-                .CreateScope(
-                    $@"{DictionaryName}.Add({dataMember.AttributeNameLiteral}, {InvokeMarshallerMethod(dataMember.DataMember.TypeIdentifier, reference, $@"""{dataMember.DataMember.Name}""", options)});")
-                .Concat("else".CreateScope(
-                    $@"throw {ExceptionHelper.KeysInvalidArgumentExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"", {keyReference}, typeof({dataMember.DataMember.TypeIdentifier.UnannotatedString}));"));
-
-            return $"if ({validateReference})".CreateScope(innerContent);
+            return $"if ({validateReference})".CreateScope(
+                $@"{DictionaryName}.Add({dataMember.AttributeNameLiteral}, {InvokeMarshallerMethod(member.TypeIdentifier, key, $@"""{member.Name}""", options)});");
         }
 
         private static IEnumerable<string> MethodBody(ITypeSymbol typeSymbol, MarshallerOptions options)

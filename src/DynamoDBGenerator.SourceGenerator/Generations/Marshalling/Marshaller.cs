@@ -28,11 +28,9 @@ internal static partial class Marshaller
                 var marshallerInvocation = InvokeMarshallerMethod(x.DataMember.TypeIdentifier, accessPattern, $"\"{x.DataMember.Name}\"", options);
 
                 var assignment = x.DataMember.TypeIdentifier.IsSupposedToBeNull
-                    ? $"if ({x.DataMember.NameAsLocalVariable} is not null)"
-                        .CreateScope($"{DictionaryReference}[{x.AttributeNameLiteral}] = {x.DataMember.NameAsLocalVariable};")
-                        .Prepend($"var {x.DataMember.NameAsLocalVariable} = {marshallerInvocation};")
-                    : new[] { $"{DictionaryReference}[{x.AttributeNameLiteral}] = {marshallerInvocation};" };
-                
+                    ? $"{AttributeValueUtilityFactory.SetIfNotNull}({DictionaryReference}, {x.AttributeNameLiteral}, {marshallerInvocation});"
+                    : $"{DictionaryReference}[{x.AttributeNameLiteral}] = {marshallerInvocation};";
+
                 return (
                     dictionaryAssignment: assignment,
                     capacityTernary: x.DataMember.TypeIdentifier.IsSupposedToBeNull ? $"({accessPattern} is not null ? 1 : 0)" : "1",
@@ -45,7 +43,7 @@ internal static partial class Marshaller
             // An object that contains itself would otherwise end the process.
             .Append("global::System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();")
             .Append($"var {DictionaryReference} = new {Constants.AWSSDKDynamoDBv2.AttributeValues}({string.Join(" + ", properties.Select(x => x.capacityTernary).DefaultIfEmpty("0"))});")
-            .Concat(properties.SelectMany(x => x.dictionaryAssignment))
+            .Concat(properties.Select(x => x.dictionaryAssignment))
             .Append($"return {DictionaryReference};");
 
         var code =
@@ -65,7 +63,11 @@ internal static partial class Marshaller
 
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
-        if (options.TryWriteConversion(typeIdentifier, ParamReference, DataMember) is {} conversion)
+        var entity = typeIdentifier is { CanBeNull: true, IsSupposedToBeNull: false }
+            ? $"{ParamReference} ?? throw {ExceptionHelper.NullExceptionMethod}({DataMember})"
+            : ParamReference;
+
+        if (options.TryWriteConversion(typeIdentifier, entity, DataMember) is {} conversion)
             return Method(conversion).ToConversion();
 
         return typeIdentifier switch
@@ -79,9 +81,9 @@ internal static partial class Marshaller
                     or SingleGeneric.SupportedType.IEnumerable
                     or SingleGeneric.SupportedType.ICollection => FromElements(AttributeValueUtilityFactory.FromEnumerable, x.T),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String
-                    => $"{AttributeValueUtilityFactory.FromStringSet}({ParamReference}, {DataMember})",
+                    => $"{AttributeValueUtilityFactory.FromStringSet}({entity}, {DataMember})",
                 SingleGeneric.SupportedType.Set when x.T.IsNumeric
-                    => $"{(x.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableNumberSet : AttributeValueUtilityFactory.FromNumberSet)}({ParamReference}, {DataMember})",
+                    => $"{(x.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableNumberSet : AttributeValueUtilityFactory.FromNumberSet)}({entity}, {DataMember})",
                 SingleGeneric.SupportedType.Set => throw new NotSupportedException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, its elements must be strings or numbers"),
                 _ => throw x.UncoveredConversionException()
             }).ToConversion(x.T),
@@ -98,10 +100,11 @@ internal static partial class Marshaller
         };
 
         IEnumerable<string> Method(string expression) =>
-            CreateSignature(Constants.AWSSDKDynamoDBv2.AttributeValue, typeIdentifier, options).CreateScope(NullGuard(typeIdentifier).Append($"return {expression};"));
+            CreateSignature(Constants.AWSSDKDynamoDBv2.AttributeValue, typeIdentifier, options).CreateScope(
+                (typeIdentifier.IsSupposedToBeNull ? NullGuard(typeIdentifier) : Enumerable.Empty<string>()).Append($"return {expression};"));
 
         string FromElements(string factoryMethod, TypeIdentifier element) =>
-            $"{factoryMethod}({ParamReference}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o) => {InvokeMarshallerMethod(element, "a", "null", options, "o")}{(element.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)})";
+            $"{factoryMethod}({entity}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o) => {InvokeMarshallerMethod(element, "a", "null", options, "o")}{(element.IsSupposedToBeNull ? $" ?? {AttributeValueUtilityFactory.Null}" : null)})";
     }
 
     private static IEnumerable<string> NullGuard(TypeIdentifier typeIdentifier) =>
