@@ -25,6 +25,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\DynamoDBGenerator.SourceGenerator\DynamoDBGenerator.SourceGenerator.csproj" ReferenceOutputAssembly="false"/>
-        <None Include="..\DynamoDBGenerator.SourceGenerator\bin\$(Configuration)\netstandard2.0\DynamoDBGenerator.SourceGenerator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+        <None Include="..\DynamoDBGenerator.SourceGenerator\bin\$(Configuration)\netstandard2.0\DynamoDBGenerator.SourceGenerator.dll" Pack="true" PackagePath="analyzers/dotnet/cs"/>
     </ItemGroup>
 </Project>

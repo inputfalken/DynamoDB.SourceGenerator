@@ -1,3 +1,6 @@
+#:package DynamoDBGenerator@$(PackageVersion)
+#:property RestoreAdditionalProjectSources=../nupkgs
+
 using DynamoDBGenerator.Attributes;
 
 var person = new Person("1", "John");
