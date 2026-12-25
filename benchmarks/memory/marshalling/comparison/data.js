@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798204795780,
+  "lastUpdate": 1798211450791,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling Memory": [
@@ -1175,6 +1175,90 @@ window.BENCHMARK_DATA = {
           {
             "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Large_Person_DTO",
             "value": 288382,
+            "unit": "B"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0aeb88306b6cc8237f08e016771135cb57379b0d",
+          "message": "Combine both NuGet packages into one (#288)\n\n* Ship the source generator in the DynamoDBGenerator package\n\n* Remove an attribute that has no effect\n\n* Only publish the combined package and test it with a single file",
+          "timestamp": "2026-12-25T16:05:48+01:00",
+          "tree_id": "01122772967963eb28b9901486b51d199e192b12",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/0aeb88306b6cc8237f08e016771135cb57379b0d"
+        },
+        "date": 1798211450327,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 408,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Unmarshall_Person_DTO",
+            "value": 408,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 9976,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 3448,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Marshall_Person_DTO",
+            "value": 3384,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 11841,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Large_Person_DTO",
+            "value": 10832,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Unmarshall_Large_Person_DTO",
+            "value": 10832,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Large_Person_DTO",
+            "value": 219113,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Large_Person_DTO",
+            "value": 92040,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Marshall_Large_Person_DTO",
+            "value": 90408,
+            "unit": "B"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Large_Person_DTO",
+            "value": 288328,
             "unit": "B"
           }
         ]
