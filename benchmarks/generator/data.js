@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798159315606,
+  "lastUpdate": 1798199255468,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator": [
@@ -462,6 +462,48 @@ window.BENCHMARK_DATA = {
             "value": 128246.32822963169,
             "unit": "ns",
             "range": "± 1406.8428982362284"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dc85841dcb7f00fc83aeb03af1cdf5ec1ca6f66d",
+          "message": "Merge pull request #281 from inputfalken/remove-unused-internal-helpers\n\nRemove internal code that the generator does not need",
+          "timestamp": "2026-12-25T12:45:51+01:00",
+          "tree_id": "c92864dd97e77f3e06a98ec3384057f05650c1da",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/dc85841dcb7f00fc83aeb03af1cdf5ec1ca6f66d"
+        },
+        "date": 1798199254623,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 1381346.5561899038,
+            "unit": "ns",
+            "range": "± 16695.44757199323"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 1392744.5359375,
+            "unit": "ns",
+            "range": "± 16698.23435278477"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 316865.7812825521,
+            "unit": "ns",
+            "range": "± 1837.2097714423307"
           }
         ]
       }
