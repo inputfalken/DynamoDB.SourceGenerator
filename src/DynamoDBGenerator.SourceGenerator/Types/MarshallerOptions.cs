@@ -295,8 +295,8 @@ public sealed class MarshallerOptions
             {
                 ConversionStrategy.Number => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.FromNumber}(({EnumNumberType(typeSymbol)}){elementParam})",
                 ConversionStrategy.Name or ConversionStrategy.NameCI => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString() }}",
-                ConversionStrategy.LowerCase => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.FromLowerCaseEnum}({elementParam})",
-                ConversionStrategy.UpperCase => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.FromUpperCaseEnum}({elementParam})",
+                ConversionStrategy.LowerCase => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
+                ConversionStrategy.UpperCase => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString().ToUpperInvariant() }}",
                 _ => throw new NotSupportedException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
         }

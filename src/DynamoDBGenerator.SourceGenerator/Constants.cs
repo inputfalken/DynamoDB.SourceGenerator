@@ -101,8 +101,6 @@ internal static class Constants
             public const string UsedNames = $"{ClassName}.UsedNames";
             public const string ValuesOfNull = $"{ClassName}.ValuesOfNull";
             public const string FromNumber = $"{ClassName}.FromNumber";
-            public const string FromLowerCaseEnum = $"{ClassName}.FromLowerCaseEnum";
-            public const string FromUpperCaseEnum = $"{ClassName}.FromUpperCaseEnum";
             public const string ToEnumFromNumber = $"{ClassName}.ToEnumFromNumber";
             public const string ToEnumFromName = $"{ClassName}.ToEnumFromName";
         }

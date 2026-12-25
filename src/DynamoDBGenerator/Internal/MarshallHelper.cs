@@ -85,24 +85,8 @@ public static class MarshallHelper
             : null;
     }
 
-    public static AttributeValue FromLowerCaseEnum<T>(T value) where T : struct, Enum =>
-        new() { S = LowerCaseNames<T>.Values.TryGetValue(value, out var name) ? name : value.ToString().ToLowerInvariant() };
-
-    public static AttributeValue FromUpperCaseEnum<T>(T value) where T : struct, Enum =>
-        new() { S = UpperCaseNames<T>.Values.TryGetValue(value, out var name) ? name : value.ToString().ToUpperInvariant() };
-
     public static T? ToEnumFromName<T>(AttributeValue attributeValue, bool ignoreCase) where T : struct, Enum =>
         Enum.TryParse<T>(attributeValue.S, ignoreCase, out var value) ? value : null;
-
-    private static class LowerCaseNames<T> where T : struct, Enum
-    {
-        internal static readonly Dictionary<T, string> Values = Enum.GetValues<T>().Distinct().ToDictionary(static x => x, static x => x.ToString().ToLowerInvariant());
-    }
-
-    private static class UpperCaseNames<T> where T : struct, Enum
-    {
-        internal static readonly Dictionary<T, string> Values = Enum.GetValues<T>().Distinct().ToDictionary(static x => x, static x => x.ToString().ToUpperInvariant());
-    }
 
     public static IEnumerable<KeyValuePair<string, string>> UsedNames(string?[] placeholders, KeyValuePair<string, string>[] names)
     {
