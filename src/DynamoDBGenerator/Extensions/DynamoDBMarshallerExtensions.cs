@@ -35,7 +35,7 @@ public static class DynamoDBMarshallerExtensions
         return new AttributeExpression(
             Expressions: expressions,
             Values: CreateDictionary(valueTracker.AccessedValues(arg)),
-            Names: CreateDictionary(nameTracker.AccessedNames() switch { DistinctNames x => x.Names, var x => x })
+            Names: CreateDictionary(nameTracker.AccessedNames() switch { DistinctNames x => x.WithDuplicates, var x => x })
         );
 
         static Dictionary<string, TValue> CreateDictionary<TValue>(

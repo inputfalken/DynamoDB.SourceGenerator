@@ -12,8 +12,8 @@ namespace DynamoDBGenerator.Internal;
 public sealed class DistinctNames(IEnumerable<KeyValuePair<string, string>> names) : IEnumerable<KeyValuePair<string, string>>
 {
 #pragma warning disable CS1591
-    // A dictionary removes duplicates on its own.
-    internal IEnumerable<KeyValuePair<string, string>> Names => names;
+    // Names with the same placeholder are equal, so a dictionary can take them all.
+    internal IEnumerable<KeyValuePair<string, string>> WithDuplicates => names;
     public IEnumerator<KeyValuePair<string, string>> GetEnumerator() => names.DistinctBy(static x => x.Key).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 #pragma warning restore CS1591
