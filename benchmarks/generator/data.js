@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798204629705,
+  "lastUpdate": 1798211224268,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Source Generator": [
@@ -588,6 +588,48 @@ window.BENCHMARK_DATA = {
             "value": 259306.29649939903,
             "unit": "ns",
             "range": "± 1060.7861827299091"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0aeb88306b6cc8237f08e016771135cb57379b0d",
+          "message": "Combine both NuGet packages into one (#288)\n\n* Ship the source generator in the DynamoDBGenerator package\n\n* Remove an attribute that has no effect\n\n* Only publish the combined package and test it with a single file",
+          "timestamp": "2026-12-25T16:05:48+01:00",
+          "tree_id": "01122772967963eb28b9901486b51d199e192b12",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/0aeb88306b6cc8237f08e016771135cb57379b0d"
+        },
+        "date": 1798211223242,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_FirstRun",
+            "value": 772018.1359707447,
+            "unit": "ns",
+            "range": "± 28478.440451013445"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterPropertyEdit",
+            "value": 764774.8745888158,
+            "unit": "ns",
+            "range": "± 11802.096037355219"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Generation.GeneratorBenchmarks.Generate_AfterMethodEdit",
+            "value": 132033.51470947266,
+            "unit": "ns",
+            "range": "± 2451.780865763996"
           }
         ]
       }
