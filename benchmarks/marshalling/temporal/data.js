@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798113374471,
+  "lastUpdate": 1798159493729,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -10272,6 +10272,90 @@ window.BENCHMARK_DATA = {
             "value": 72.6406412422657,
             "unit": "ns",
             "range": "± 1.8103977609706303"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": false,
+          "id": "fb52f24f9a2e34818f2beb6f050aef7aaa3770a4",
+          "message": "Make error messages say what is wrong and what to do (#280)\n\n* Make the errors for keys and constructors say what to do\n\n* Make the other error messages say what is wrong and what to do\n\n* Give all error messages the same format\n\n* Correct misleading error messages and leave out key values",
+          "timestamp": "2026-12-25T01:40:39+01:00",
+          "tree_id": "89752ab61351d826a31479782d7955e6ee40e673",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/fb52f24f9a2e34818f2beb6f050aef7aaa3770a4"
+        },
+        "date": 1798159491689,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 198.69037684372492,
+            "unit": "ns",
+            "range": "± 0.6499672624013223"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 78.03119362592697,
+            "unit": "ns",
+            "range": "± 1.1980161004023826"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 150.266095495224,
+            "unit": "ns",
+            "range": "± 0.9224125797199221"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 76.57835897604625,
+            "unit": "ns",
+            "range": "± 1.4122786890218502"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 285.8803623272822,
+            "unit": "ns",
+            "range": "± 0.4373854121946438"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 94.97588907296841,
+            "unit": "ns",
+            "range": "± 0.760951490834428"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 235.39432212284632,
+            "unit": "ns",
+            "range": "± 0.6511388380700842"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 95.52015626856259,
+            "unit": "ns",
+            "range": "± 2.8033409171563064"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeSpan",
+            "value": 89.06352280194943,
+            "unit": "ns",
+            "range": "± 0.1583013094308195"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeSpan",
+            "value": 137.35935530662536,
+            "unit": "ns",
+            "range": "± 2.4515070254790987"
           }
         ]
       }
