@@ -56,6 +56,10 @@ public sealed partial class DictionaryTests
     }
 
     [Fact]
+    public void Marshall_InheritedDictionaryWithOwnEnumerator_WritesEnumeratedValues() =>
+        Numbers.Marshall(new(new DictionaryWithOwnEnumerator { ["a"] = 1 }))["Element"].M.Should().BeEquivalentTo(new Dictionary<string, AttributeValue> { ["b"] = new() { N = "2" } });
+
+    [Fact]
     public void Marshall_NullInDictionaryOfRequiredValues_ReportsKey()
     {
         var act = () => Texts.Marshall(new(new() { ["a"] = "1", ["b"] = null! }));
@@ -72,6 +76,11 @@ public sealed partial class DictionaryTests
     }
 
     public sealed record Person(string Name, int Age);
+
+    private sealed class DictionaryWithOwnEnumerator : Dictionary<string, int>, IEnumerable<KeyValuePair<string, int>>
+    {
+        IEnumerator<KeyValuePair<string, int>> IEnumerable<KeyValuePair<string, int>>.GetEnumerator() => Enumerable.Repeat(KeyValuePair.Create("b", 2), 1).GetEnumerator();
+    }
 
     // Does not implement ICollection<T>, which is where Enumerable.TryGetNonEnumeratedCount finds the count.
     private sealed class DictionaryWithoutCount(Dictionary<string, int> elements) : IReadOnlyDictionary<string, int>

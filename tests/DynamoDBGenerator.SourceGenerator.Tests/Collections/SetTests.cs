@@ -148,6 +148,10 @@ public sealed partial class SetTests
     public void Marshall_SetWithoutKnownCount_WritesEveryElement(StoredCase stored) =>
         stored.Marshall().Should().BeEquivalentTo(stored.Attributes);
 
+    [Fact]
+    public void Marshall_InheritedSetWithOwnEnumerator_WritesEnumeratedElements() =>
+        HashSetOfInt.Marshall(new(new SetWithOwnEnumerator { 1, 2 }))["Element"].NS.Should().Equal("3");
+
     public static IEnumerable<TheoryDataRow<Action>> EmptySets =>
     [
         ContainerRows.Unwritable(HashSetOfString, []),
@@ -256,6 +260,11 @@ public sealed partial class SetTests
         var act = () => HashSetOfString.Unmarshall([]);
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>().Which.MemberName.Should().Be("Element");
+    }
+
+    private sealed class SetWithOwnEnumerator : HashSet<int>, IEnumerable<int>
+    {
+        IEnumerator<int> IEnumerable<int>.GetEnumerator() => Enumerable.Repeat(3, 1).GetEnumerator();
     }
 
     // Does not implement ICollection<T>, which is where Enumerable.TryGetNonEnumeratedCount finds the count.
