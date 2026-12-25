@@ -37,7 +37,7 @@ public class DynamoDBMarshallerAttribute : Attribute
     /// Gets or sets the type to save and load.
     /// </summary>
     /// <remarks>
-    /// The default is the type with the attribute. Set it to generate a marshaller for a type that you can not change.
+    /// The default is the type with the attribute. Set it to generate a marshaller for a type that you cannot change.
     /// </remarks>
     public Type? EntityType { get; set; }
 
@@ -50,7 +50,7 @@ public class DynamoDBMarshallerAttribute : Attribute
     ///   If that name is taken, for example by a member of your type, the default is <c>Generated{Type.Name}Marshaller</c>.
     /// </para>
     /// <para>
-    ///   The member is a property, or a method that takes an instance of the converters when <see cref="DynamoDbMarshallerOptionsAttribute.Converters"/> can not be created without your help,
+    ///   The member is a property, or a method that takes an instance of the converters when <see cref="DynamoDbMarshallerOptionsAttribute.Converters"/> cannot be created without your help,
     ///   for example because its constructor has parameters. Call the method once and keep the result.
     /// </para>
     /// </remarks>

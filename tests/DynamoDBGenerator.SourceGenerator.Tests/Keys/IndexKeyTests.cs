@@ -60,7 +60,7 @@ public sealed partial class IndexKeyTests
         var act = () => createKeys(OrderMarshaller.IndexKeyMarshaller("GsiDate"));
 
         act.Should().ThrowExactly<InvalidOperationException>()
-            .WithMessage("Value 'b' from argument 'rangeKey' was provided but there's no corresponding DynamoDBKeyAttribute.");
+            .WithMessage("Argument 'rangeKey' cannot be used, because no data member has the attribute for that key.");
     }
 
     [Theory]
@@ -106,7 +106,7 @@ public sealed partial class IndexKeyTests
     [MemberData(nameof(KeysWithSeveralAttributes))]
     public void Keys_PartWithSeveralAttributes_ReportsArgumentAndIndex(Func<object> createKeys, string argument, string index) =>
         createKeys.Should().ThrowExactly<NotSupportedException>()
-            .WithMessage($"Argument '{argument}' is not supported for index '{index}', because that part of the key has several attributes.");
+            .WithMessage($"Argument '{argument}' cannot be used for the index '{index}', because that part of the key has several attributes.");
 
     [Fact]
     public void Keys_OtherPartHasSeveralAttributes_WritesPartWithOne()
@@ -125,7 +125,7 @@ public sealed partial class IndexKeyTests
         var act = () => OrderMarshaller.IndexKeyMarshaller("Unknown").PartitionKey("1");
 
         act.Should().ThrowExactly<ArgumentOutOfRangeException>()
-            .WithMessage("Could not find any index match for value 'Unknown'. (Parameter 'index')")
+            .WithMessage("No data member has an attribute for an index with the name 'Unknown'. (Parameter 'index')")
             .WithParameterName("index");
     }
 

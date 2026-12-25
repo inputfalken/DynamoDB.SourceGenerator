@@ -65,7 +65,7 @@ public sealed class DynamoDbDataMember
         {
             {ConstructorArguments.Length: 0} or not {AttributeClass.Name: Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey or Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBProperty} => null,
             {ConstructorArguments.Length: 1} when FilterString(attributeData.ConstructorArguments[0]) is { } attributeName => attributeName,
-            _ => throw new NotSupportedException($"'{attributeData}' is not supported, only a name is")
+            _ => throw new NotSupportedException($"'{attributeData}' is not supported, pass only a non-empty name")
         };
     }
 
@@ -146,7 +146,7 @@ public sealed class DynamoDbDataMember
             .ToArray();
 
         if (keys.Select(x => x.Member.DataMember).FirstOrDefault(x => options.CanBeKey(x.TypeIdentifier) is false) is {Name: { } name} dataMember)
-            throw new NotSupportedException($"'{name}' can not be a key, because '{dataMember.TypeIdentifier.TypeSymbol.ToDisplayString()}' is not stored as a string, number or binary value. Add a custom converter for it or remove the key attribute");
+            throw new NotSupportedException($"'{name}' cannot be a key, because '{dataMember.TypeIdentifier.TypeSymbol.ToDisplayString()}' is not stored as a string, number or binary value. Remove the key attribute, or add a custom converter if the table has this key.");
 
         var partitionKeys = MembersOf(keys, Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
 
@@ -185,14 +185,14 @@ public sealed class DynamoDbDataMember
 
             // https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html#GSI.MultiAttributeKeys
             return globalPartitionKeys.Length > 4 || globalSortKeys.Length > 4
-                ? throw new NotSupportedException($"The index '{indexName}' has too many keys, DynamoDB allows at most 4 partition keys and 4 sort keys")
+                ? throw new NotSupportedException($"The index '{indexName}' has too many keys, because DynamoDB allows at most 4 partition keys and 4 sort keys")
                 : (indexName, indexPartitionKeys, indexSortKeys);
         }
 
         static void ThrowIfShared(IEnumerable<DynamoDbDataMember> partitionKeys, IEnumerable<DynamoDbDataMember> sortKeys, string owner)
         {
             if (partitionKeys.Intersect(sortKeys).FirstOrDefault() is { } shared)
-                throw new NotSupportedException($"'{shared.DataMember.Name}' can not be both the partition key and the sort key of {owner}");
+                throw new NotSupportedException($"'{shared.DataMember.Name}' cannot be both the partition key and the sort key of {owner}");
         }
 
         static DynamoDbDataMember[] MembersOf(IEnumerable<(DynamoDbDataMember Member, string? Role, string? IndexName)> keys, string role) =>

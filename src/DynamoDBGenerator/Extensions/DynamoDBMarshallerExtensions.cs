@@ -17,7 +17,7 @@ public static class DynamoDBMarshallerExtensions
     /// <param name="arg">The object with the values for the expressions.</param>
     /// <param name="expressionBuilders">Builds one expression each, from the attribute names and the values.</param>
     /// <returns>The expressions in the order of <paramref name="expressionBuilders"/>, with the names and values that they use.</returns>
-    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value that is used can not be stored, or is null without being nullable.</exception>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value that is used cannot be stored, or is null without being nullable.</exception>
     public static IAttributeExpression ToAttributeExpression<TArg, TReferences, TArgumentReferences>(
         Func<TReferences> entityReferences,
         Func<TArgumentReferences> argumentReferences,
@@ -80,7 +80,7 @@ public static class DynamoDBMarshallerExtensions
     /// <param name="arg">The object with the values for the expressions.</param>
     /// <param name="expressionBuilders">Builds one expression each. The first parameter has the attribute names and the second has the values of <paramref name="arg"/>.</param>
     /// <returns>The expressions in the order of <paramref name="expressionBuilders"/>, with the names and values that they use.</returns>
-    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value that is used can not be stored, or is null without being nullable.</exception>
+    /// <exception cref="Exceptions.DynamoDBMarshallingException">A value that is used cannot be stored, or is null without being nullable.</exception>
     /// <example>
     ///     <code>
     ///         var expression = Person.PersonMarshaller.ToAttributeExpression(

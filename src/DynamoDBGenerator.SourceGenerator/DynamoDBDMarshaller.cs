@@ -100,12 +100,12 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
                         compilation.GetTypeByMetadataName(Constants.DynamoDBGenerator.DynamoDBConverterFullName);
 
         if (converter is null)
-            throw new ArgumentException("Could not find converter implementation");
+            throw new ArgumentException($"The type '{Constants.DynamoDBGenerator.DynamoDBConverterFullName}' was not found");
 
         var arguments = Arguments(attributes, type).ToArray();
 
         if (arguments.Select(x => x.ArgumentType.TypeSymbol).OfType<INamedTypeSymbol>().FirstOrDefault(x => x.IsUnboundGenericType) is { } unbound)
-            throw new NotSupportedException($"'{unbound.ToDisplayString()}' can not be used, because it has no type arguments");
+            throw new NotSupportedException($"'{unbound.ToDisplayString()}' cannot be used, because it has no type arguments");
 
         if (arguments.SelectMany(x => new[] { x.EntityTypeSymbol.TypeSymbol, x.ArgumentType.TypeSymbol }).Append(converter).FirstOrDefault(x => x.IsPublic() is false) is { } hidden)
             throw new NotSupportedException($"'{hidden.ToDisplayString()}' is not public, which the types of a public marshaller must be");
@@ -119,7 +119,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             throw new NotSupportedException($"The AccessName '{takenName}' is already used in the class, choose another one");
 
         if (arguments.Select(x => x.EntityTypeSymbol).FirstOrDefault(x => options.IsUnknown(x) is false) is { } entityType)
-            throw new NotSupportedException($"'{entityType.TypeSymbol.ToDisplayString()}' can not be an entity type, only types that are stored as an object can");
+            throw new NotSupportedException($"'{entityType.TypeSymbol.ToDisplayString()}' cannot be an entity type, only types that are stored as an object can");
 
         if (arguments.GroupBy(options.AccessName).FirstOrDefault(x => x.Count() > 1) is { } shared)
             throw new NotSupportedException($"Several marshallers have the name '{shared.Key}', set an AccessName of their own");
@@ -141,7 +141,7 @@ public class DynamoDBDMarshaller : IIncrementalGenerator
             static T? TypeOrNull<T>(AttributeData attribute, string argumentName) where T : class, ITypeSymbol => attribute.NamedArguments
                 .Where(x => x.Key == argumentName)
                 .Select(x => x.Value.Value as T ??
-                             throw new NotSupportedException($"Could not determine type conversion from argument '{argumentName}'."))
+                             throw new NotSupportedException($"The value of '{argumentName}' is not a type that can be used"))
                 .FirstOrDefault();
         }
     }

@@ -86,7 +86,7 @@ public abstract record TypeIdentifier
 
     public ArgumentException UncoveredConversionException([CallerMemberName] string? method = null)
     {
-        return new ArgumentException($"The '{GetType().FullName}' with backing type '{TypeSymbol.ToDisplayString()}' has not been covered in method '{method}'.");
+        return new ArgumentException($"'{TypeSymbol.ToDisplayString()}' is not handled as '{GetType().Name}' in '{method}', which is a bug in the generator");
     }
 }
 

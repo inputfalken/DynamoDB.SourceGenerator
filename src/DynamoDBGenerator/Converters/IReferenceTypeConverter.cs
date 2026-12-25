@@ -32,7 +32,7 @@ public interface IReferenceTypeConverter<T> where T : class
     /// The stored value. Missing values never reach the converter, and neither does a stored <c>NULL</c> when the data member is nullable.
     /// </param>
     /// <returns>
-    /// The converted value, or <see langword="null"/> when <paramref name="attributeValue"/> can not be converted.
+    /// The converted value, or <see langword="null"/> when <paramref name="attributeValue"/> cannot be converted.
     /// Returning <see langword="null"/> makes the marshaller throw a <see cref="Exceptions.DynamoDBMarshallingException"/>, also for nullable data members.
     /// </returns>
     public T? Read(AttributeValue attributeValue);

@@ -41,7 +41,7 @@ public sealed class AddedConverterTests
     [MemberData(nameof(UnreadableValues))]
     public void Unmarshall_ConverterReturnsNull_SaysThatTheValueIsUnreadable(Action unmarshall) =>
         unmarshall.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member.*")
+            .WithMessage("The stored value cannot be converted to the type of the data member.*")
             .Which.MemberName.Should().Be("Element");
 
     public readonly record struct Money(decimal Value, string Currency);

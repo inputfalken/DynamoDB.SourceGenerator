@@ -57,7 +57,7 @@ public sealed class MarshallerOptions
             .GroupBy(x => x.Type, SymbolEqualityComparer.Default)
             .ToDictionary(
                 x => x.Key,
-                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}"),
+                x => x.Count() is 1 ? (x.First().Name.ToEscapedIdentifier(), x.First().Interface, x.First().IsUsable) : throw new NotSupportedException($"'{x.Key}' has several converters: {string.Join(", ", x.Select(y => y.Name))}. Keep only one. To replace a default converter, assign its property in the constructor instead of adding another converter."),
                 SymbolEqualityComparer.Default
             );
         var properties = new Dictionary<ITypeSymbol, DynamoDbDataMember[]>(SymbolEqualityComparer.IncludeNullability);
@@ -159,7 +159,7 @@ public sealed class MarshallerOptions
         foreach (var x in dataMembers)
         {
             if (x.DDB.DataMember.Name is nameof(ToString))
-                throw new NotSupportedException($"A member can not have the name '{nameof(ToString)}', rename it and set the attribute name with [DynamoDBProperty]");
+                throw new NotSupportedException($"A member cannot have the name '{nameof(ToString)}', rename it and set the attribute name with [DynamoDBProperty]");
 
             var typeName = x.IsUnknown ? TrackerTypeName(x.DDB.DataMember.TypeIdentifier, suffix) : "string";
             yield return $"private readonly global::System.Lazy<{typeName}> {x.DDB.DataMember.NameAsPrivateField};";
@@ -267,7 +267,7 @@ public sealed class MarshallerOptions
             return null;
 
         if (converter.IsUsable is false)
-            throw new NotSupportedException($"The converter '{converter.Name}' can not be used, because it is static or has no getter that can be used");
+            throw new NotSupportedException($"The converter '{converter.Name}' cannot be used, because it is static or has no getter that can be used");
 
         var reference = $"{ParamReference}.{ConvertersProperty}.{converter.Name}";
         return converter.Interface is null ? reference : $"(({converter.Interface}<{type.AnnotatedString.TrimEnd('?')}>){reference})";
@@ -291,7 +291,7 @@ public sealed class MarshallerOptions
                 ConversionStrategy.Name or ConversionStrategy.NameCI => $"S = {elementParam}.ToString()",
                 ConversionStrategy.LowerCase => $"S = {elementParam}.ToString().ToLowerInvariant()",
                 ConversionStrategy.UpperCase => $"S = {elementParam}.ToString().ToUpperInvariant()",
-                _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")
+                _ => throw new NotSupportedException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
 
             return $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ {assignment} }}";
@@ -315,7 +315,7 @@ public sealed class MarshallerOptions
                     or ConversionStrategy.LowerCase 
                     or ConversionStrategy.UpperCase 
                     => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, true, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
-                _ => throw new ArgumentException($"Could not resolve enum conversion strategy from value '{_enumStrategy}'.")
+                _ => throw new NotSupportedException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
         }
         

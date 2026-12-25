@@ -88,7 +88,7 @@ public sealed partial class SetTests
     public void Unmarshall_StringSetOrNumberSet_ReadsElements(StoredCase stored) =>
         stored.Unmarshall().Should().BeEquivalentTo(stored.Value);
 
-    // DynamoDB can not store these, but they can still be read.
+    // DynamoDB cannot store these, but they can still be read.
     public static IEnumerable<TheoryDataRow<StoredCase>> ReadOnlyValues =>
     [
         ContainerRows.Stored(HashSetOfString, [], new() { SS = [] }),
@@ -165,7 +165,7 @@ public sealed partial class SetTests
     [MemberData(nameof(EmptySets))]
     public void Marshall_EmptySet_SuggestsNullableMember(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A set can not be empty, DynamoDB does not allow empty sets. To store no values, make the data member nullable and set it to null. (Data member 'Element')")
+            .WithMessage("A set cannot be empty, because DynamoDB does not allow it. To store no values, make the data member nullable and set it to null. (Data member 'Element')")
             .Which.MemberName.Should().Be("Element");
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed partial class SetTests
         var act = () => ListOfSets.Marshall(new([["a"], []]));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A set can not be empty*")
+            .WithMessage("A set cannot be empty*")
             .Which.MemberName.Should().Be("Element[1]");
     }
 
@@ -184,7 +184,7 @@ public sealed partial class SetTests
         var act = () => DictionaryOfSets.Marshall(new(new() { ["one"] = [1], ["empty"] = [] }));
 
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A set can not be empty*")
+            .WithMessage("A set cannot be empty*")
             .Which.MemberName.Should().Be("Element[empty]");
     }
 
@@ -199,7 +199,7 @@ public sealed partial class SetTests
     [MemberData(nameof(SetsWithNull))]
     public void Marshall_NullInSet_ReportsThatSetsCanNotContainNull(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("A set can not contain null, DynamoDB does not allow null elements in sets. (Data member 'Element[UNKNOWN]')")
+            .WithMessage("A set cannot contain null, because DynamoDB does not allow it. (Data member 'Element[UNKNOWN]')")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
     public static IEnumerable<TheoryDataRow<Action>> SetsWithUnstorableNumber =>
@@ -214,7 +214,7 @@ public sealed partial class SetTests
     [MemberData(nameof(SetsWithUnstorableNumber))]
     public void Marshall_NumberInSetThatCanNotBeStored_ReportsElement(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The number '*' can not be stored*")
+            .WithMessage("The number '*' cannot be stored*")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
     public static IEnumerable<TheoryDataRow<Action>> StoredSetsWithNull =>
@@ -229,7 +229,7 @@ public sealed partial class SetTests
     [MemberData(nameof(StoredSetsWithNull))]
     public void Unmarshall_NullInSetOfRequiredElements_ReportsNullElement(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The data member is not supposed to be null, to allow this; make the data member nullable. (Data member 'Element[UNKNOWN]')")
+            .WithMessage("The value is null or missing, but its type is not nullable. To allow this, make the type nullable. (Data member 'Element[UNKNOWN]')")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
     public static IEnumerable<TheoryDataRow<Action>> StoredSetsWithUnreadableNumber =>
@@ -247,7 +247,7 @@ public sealed partial class SetTests
     [MemberData(nameof(StoredSetsWithUnreadableNumber))]
     public void Unmarshall_UnreadableNumberInSet_ReportsElement(Action act) =>
         act.Should().ThrowExactly<DynamoDBMarshallingException>()
-            .WithMessage("The stored value can not be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it. (Data member 'Element[UNKNOWN]')")
+            .WithMessage("The stored value cannot be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it. (Data member 'Element[UNKNOWN]')")
             .Which.MemberName.Should().Be("Element[UNKNOWN]");
 
     [Fact]

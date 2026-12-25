@@ -22,6 +22,9 @@ public static class UnMarshaller
             yield return (true, assignments.Select(x => $"{x.DDB.DataMember.NameAsIdentifier}: {x.MethodCall}"));
         else
         {
+            if (type.IsAbstract)
+                throw new NotSupportedException($"'{type.ToDisplayString()}' cannot be created, because it is abstract or an interface. Use another type, or add a custom converter for it.");
+
             // A parameter can set several members, and goes to the one that can't be set in another way.
             var candidates = constructorArguments
                 .Join(assignments, x => x.DataMember, x => x.DDB.DataMember.Name, (x, y) => (x.DataMember, x.ParameterName, x.HasFallback, y.DDB.DataMember.IsAssignable))
@@ -36,7 +39,7 @@ public static class UnMarshaller
                 .Prepend(candidates)
                 .Prepend(withoutFallbacks)
                 .FirstOrDefault(HasConstructor)
-                ?? throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor of a class or struct also needs [DynamoDBMarshallerConstructor]");
+                ?? throw new NotSupportedException($"'{type.ToDisplayString()}' has no constructor that takes the values that are read and assigns them to their members. The constructor must be public or internal, and that of a class or struct also needs [DynamoDBMarshallerConstructor].");
 
             var resolve = assignments
                 .GroupJoin(
@@ -71,9 +74,6 @@ public static class UnMarshaller
 
             bool HasConstructor((string DataMember, string ParameterName, bool HasFallback, bool IsAssignable)[] arguments)
             {
-                if (type.IsAbstract)
-                    return false;
-
                 return type is not INamedTypeSymbol named || named.InstanceConstructors.Any(x => IsCallable(x) && LeavesReadOnlyMembersUnset(x, named) is false);
 
                 bool IsCallable(IMethodSymbol constructor) =>

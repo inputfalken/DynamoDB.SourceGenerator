@@ -28,7 +28,7 @@ internal static partial class Marshaller
                 .Concat($"else if ({keyReference} is null) ".CreateScope(
                     $@"throw {ExceptionHelper.KeysArgumentNullExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"");"))
                 .Concat("else".CreateScope(
-                    $@"throw {ExceptionHelper.KeysInvalidConversionExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"", {keyReference}, ""{dataMember.DataMember.TypeIdentifier.UnannotatedString}"");"));
+                    $@"throw {ExceptionHelper.KeysInvalidConversionExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"", {keyReference}, typeof({dataMember.DataMember.TypeIdentifier.UnannotatedString}).ToString());"));
 
             return $"if ({validateReference})".CreateScope(innerContent);
         }
@@ -64,7 +64,7 @@ internal static partial class Marshaller
         {
             { Length: 1 } => CreateAssignment(validateReference, keyReference, dataMembers[0], options),
             { Length: 0 } => $"if ({validateReference})".CreateScope(
-                $"throw {keyReference} is null ? {ExceptionHelper.KeysMissingDynamoDBAttributeExceptionMethod}({PkReference}, {RkReference}) : {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});"),
+                $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});"),
             _ => $"if ({validateReference})".CreateScope($"throw {ExceptionHelper.KeyHasSeveralAttributesExceptionMethod}(index, \"{keyReference}\");")
         };
 

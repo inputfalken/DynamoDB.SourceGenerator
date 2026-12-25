@@ -13,7 +13,7 @@ public sealed partial class NameTrackerTests
     {
         var act = () => CompanyMarshaller.AttributeExpressionNameTracker().ToString();
 
-        act.Should().ThrowExactly<NotImplementedException>().WithMessage("Root element AttributeExpressionName reference.");
+        act.Should().ThrowExactly<NotSupportedException>().WithMessage("The whole item cannot be used in an expression. Use its members instead.");
     }
 
     [Fact]

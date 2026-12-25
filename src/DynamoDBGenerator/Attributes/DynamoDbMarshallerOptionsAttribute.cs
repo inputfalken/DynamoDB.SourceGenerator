@@ -24,7 +24,7 @@ public class DynamoDbMarshallerOptionsAttribute : Attribute
     /// The default is <see cref="AttributeValueConverters"/>. Inherit from it to keep the default converters, otherwise only the converters that the type declares are used.
     /// </remarks>
     /// <example>
-    ///     When the type can not be created without your help, for example because its constructor has parameters, the marshaller is a method that takes an instance:
+    ///     When the type cannot be created without your help, for example because its constructor has parameters, the marshaller is a method that takes an instance:
     ///     <code>
     ///         [DynamoDbMarshallerOptions(Converters = typeof(MyConverters))]
     ///         [DynamoDBMarshaller]

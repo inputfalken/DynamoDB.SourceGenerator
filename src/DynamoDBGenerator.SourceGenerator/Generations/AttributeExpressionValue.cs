@@ -49,7 +49,7 @@ public static class AttributeExpressionValue
             {
                 // The type can be shared with a nullable member, whose null is handled by its parent.
                 { TypeSymbol.IsReferenceType: true } => $"if ({param} is null)".CreateScope(
-                    $"throw {ExceptionHelper.NullExceptionMethod}(\"{structName}\");"),
+                    $"throw {ExceptionHelper.ExpressionArgumentNullExceptionMethod}(\"arg\");"),
                 _ => Enumerable.Empty<string>()
             })
             .Concat(dataMembers
