@@ -72,14 +72,11 @@ public static class ExceptionHelper
         return new NotSupportedException($"Argument '{argumentName}' cannot be used for the index '{index}', because that part of the key has several attributes.");
     }
 
-    public static DynamoDBMarshallingException KeysArgumentNotNull(string memberName, string argumentName)
+    public static DynamoDBMarshallingException KeysInvalidArgument(string memberName, string argumentName, object? value, Type expectedType)
     {
-        return new DynamoDBMarshallingException(memberName, $"Argument '{argumentName}' cannot be null.");
-    }
-
-    public static DynamoDBMarshallingException KeysInvalidConversion(string memberName, string argumentName, object value, string expectedType)
-    {
-        return new DynamoDBMarshallingException(memberName, $"Argument '{argumentName}' must have the type '{expectedType}', but has the type '{value.GetType()}'.");
+        return new DynamoDBMarshallingException(memberName, value is null
+            ? $"Argument '{argumentName}' cannot be null."
+            : $"Argument '{argumentName}' must have the type '{expectedType}', but has the type '{value.GetType()}'.");
     }
 
     public static InvalidOperationException KeysValueWithNoCorrespondence(string argumentName)
@@ -92,9 +89,9 @@ public static class ExceptionHelper
         return new InvalidOperationException($"Keys cannot be created for '{typeName}', because no data member has [DynamoDBHashKey]. Keys of indexes need it too.");
     }
 
-    public static ArgumentOutOfRangeException MismatchedIndex(string paramName, string value)
+    public static ArgumentOutOfRangeException MismatchedIndex(string index)
     {
-        return new ArgumentOutOfRangeException(paramName, $"No data member has an attribute for an index with the name '{value}'.");
+        return new ArgumentOutOfRangeException(nameof(index), $"No data member has an attribute for an index with the name '{index}'.");
     }
 #pragma warning restore CS1591
 }

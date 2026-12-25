@@ -25,10 +25,8 @@ internal static partial class Marshaller
             var innerContent = $"if ({expression}) "
                 .CreateScope(
                     $@"{DictionaryName}.Add({dataMember.AttributeNameLiteral}, {InvokeMarshallerMethod(dataMember.DataMember.TypeIdentifier, reference, $@"""{dataMember.DataMember.Name}""", options)});")
-                .Concat($"else if ({keyReference} is null) ".CreateScope(
-                    $@"throw {ExceptionHelper.KeysArgumentNullExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"");"))
                 .Concat("else".CreateScope(
-                    $@"throw {ExceptionHelper.KeysInvalidConversionExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"", {keyReference}, typeof({dataMember.DataMember.TypeIdentifier.UnannotatedString}).ToString());"));
+                    $@"throw {ExceptionHelper.KeysInvalidArgumentExceptionMethod}(""{dataMember.DataMember.Name}"", ""{keyReference}"", {keyReference}, typeof({dataMember.DataMember.TypeIdentifier.UnannotatedString}));"));
 
             return $"if ({validateReference})".CreateScope(innerContent);
         }
@@ -49,7 +47,7 @@ internal static partial class Marshaller
                 .SelectMany(x => $"case {(x.IndexName is null ? "null" : @$"""{x.IndexName}""")}:"
                     .CreateScope(Assignments(EnforcePkReference, PkReference, x.PartitionKeys, options).Concat(Assignments(EnforceRkReference, RkReference, x.SortKeys, options)))
                     .Append("break;"))
-                .Append($"default: throw {ExceptionHelper.MismatchedIndexNameExceptionMethod}(nameof(index), index);");
+                .Append($"default: throw {ExceptionHelper.MismatchedIndexNameExceptionMethod}(index);");
 
             foreach (var s in "switch (index)".CreateScope(switchBody))
                 yield return s;

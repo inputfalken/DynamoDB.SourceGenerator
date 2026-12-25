@@ -107,8 +107,7 @@ internal static class Constants
             public const string NotReadableExceptionMethod = $"{ExceptionHelperClass}.NotReadable";
             public const string MembersOfNullExceptionMethod = $"{ExceptionHelperClass}.MembersOfNull";
             public const string ExpressionArgumentNullExceptionMethod = $"{ExceptionHelperClass}.ExpressionArgumentNotNull";
-            public const string KeysArgumentNullExceptionMethod = $"{ExceptionHelperClass}.KeysArgumentNotNull";
-            public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";
+            public const string KeysInvalidArgumentExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidArgument";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";
             public const string KeyHasSeveralAttributesExceptionMethod = $"{ExceptionHelperClass}.KeyHasSeveralAttributes";
             public const string MismatchedIndexNameExceptionMethod = $"{ExceptionHelperClass}.MismatchedIndex";
