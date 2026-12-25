@@ -340,7 +340,7 @@ public static class MarshallHelper
     }
 
     public static Dictionary<string, T> ToDictionary<T, TArgument>(
-        IReadOnlyDictionary<string, AttributeValue> dictionary,
+        Dictionary<string, AttributeValue> dictionary,
         TArgument argument,
         string? dataMember,
         Func<AttributeValue, TArgument, T> resultSelector)

@@ -111,7 +111,7 @@ internal static class Constants
             public const string KeysInvalidConversionExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidConversion";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";
             public const string KeyHasSeveralAttributesExceptionMethod = $"{ExceptionHelperClass}.KeyHasSeveralAttributes";
-            public const string MissMatchedIndexNameExceptionMethod = $"{ExceptionHelperClass}.MissMatchedIndex";
+            public const string MismatchedIndexNameExceptionMethod = $"{ExceptionHelperClass}.MismatchedIndex";
             public const string NoDynamoDBKeyAttributesExceptionMethod = $"{ExceptionHelperClass}.NoDynamoDBAttributes";
         }
 

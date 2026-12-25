@@ -92,7 +92,7 @@ public static class ExceptionHelper
         return new InvalidOperationException($"Keys cannot be created for '{typeName}', because no data member has [DynamoDBHashKey]. Keys of indexes need it too.");
     }
 
-    public static ArgumentOutOfRangeException MissMatchedIndex(string paramName, string value)
+    public static ArgumentOutOfRangeException MismatchedIndex(string paramName, string value)
     {
         return new ArgumentOutOfRangeException(paramName, $"No data member has an attribute for an index with the name '{value}'.");
     }

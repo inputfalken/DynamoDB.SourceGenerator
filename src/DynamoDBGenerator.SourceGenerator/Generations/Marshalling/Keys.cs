@@ -49,7 +49,7 @@ internal static partial class Marshaller
                 .SelectMany(x => $"case {(x.IndexName is null ? "null" : @$"""{x.IndexName}""")}:"
                     .CreateScope(Assignments(EnforcePkReference, PkReference, x.PartitionKeys, options).Concat(Assignments(EnforceRkReference, RkReference, x.SortKeys, options)))
                     .Append("break;"))
-                .Append($"default: throw {ExceptionHelper.MissMatchedIndexNameExceptionMethod}(nameof(index), index);");
+                .Append($"default: throw {ExceptionHelper.MismatchedIndexNameExceptionMethod}(nameof(index), index);");
 
             foreach (var s in "switch (index)".CreateScope(switchBody))
                 yield return s;
