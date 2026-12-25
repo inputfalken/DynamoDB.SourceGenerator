@@ -97,14 +97,18 @@ internal static class Constants
             public const string GetAttributeValueOrNull = $"{ClassName}.GetAttributeValueOrNull";
             public const string GetMapOrNull = $"{ClassName}.GetMapOrNull";
             public const string IsNullOrEmpty = $"{ClassName}.IsNullOrEmpty";
-            public const string EmptyOrThrow = $"{ClassName}.EmptyOrThrow";
+            public const string GetMap = $"{ClassName}.GetMap";
+            public const string UsedNames = $"{ClassName}.UsedNames";
+            public const string ValuesOfNull = $"{ClassName}.ValuesOfNull";
+            public const string FromNumber = $"{ClassName}.FromNumber";
+            public const string ToEnumFromNumber = $"{ClassName}.ToEnumFromNumber";
+            public const string ToEnumFromName = $"{ClassName}.ToEnumFromName";
         }
         public static class ExceptionHelper
         {
             private const string ExceptionHelperClass = $"global::{Namespace.InternalFullName}.ExceptionHelper";
             public const string NullExceptionMethod = $"{ExceptionHelperClass}.NotNull";
             public const string NotReadableExceptionMethod = $"{ExceptionHelperClass}.NotReadable";
-            public const string MembersOfNullExceptionMethod = $"{ExceptionHelperClass}.MembersOfNull";
             public const string ExpressionArgumentNullExceptionMethod = $"{ExceptionHelperClass}.ExpressionArgumentNotNull";
             public const string KeysInvalidArgumentExceptionMethod = $"{ExceptionHelperClass}.KeysInvalidArgument";
             public const string KeysValueWithNoCorrespondenceMethod = $"{ExceptionHelperClass}.KeysValueWithNoCorrespondence";

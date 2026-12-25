@@ -16,7 +16,6 @@ public readonly struct DataMember
         Getter = getter;
         NameAsIdentifier = Name.ToEscapedIdentifier();
         NameAsPrivateField = $"___{Name}";
-        NameAsLocalVariable = $"{Name}Value";
         TypeIdentifier = type.TypeIdentifier();
     }
 
@@ -52,7 +51,6 @@ public readonly struct DataMember
     public TypeIdentifier TypeIdentifier { get; }
     public string NameAsIdentifier { get; }
     public string NameAsPrivateField { get; }
-    public string NameAsLocalVariable { get; }
     public bool IsAssignable { get; }
     public IMethodSymbol? Getter { get; }
 

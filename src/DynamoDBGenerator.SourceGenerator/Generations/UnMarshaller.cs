@@ -119,8 +119,7 @@ public static class UnMarshaller
             throw new NotSupportedException($"'{typeIdentifier.TypeSymbol.ToDisplayString()}' has several members with the attribute name '{shared.Key}': {string.Join(", ", shared)}");
 
         var blockBody =
-            $"if ({Dict} is null)"
-                .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember)).Concat(
+            (typeIdentifier.IsSupposedToBeNull ? $"if ({Dict} is null)".CreateScope("return null;") : Enumerable.Empty<string>()).Concat(
                     Assignments(typeIdentifier, assignments, TryGetMatchedConstructorArguments(typeIdentifier.TypeSymbol).ToArray(), options)
                         .AllAndLast(x => ObjectAssignmentBlock(x.useParentheses, x.assignments, false), x => ObjectAssignmentBlock(x.useParentheses, x.assignments, true))
                         .SelectMany(x => x)
@@ -129,7 +128,7 @@ public static class UnMarshaller
                         .Prepend(HasTupleSyntax(typeIdentifier.TypeSymbol) ? "return" : $"return new {typeIdentifier.AnnotatedString.TrimEnd('?')}")
                 );
 
-        var method = CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValues}? {Dict}", options).CreateScope(blockBody);
+        var method = CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValues}{(typeIdentifier.IsSupposedToBeNull ? "?" : null)} {Dict}", options).CreateScope(blockBody);
 
         return new CodeFactory(method, assignments.Select(x => x.DDB.DataMember.TypeIdentifier));
 
@@ -137,7 +136,7 @@ public static class UnMarshaller
     private static CodeFactory CreateMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         if (options.TryReadConversion(typeIdentifier, Value) is {} conversion)
-            return Method($"{conversion} ?? {ThrowNotReadable}").ToConversion();
+            return Method($"{(typeIdentifier.IsSupposedToBeNull ? conversion : $"({Value} is null ? null : {conversion})")} ?? {ThrowNotReadable}").ToConversion();
 
         return typeIdentifier switch
         {
@@ -145,21 +144,21 @@ public static class UnMarshaller
             {
                 SingleGeneric.SupportedType.Nullable =>
                     Method(InvokeUnmarshallMethod(x.T, Value, DataMember, options)).ToConversion(x.T),
-                SingleGeneric.SupportedType.List => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
+                SingleGeneric.SupportedType.List => ToElements(AttributeValueUtilityFactory.ToList, x.T),
                 SingleGeneric.SupportedType.ICollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T || ConvertsFrom(x, SingleGeneric.SupportedType.List)
-                    => ToElements(AttributeValueUtilityFactory.ToList, "L", x.T),
-                SingleGeneric.SupportedType.Array or SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
+                    => ToElements(AttributeValueUtilityFactory.ToList, x.T),
+                SingleGeneric.SupportedType.Array or SingleGeneric.SupportedType.IEnumerable => ToElements(AttributeValueUtilityFactory.ToArray, x.T),
                 SingleGeneric.SupportedType.IReadOnlyCollection when GenericDefinition(x) is SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T || ConvertsFrom(x, SingleGeneric.SupportedType.Array)
-                    => ToElements(AttributeValueUtilityFactory.ToArray, "L", x.T),
+                    => ToElements(AttributeValueUtilityFactory.ToArray, x.T),
                 SingleGeneric.SupportedType.Set when IsReadableSet(x) is false => throw NotSupported(x),
-                SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", "SS", x.T, null),
-                SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", "NS", x.T, $"<{x.T.UnannotatedString}>"),
+                SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String => ToSet("String", x.T, null),
+                SingleGeneric.SupportedType.Set when x.T.IsNumeric => ToSet("Number", x.T, $"<{x.T.UnannotatedString}>"),
                 _ => throw NotSupported(x)
             },
             KeyValueGeneric x => x.Type switch
             {
-                KeyValueGeneric.SupportedType.Dictionary => ToElements(AttributeValueUtilityFactory.ToDictionary, "M", x.TValue),
-                KeyValueGeneric.SupportedType.LookUp => ToElements(AttributeValueUtilityFactory.ToLookup, "M", x.TValue),
+                KeyValueGeneric.SupportedType.Dictionary => ToElements(AttributeValueUtilityFactory.ToDictionary, x.TValue),
+                KeyValueGeneric.SupportedType.LookUp => ToElements(AttributeValueUtilityFactory.ToLookup, x.TValue),
                 _ => throw x.UncoveredConversionException()
             },
             UnknownType => CreateCode(typeIdentifier, options),
@@ -184,26 +183,16 @@ public static class UnMarshaller
 
         IEnumerable<string> Method(string expression) =>
             CreateSignature(typeIdentifier, $"{Constants.AWSSDKDynamoDBv2.AttributeValue}? {Value}", options).CreateScope(
-                $"if ({IsNull(typeIdentifier)})"
-                    .CreateScope(typeIdentifier.ReturnNullOrThrow(DataMember))
+                (typeIdentifier.IsSupposedToBeNull ? $"if ({AttributeValueUtilityFactory.IsNullOrEmpty}({Value}))".CreateScope("return null;") : Enumerable.Empty<string>())
                     .Append($"return {expression};")
             );
 
-        static string IsNull(TypeIdentifier type) => type switch
-        {
-            { IsSupposedToBeNull: false } => $"{Value} is null",
-            _ => $"{AttributeValueUtilityFactory.IsNullOrEmpty}({Value})"
-        };
-
-        static string ReadCollection(string attribute) =>
-            $"{Value}.{attribute} is {{ Count: > 0 }} elements ? elements : {AttributeValueUtilityFactory.EmptyOrThrow}({Value}.{attribute}, {Value}.Is{attribute}Set, {Value}, {DataMember})";
-
-        CodeFactory ToElements(string factoryMethod, string attribute, TypeIdentifier element) =>
-            Method($"{factoryMethod}({ReadCollection(attribute)}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o) => {InvokeUnmarshallMethod(element, "a", "null", options, "o")})")
+        CodeFactory ToElements(string factoryMethod, TypeIdentifier element) =>
+            Method($"{factoryMethod}({Value}, {MarshallerOptions.ParamReference}, {DataMember}, static (a, o) => {InvokeUnmarshallMethod(element, "a", "null", options, "o")})")
                 .ToConversion(element);
 
-        CodeFactory ToSet(string elementKind, string attribute, TypeIdentifier element, string? typeArgument) =>
-            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{(typeIdentifier.TypeSymbol.Name is "SortedSet" ? "SortedSet" : "HashSet")}{typeArgument}({ReadCollection(attribute)}, {DataMember})")
+        CodeFactory ToSet(string elementKind, TypeIdentifier element, string? typeArgument) =>
+            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{(typeIdentifier.TypeSymbol.Name is "SortedSet" ? "SortedSet" : "HashSet")}{typeArgument}({Value}, {DataMember})")
                 .ToConversion();
     }
 
@@ -218,7 +207,7 @@ public static class UnMarshaller
     private static string InvokeUnmarshallMethod(TypeIdentifier typeIdentifier, string paramReference, string dataMember, MarshallerOptions options, string marshallerOptionsReference = MarshallerOptions.ParamReference)
     {
         var parameter = options.IsUnknown(typeIdentifier)
-            ? $"{AttributeValueUtilityFactory.GetMapOrNull}({paramReference}, {dataMember})"
+            ? $"{(typeIdentifier.IsSupposedToBeNull ? AttributeValueUtilityFactory.GetMapOrNull : AttributeValueUtilityFactory.GetMap)}({paramReference}, {dataMember})"
             : paramReference;
 
         return $"{typeIdentifier.AnnotatedName}({parameter}, {marshallerOptionsReference}, {dataMember})";

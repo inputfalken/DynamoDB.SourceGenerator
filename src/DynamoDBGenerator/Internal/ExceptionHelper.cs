@@ -32,7 +32,7 @@ public static class ExceptionHelper
         return new DynamoDBMarshallingException(memberName ?? UnknownMember, "The stored value cannot be converted to the type of the data member. Correct the stored value, or add a custom converter that can read it.");
     }
 
-    public static DynamoDBMarshallingException MembersOfNull(string memberName)
+    internal static DynamoDBMarshallingException MembersOfNull(string memberName)
     {
         return new DynamoDBMarshallingException(memberName, "The data member is null, so its members cannot be used in an expression.");
     }

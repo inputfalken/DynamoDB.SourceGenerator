@@ -8,6 +8,7 @@ public static class AttributeExpressionName
 {
     private const string ConstructorAttributeName = "nameRef";
     private const string UsedNames = "___usedNames___";
+    private const string Names = "___names___";
     internal const string Suffix = "Names";
     private const string AccessedName = "global::System.Collections.Generic.KeyValuePair<string, string>";
     private const string AccessedNames = $"global::System.Collections.Generic.IEnumerable<{AccessedName}>";
@@ -37,14 +38,19 @@ public static class AttributeExpressionName
 
         yield return $"private readonly string? {self};";
 
-        var yields = dataMembers
-            .SelectMany(YieldSelector)
-            .DefaultIfEmpty("yield break;");
+        if (dataMembers.Any(x => x.IsUnknown))
+        {
+            foreach (var s in $"internal {AccessedNames} {UsedNames}()".CreateScope(dataMembers.SelectMany(YieldSelector)))
+                yield return s;
 
-        foreach (var s in $"internal {AccessedNames} {UsedNames}()".CreateScope(yields))
-            yield return s;
-
-        yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.DistinctBy({UsedNames}(), static x => x.Key);";
+            yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => global::System.Linq.Enumerable.DistinctBy({UsedNames}(), static x => x.Key);";
+        }
+        else
+        {
+            yield return $"private static readonly {AccessedName}[] {Names} = {{ {string.Join(", ", dataMembers.Select(x => $"new (\"{x.DDB.Placeholder}\", {x.DDB.AttributeNameLiteral})"))} }};";
+            yield return $"internal {AccessedNames} {UsedNames}() => {Constants.DynamoDBGenerator.AttributeValueUtilityFactory.UsedNames}({MarshallerOptions.PlaceholdersReference}, {Names});";
+            yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => {UsedNames}();";
+        }
 
         yield return $@"public override string ToString() => {self} ?? throw new global::System.NotSupportedException(""The whole item cannot be used in an expression. Use its members instead."");";
     }

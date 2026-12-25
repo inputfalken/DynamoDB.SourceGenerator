@@ -267,18 +267,6 @@ public sealed class MarshallerOptions
 
     private static string? EnumNumberType(ITypeSymbol enumType) => (enumType as INamedTypeSymbol)?.EnumUnderlyingType?.ToDisplayString();
 
-    private static string ReadEnumNumber(TypeIdentifier enumType, string number)
-    {
-        // Earlier versions saved large `uint` values as negative numbers.
-        var fallback = enumType.TypeSymbol is INamedTypeSymbol { EnumUnderlyingType.SpecialType: SpecialType.System_UInt32 }
-            ? $"{TryParse("int", "negative")} ? unchecked(({enumType.UnannotatedString}?) negative) : null"
-            : "null";
-
-        return $"({TryParse(EnumNumberType(enumType.TypeSymbol), "e")} ? ({enumType.UnannotatedString}?) e : {fallback})";
-
-        string TryParse(string? type, string result) => $"{type}.TryParse({number}, global::System.Globalization.CultureInfo.InvariantCulture, out var {result})";
-    }
-
     private string? ConverterOrNull(TypeIdentifier type)
     {
         if (Converters.TryGetValue(type.TypeSymbol, out var converter) is false)
@@ -303,16 +291,14 @@ public sealed class MarshallerOptions
 
         if (typeSymbol.TypeKind is TypeKind.Enum)
         {
-            var assignment = _enumStrategy switch
+            return _enumStrategy switch
             {
-                ConversionStrategy.Number => $"N = (({EnumNumberType(typeSymbol)}){elementParam}).ToString(global::System.Globalization.CultureInfo.InvariantCulture)",
-                ConversionStrategy.Name or ConversionStrategy.NameCI => $"S = {elementParam}.ToString()",
-                ConversionStrategy.LowerCase => $"S = {elementParam}.ToString().ToLowerInvariant()",
-                ConversionStrategy.UpperCase => $"S = {elementParam}.ToString().ToUpperInvariant()",
+                ConversionStrategy.Number => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.FromNumber}(({EnumNumberType(typeSymbol)}){elementParam})",
+                ConversionStrategy.Name or ConversionStrategy.NameCI => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString() }}",
+                ConversionStrategy.LowerCase => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString().ToLowerInvariant() }}",
+                ConversionStrategy.UpperCase => $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ S = {elementParam}.ToString().ToUpperInvariant() }}",
                 _ => throw new NotSupportedException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
-
-            return $"new {Constants.AWSSDKDynamoDBv2.AttributeValue} {{ {assignment} }}";
         }
         
         return null;
@@ -327,12 +313,12 @@ public sealed class MarshallerOptions
         {
             return _enumStrategy switch 
             {
-                ConversionStrategy.Number => ReadEnumNumber(typeIdentifier, $"{attributeValueParam}.N"),
-                ConversionStrategy.Name => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, false, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                ConversionStrategy.Number => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.ToEnumFromNumber}<{typeIdentifier.UnannotatedString}, {EnumNumberType(typeIdentifier.TypeSymbol)}>({attributeValueParam})",
+                ConversionStrategy.Name => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.ToEnumFromName}<{typeIdentifier.UnannotatedString}>({attributeValueParam}, false)",
                 ConversionStrategy.NameCI 
                     or ConversionStrategy.LowerCase 
                     or ConversionStrategy.UpperCase 
-                    => $"(global::System.Enum.TryParse<{typeIdentifier.UnannotatedString}>({attributeValueParam}.S, true, out var e) ? ({typeIdentifier.UnannotatedString}?) e : null)",
+                    => $"{Constants.DynamoDBGenerator.AttributeValueUtilityFactory.ToEnumFromName}<{typeIdentifier.UnannotatedString}>({attributeValueParam}, true)",
                 _ => throw new NotSupportedException($"'{_enumStrategy}' is not a value of EnumConversion")
             };
         }
