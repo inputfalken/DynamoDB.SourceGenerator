@@ -25,6 +25,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Configuration", "samples\Co
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Initialisation", "samples\Initialisation\Initialisation.csproj", "{45EFE13E-1606-4968-8628-F26184F51462}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DynamoDBGenerator.SourceGenerator.Package", "src\DynamoDBGenerator.SourceGenerator.Package\DynamoDBGenerator.SourceGenerator.Package.csproj", "{C16031F2-B25E-420E-8189-B7B5931B59A0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -63,6 +65,10 @@ Global
 		{45EFE13E-1606-4968-8628-F26184F51462}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{45EFE13E-1606-4968-8628-F26184F51462}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{45EFE13E-1606-4968-8628-F26184F51462}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C16031F2-B25E-420E-8189-B7B5931B59A0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C16031F2-B25E-420E-8189-B7B5931B59A0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C16031F2-B25E-420E-8189-B7B5931B59A0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C16031F2-B25E-420E-8189-B7B5931B59A0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{D8EABA41-D014-49BD-B109-54829DB835E7} = {E84C4630-5241-4FAA-8F86-964AB25A2C6F}
@@ -73,5 +79,6 @@ Global
 		{0E92C22E-576E-4EC0-909F-B4F777A11B28} = {BFE1E1F9-5DCC-4C59-B308-BB2BFB94787B}
 		{ABB3B374-4D5E-4DCF-9460-C7EEF4EA5A3C} = {BFE1E1F9-5DCC-4C59-B308-BB2BFB94787B}
 		{45EFE13E-1606-4968-8628-F26184F51462} = {BFE1E1F9-5DCC-4C59-B308-BB2BFB94787B}
+		{C16031F2-B25E-420E-8189-B7B5931B59A0} = {11F1D954-39EC-4EDD-9460-04FCC216E97A}
 	EndGlobalSection
 EndGlobal

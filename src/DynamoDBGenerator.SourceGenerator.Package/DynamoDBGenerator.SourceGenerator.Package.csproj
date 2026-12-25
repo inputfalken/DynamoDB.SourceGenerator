@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <IsPackable>true</IsPackable>
+        <PackageId>DynamoDBGenerator.SourceGenerator</PackageId>
+        <PackageVersion>0.0.0</PackageVersion>
+        <Title>DynamoDBGenerator.SourceGenerator</Title>
+        <Authors>Robert Andersson</Authors>
+        <Description>No longer needed, because the source generator is now part of the DynamoDBGenerator package. Install DynamoDBGenerator instead.</Description>
+        <Copyright>Robert Andersson</Copyright>
+        <PackageProjectUrl>https://github.com/inputfalken/DynamoDB.SourceGenerator</PackageProjectUrl>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <RepositoryUrl>https://github.com/inputfalken/DynamoDB.SourceGenerator</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\DynamoDBGenerator\DynamoDBGenerator.csproj" PrivateAssets="none"/>
+        <None Include="_._" Pack="true" PackagePath="lib/$(TargetFramework)"/>
+    </ItemGroup>
+
+</Project>

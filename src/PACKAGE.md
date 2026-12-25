@@ -1,10 +1,9 @@
 **Use the low-level DynamoDB client without writing the mapping code by hand.**
 
-Requires .NET 10. Install both packages:
+Requires .NET 10. Install the package:
 
 ```shell
 dotnet add package DynamoDBGenerator
-dotnet add package DynamoDBGenerator.SourceGenerator
 ```
 
 Add `[DynamoDBMarshaller]` to a type, and a C# source generator writes the code at compile time:
