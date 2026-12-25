@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: 0.0.0
+  VERSION: 0.0.0-ci
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -41,6 +41,8 @@ jobs:
       run: dotnet test --configuration Release --no-build --verbosity normal
     - name: pack nuget packages
       run: dotnet pack --configuration Release --output nupkgs --no-restore --no-build --verbosity normal /p:PackageVersion=$VERSION
+    - name: Test package
+      run: dotnet run tests/PackageTest.cs -p:PackageVersion=$VERSION
     - name: upload packages
       if: github.ref_type == 'tag'
       uses: actions/upload-artifact@v7
