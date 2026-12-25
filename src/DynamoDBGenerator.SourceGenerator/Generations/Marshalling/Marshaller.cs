@@ -79,7 +79,7 @@ internal static partial class Marshaller
                     or SingleGeneric.SupportedType.IEnumerable
                     or SingleGeneric.SupportedType.ICollection => FromElements(AttributeValueUtilityFactory.FromEnumerable, x.T),
                 SingleGeneric.SupportedType.Set when x.T.TypeSymbol.SpecialType is SpecialType.System_String
-                    => $"{(x.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableStringSet : AttributeValueUtilityFactory.FromStringSet)}({ParamReference}, {DataMember})",
+                    => $"{AttributeValueUtilityFactory.FromStringSet}({ParamReference}, {DataMember})",
                 SingleGeneric.SupportedType.Set when x.T.IsNumeric
                     => $"{(x.T.IsSupposedToBeNull ? AttributeValueUtilityFactory.FromNullableNumberSet : AttributeValueUtilityFactory.FromNumberSet)}({ParamReference}, {DataMember})",
                 SingleGeneric.SupportedType.Set => throw new NotSupportedException($"'{x.TypeSymbol.ToDisplayString()}' is not supported, its elements must be strings or numbers"),

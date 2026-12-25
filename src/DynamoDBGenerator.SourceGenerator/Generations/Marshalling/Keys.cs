@@ -64,7 +64,7 @@ internal static partial class Marshaller
         {
             { Length: 1 } => CreateAssignment(validateReference, keyReference, dataMembers[0], options),
             { Length: 0 } => $"if ({validateReference})".CreateScope(
-                $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\", {keyReference});"),
+                $"throw {ExceptionHelper.KeysValueWithNoCorrespondenceMethod}(\"{keyReference}\");"),
             _ => $"if ({validateReference})".CreateScope($"throw {ExceptionHelper.KeyHasSeveralAttributesExceptionMethod}(index, \"{keyReference}\");")
         };
 

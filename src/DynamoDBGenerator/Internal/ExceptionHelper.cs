@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Globalization;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Exceptions;
@@ -83,26 +82,14 @@ public static class ExceptionHelper
         return new DynamoDBMarshallingException(memberName, $"Argument '{argumentName}' must have the type '{expectedType}', but has the type '{value.GetType()}'.");
     }
 
-    public static InvalidOperationException KeysValueWithNoCorrespondence(string argumentName, object? value)
+    public static InvalidOperationException KeysValueWithNoCorrespondence(string argumentName)
     {
         return new InvalidOperationException($"Argument '{argumentName}' cannot be used, because no data member has the attribute for that key.");
-    }
-
-    // Only called by code that 2.x generated.
-    public static InvalidOperationException MissingDynamoDBAttribute(object? pkReference, object? rkReference)
-    {
-        return KeysValueWithNoCorrespondence("rangeKey", rkReference);
     }
 
     public static InvalidOperationException NoDynamoDBAttributes(string typeName)
     {
         return new InvalidOperationException($"Keys cannot be created for '{typeName}', because no data member has [DynamoDBHashKey]. Keys of indexes need it too.");
-    }
-
-    // Only called by code that 2.x generated.
-    public static Exception ShouldNeverHappen()
-    {
-        return new UnreachableException("The generated code reached a state that should not be possible.");
     }
 
     public static ArgumentOutOfRangeException MissMatchedIndex(string paramName, string value)

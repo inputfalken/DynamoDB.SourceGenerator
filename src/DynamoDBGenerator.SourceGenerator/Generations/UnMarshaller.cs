@@ -203,7 +203,7 @@ public static class UnMarshaller
                 .ToConversion(element);
 
         CodeFactory ToSet(string elementKind, string attribute, TypeIdentifier element, string? typeArgument) =>
-            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{typeIdentifier.TypeSymbol.Name}{typeArgument}({ReadCollection(attribute)}, {DataMember})")
+            Method($"{AttributeValueUtilityFactory.ClassName}.To{(element.IsSupposedToBeNull ? "Nullable" : null)}{elementKind}{(typeIdentifier.TypeSymbol.Name is "SortedSet" ? "SortedSet" : "HashSet")}{typeArgument}({ReadCollection(attribute)}, {DataMember})")
                 .ToConversion();
     }
 

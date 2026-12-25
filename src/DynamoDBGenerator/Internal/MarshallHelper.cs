@@ -24,7 +24,7 @@ public static class MarshallHelper
 
     [return: NotNullIfNotNull(nameof(dict))]
     public static AttributeValue? ToAttributeValue(
-        [NotNullIfNotNull(nameof(dict))] Dictionary<string, AttributeValue>? dict
+        Dictionary<string, AttributeValue>? dict
     )
     {
         return dict is null
@@ -164,9 +164,7 @@ public static class MarshallHelper
         return new AttributeValue { NS = EnsureNotEmpty(list, dataMember) };
     }
 
-    public static AttributeValue FromStringSet(IEnumerable<string> strings, string? dataMember) => FromNullableStringSet(strings, dataMember);
-
-    public static AttributeValue FromNullableStringSet(IEnumerable<string?> strings, string? dataMember)
+    public static AttributeValue FromStringSet(IEnumerable<string?> strings, string? dataMember)
     {
         var list = CreateSetList(strings);
         foreach (var @string in strings)
@@ -254,29 +252,9 @@ public static class MarshallHelper
             : throw ExceptionHelper.NotReadable(ExceptionHelper.UnknownElementOf(dataMember));
     }
 
-    public static ISet<string> ToStringISet(List<string> ss, string? dataMember)
-    {
-        return ToStringHashSet(ss, dataMember);
-    }
-
-    public static IReadOnlySet<string> ToStringIReadOnlySet(List<string> ss, string? dataMember)
-    {
-        return ToStringHashSet(ss, dataMember);
-    }
-
     public static HashSet<string> ToStringHashSet(List<string> ss, string? dataMember)
     {
         return ToStringSet(ss, new HashSet<string>(ss.Count), dataMember);
-    }
-
-    public static ISet<string?> ToNullableStringISet(List<string?> ss, string? _)
-    {
-        return new HashSet<string?>(ss);
-    }
-
-    public static IReadOnlySet<string?> ToNullableStringIReadOnlySet(List<string?> ss, string? _)
-    {
-        return new HashSet<string?>(ss);
     }
 
     public static HashSet<string?> ToNullableStringHashSet(List<string?> ss, string? _)
@@ -294,18 +272,6 @@ public static class MarshallHelper
         return ToStringSet(ss, new SortedSet<string>(StringComparer.Ordinal), dataMember);
     }
 
-    public static ISet<TNumber> ToNumberISet<TNumber>(List<string> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNumberHashSet<TNumber>(ns, dataMember);
-    }
-
-    public static IReadOnlySet<TNumber> ToNumberIReadOnlySet<TNumber>(List<string> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNumberHashSet<TNumber>(ns, dataMember);
-    }
-
     public static HashSet<TNumber> ToNumberHashSet<TNumber>(List<string> ss, string? dataMember)
         where TNumber : struct, INumber<TNumber>
     {
@@ -316,18 +282,6 @@ public static class MarshallHelper
         where TNumber : struct, INumber<TNumber>
     {
         return ToNumberSet<TNumber, SortedSet<TNumber>>(ns, [], dataMember);
-    }
-
-    public static ISet<TNumber?> ToNullableNumberISet<TNumber>(List<string?> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNullableNumberHashSet<TNumber>(ns, dataMember);
-    }
-
-    public static IReadOnlySet<TNumber?> ToNullableNumberIReadOnlySet<TNumber>(List<string?> ns, string? dataMember)
-        where TNumber : struct, INumber<TNumber>
-    {
-        return ToNullableNumberHashSet<TNumber>(ns, dataMember);
     }
 
     public static HashSet<TNumber?> ToNullableNumberHashSet<TNumber>(List<string?> ns, string? dataMember)
@@ -461,17 +415,6 @@ public static class MarshallHelper
             elements.Add(Convert(span[i], argument, dataMember, i, resultSelector));
 
         return elements;
-    }
-
-    // Only called by code that 2.x generated.
-    public static IEnumerable<TResult> ToEnumerable<TResult, TArgument>(
-        List<AttributeValue> attributeValues,
-        TArgument argument,
-        string? dataMember,
-        Func<AttributeValue, TArgument, string?, TResult> resultSelector
-    )
-    {
-        return ToArray(attributeValues, argument, dataMember, resultSelector);
     }
 
     public static TResult[] ToArray<TResult, TArgument>(
