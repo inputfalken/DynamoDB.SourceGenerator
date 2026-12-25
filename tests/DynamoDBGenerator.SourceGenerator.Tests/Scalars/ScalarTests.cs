@@ -79,10 +79,16 @@ public sealed class ScalarTests
         ContainerRows.Unreadable(Scalar.String, new() { N = "1" }),
         ContainerRows.Unreadable(Scalar.Guid, new() { S = "x" }),
         ContainerRows.Unreadable(Scalar.MemoryStream, new() { S = "x" }),
+        ContainerRows.Unreadable(Scalar.DateOnly, new() { N = "1" }),
         ContainerRows.Unreadable(Scalar.DateOnly, new() { S = "2023-13-01" }),
+        ContainerRows.Unreadable(Scalar.TimeOnly, new() { N = "1" }),
         ContainerRows.Unreadable(Scalar.TimeOnly, new() { S = "25:00:00" }),
+        ContainerRows.Unreadable(Scalar.DateTime, new() { N = "1" }),
         ContainerRows.Unreadable(Scalar.DateTime, new() { S = "x" }),
+        ContainerRows.Unreadable(Scalar.DateTime, new() { S = "2023-12-31T10:00:00.0000000+05:75" }),
+        ContainerRows.Unreadable(Scalar.DateTimeOffset, new() { N = "1" }),
         ContainerRows.Unreadable(Scalar.DateTimeOffset, new() { S = "x" }),
+        ContainerRows.Unreadable(Scalar.DateTimeOffset, new() { S = "2023-12-31T10:00:00.0000000+05:75" }),
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { N = "1" }),
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { S = "" }),
         ContainerRows.Unreadable(Scalar.TimeSpan, new() { S = "x" }),
@@ -163,6 +169,15 @@ public sealed class ScalarTests
     public void Unmarshall_DateTimeOffset_KeepsOffset() =>
         Scalar.DateTimeOffset.Unmarshall(new() { ["Element"] = new() { S = "2026-01-02T03:04:05.0000000+05:30" } }).Element
             .Should().BeExactly(new DateTimeOffset(2026, 1, 2, 3, 4, 5, new TimeSpan(5, 30, 0)));
+
+    [Fact]
+    public void Unmarshall_DateTimeOffsetWithoutOffset_IsReadAsLocal() =>
+        Scalar.DateTimeOffset.Unmarshall(new() { ["Element"] = new() { S = "2026-01-02T03:04:05.0000000" } }).Element
+            .Should().BeExactly(new DateTimeOffset(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Local)));
+
+    [Fact]
+    public void Unmarshall_DateOnlyInOtherFormat_ReadsValue() =>
+        Scalar.DateOnly.Unmarshall(new() { ["Element"] = new() { S = "2023/12/08" } }).Element.Should().Be(new DateOnly(2023, 12, 8));
 
     [Fact]
     public void Unmarshall_TimeSpanInDotNetFormat_ReadsValue() =>
