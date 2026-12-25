@@ -32,12 +32,6 @@ public static class MarshallHelper
         _ => new AttributeValue { M = dict }
     };
 
-    public static void SetIfNotNull(Dictionary<string, AttributeValue> attributeValues, string attributeName, AttributeValue? attributeValue)
-    {
-        if (attributeValue is not null)
-            attributeValues[attributeName] = attributeValue;
-    }
-
     private static TResult Convert<T, TArgument, TPosition, TResult>(
         T element,
         TArgument argument,

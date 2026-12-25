@@ -18,7 +18,7 @@ internal static partial class Marshaller
     private static CodeFactory CreateDictionaryMethod(TypeIdentifier typeIdentifier, MarshallerOptions options)
     {
         var properties = options.GetDynamoDbProperties(typeIdentifier.TypeSymbol)
-            .Select(x =>
+            .Select((x, i) =>
             {
                 if (options.IsReadable(x.DataMember) is false)
                     throw new NotSupportedException($"'{x.DataMember.Name}' in '{typeIdentifier.TypeSymbol.ToDisplayString()}' has no getter that can be used, add one or ignore the member");
@@ -28,7 +28,7 @@ internal static partial class Marshaller
                 var marshallerInvocation = InvokeMarshallerMethod(x.DataMember.TypeIdentifier, accessPattern, $"\"{x.DataMember.Name}\"", options);
 
                 var assignment = x.DataMember.TypeIdentifier.IsSupposedToBeNull
-                    ? $"{AttributeValueUtilityFactory.SetIfNotNull}({DictionaryReference}, {x.AttributeNameLiteral}, {marshallerInvocation});"
+                    ? $"if ({marshallerInvocation} is {{ }} value{i}) {DictionaryReference}[{x.AttributeNameLiteral}] = value{i};"
                     : $"{DictionaryReference}[{x.AttributeNameLiteral}] = {marshallerInvocation};";
 
                 return (

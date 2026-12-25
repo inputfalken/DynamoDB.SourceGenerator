@@ -98,7 +98,6 @@ internal static class Constants
             public const string GetMapOrNull = $"{ClassName}.GetMapOrNull";
             public const string IsNullOrEmpty = $"{ClassName}.IsNullOrEmpty";
             public const string GetMap = $"{ClassName}.GetMap";
-            public const string SetIfNotNull = $"{ClassName}.SetIfNotNull";
             public const string UsedNames = $"{ClassName}.UsedNames";
             public const string ValuesOfNull = $"{ClassName}.ValuesOfNull";
             public const string FromNumber = $"{ClassName}.FromNumber";
