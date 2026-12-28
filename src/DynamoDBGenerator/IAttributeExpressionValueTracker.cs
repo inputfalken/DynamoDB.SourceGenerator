@@ -7,6 +7,7 @@ namespace DynamoDBGenerator;
 /// </summary>
 /// <remarks>
 /// Using a property, or the tracker itself for the whole argument, in a string gives its placeholder, such as <c>:p1</c>.
+/// Do not implement this interface yourself. It is meant to be implemented by the source generator.
 /// </remarks>
 /// <typeparam name="TArgument">The type that holds the values.</typeparam>
 public interface IAttributeExpressionValueTracker<in TArgument>

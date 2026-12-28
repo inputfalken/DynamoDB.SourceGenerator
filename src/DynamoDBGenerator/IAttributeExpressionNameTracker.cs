@@ -8,6 +8,7 @@ namespace DynamoDBGenerator;
 /// </summary>
 /// <remarks>
 /// Using a property in a string gives its placeholder, such as <c>#Name</c>.
+/// Do not implement this interface yourself. It is meant to be implemented by the source generator.
 /// </remarks>
 public interface IAttributeExpressionNameTracker
 {

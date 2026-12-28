@@ -165,7 +165,7 @@ public sealed partial class NameTrackerTests
     {
         foreach (var (act, key) in ((Func<object?>, string)[])[(() => PartitionKey(new OlderNames()), "PartitionKey"), (() => RangeKey(new OlderNames()), "RangeKey")])
             act.Should().ThrowExactly<NotSupportedException>()
-                .WithMessage($"'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests+OlderNames' does not provide '{key}'. Update DynamoDBGenerator in its project. If it is written by hand, implement '{key}' too.");
+                .WithMessage($"'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests+OlderNames' does not provide '{key}'. Update DynamoDBGenerator in its project.");
     }
 
     private static string? RangeKey<T>(T names) where T : IAttributeExpressionNameTracker => names.RangeKey;

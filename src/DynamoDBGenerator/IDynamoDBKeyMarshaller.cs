@@ -5,6 +5,9 @@ namespace DynamoDBGenerator;
 /// <summary>
 /// Creates the key of a table or an index, for example to get, update or delete an item.
 /// </summary>
+/// <remarks>
+/// Do not implement this interface yourself. It is meant to be implemented by the source generator.
+/// </remarks>
 /// <example>
 ///     <code>
 ///         [DynamoDBMarshaller]
@@ -51,6 +54,7 @@ public interface IDynamoDBKeyMarshaller
 /// <remarks>
 /// The methods throw an <see cref="System.ArgumentOutOfRangeException"/> when no index has the name <see cref="Index"/>,
 /// and a <see cref="System.NotSupportedException"/> when the requested part of the key has several attributes.
+/// Do not implement this interface yourself. It is meant to be implemented by the source generator.
 /// </remarks>
 public interface IDynamoDBIndexKeyMarshaller : IDynamoDBKeyMarshaller
 {
