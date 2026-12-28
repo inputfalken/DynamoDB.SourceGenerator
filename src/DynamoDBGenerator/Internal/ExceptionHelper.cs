@@ -97,7 +97,7 @@ public static class ExceptionHelper
 
     internal static NotSupportedException KeyNotProvided(Type trackerType, [CallerMemberName] string key = "")
     {
-        return new NotSupportedException($"'{trackerType}' does not provide '{key}'. Update DynamoDBGenerator in its project.");
+        return new NotSupportedException($"'{trackerType}' does not provide '{key}', because an older version of DynamoDBGenerator generated it. Update the package in the project of that type.");
     }
 
     public static ArgumentOutOfRangeException MismatchedIndex(string index)
