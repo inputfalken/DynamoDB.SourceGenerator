@@ -66,6 +66,8 @@ internal static class Constants
             public const string AttributeExpressionValueTrackerMethodName = "AttributeExpressionValueTracker";
 
             public const string AttributeExpressionNameTrackerInterfaceAccessedNames = "AccessedNames";
+            public const string AttributeExpressionNameTrackerInterfacePartitionKey = "PartitionKey";
+            public const string AttributeExpressionNameTrackerInterfaceRangeKey = "RangeKey";
             public const string AttributeExpressionValueTrackerAccessedValues = "AccessedValues";
 
             public const string UnmarshalMethodName = "Unmarshall";
@@ -117,6 +119,7 @@ internal static class Constants
             public const string KeyHasSeveralAttributesExceptionMethod = $"{ExceptionHelperClass}.KeyHasSeveralAttributes";
             public const string MismatchedIndexNameExceptionMethod = $"{ExceptionHelperClass}.MismatchedIndex";
             public const string NoDynamoDBKeyAttributesExceptionMethod = $"{ExceptionHelperClass}.NoDynamoDBAttributes";
+            public const string NoPartitionKeyExceptionMethod = $"{ExceptionHelperClass}.NoPartitionKey";
         }
 
 

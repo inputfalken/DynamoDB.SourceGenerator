@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using DynamoDBGenerator.Internal;
 namespace DynamoDBGenerator;
 
 /// <summary>
@@ -15,4 +17,16 @@ public interface IAttributeExpressionNameTracker
     /// </summary>
     /// <returns>Pairs of a placeholder and the attribute name that it stands for.</returns>
     public IEnumerable<KeyValuePair<string, string>> AccessedNames();
+
+    /// <summary>
+    /// Gets the placeholder of the table's partition key, such as <c>#Id</c>, for code that works with any type. It counts as used once it is read.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The type has no partition key, or its tracker does not provide it, for example because an older version generated it.</exception>
+    public string PartitionKey => throw ExceptionHelper.KeyNotProvided(GetType());
+
+    /// <summary>
+    /// Gets the placeholder of the table's range key, such as <c>#Number</c>, or null when the table has none. It counts as used once it is read.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The type has no partition key, or its tracker does not provide the range key, for example because an older version generated it.</exception>
+    public string? RangeKey => throw ExceptionHelper.KeyNotProvided(GetType());
 }

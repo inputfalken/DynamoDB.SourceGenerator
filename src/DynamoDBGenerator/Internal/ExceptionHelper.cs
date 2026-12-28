@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Amazon.DynamoDBv2.Model;
 using DynamoDBGenerator.Exceptions;
 namespace DynamoDBGenerator.Internal;
@@ -87,6 +88,16 @@ public static class ExceptionHelper
     public static InvalidOperationException NoDynamoDBAttributes(string typeName)
     {
         return new InvalidOperationException($"Keys cannot be created for '{typeName}', because no data member has [DynamoDBHashKey]. Keys of indexes need it too.");
+    }
+
+    public static InvalidOperationException NoPartitionKey(string typeName)
+    {
+        return new InvalidOperationException($"'{typeName}' has no partition key. Add [DynamoDBHashKey] to the data member that is the partition key of the table.");
+    }
+
+    internal static InvalidOperationException KeyNotProvided(Type trackerType, [CallerMemberName] string key = "")
+    {
+        return new InvalidOperationException($"'{trackerType}' does not provide '{key}'. If it is generated, build its project with DynamoDBGenerator 3.1.0 or later. If it is written by hand, implement '{key}'.");
     }
 
     public static ArgumentOutOfRangeException MismatchedIndex(string index)
