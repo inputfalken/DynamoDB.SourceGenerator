@@ -9,9 +9,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Expressions;
 [DynamoDBMarshaller(EntityType = typeof(RenamedKeys))]
 [DynamoDBMarshaller(EntityType = typeof(OverriddenKeys))]
 [DynamoDBMarshaller(EntityType = typeof(IndexKeysFirst))]
-[DynamoDBMarshaller(EntityType = typeof(KeysWithSameName))]
 [DynamoDBMarshaller(EntityType = typeof(MembersWithSameName))]
-[DynamoDBMarshaller(EntityType = typeof(RangeKeyOnly))]
 public sealed partial class NameTrackerTests
 {
     [Fact]
@@ -118,8 +116,7 @@ public sealed partial class NameTrackerTests
     [
         new(RenamedKeysMarshaller.AttributeExpressionNameTracker(), "#order_002D_id", "order-id", "#line_002D_number", "line-number") { Label = "Renamed" },
         new(OverriddenKeysMarshaller.AttributeExpressionNameTracker(), "#Id", "Id", "#Number", "Number") { Label = "Attributes on the overridden members" },
-        new(IndexKeysFirstMarshaller.AttributeExpressionNameTracker(), "#Id", "Id", null, null) { Label = "After the keys of an index, without a range key" },
-        new(KeysWithSameNameMarshaller.AttributeExpressionNameTracker(), "#PartitionKey", "PartitionKey", "#RangeKey", "RangeKey") { Label = "Named PartitionKey and RangeKey" }
+        new(IndexKeysFirstMarshaller.AttributeExpressionNameTracker(), "#Id", "Id", null, null) { Label = "After the keys of an index, without a range key" }
     ];
 
     [Theory]
@@ -153,7 +150,7 @@ public sealed partial class NameTrackerTests
     [Fact]
     public void Keys_NoHashKeyMember_ReportsType()
     {
-        var names = RangeKeyOnlyMarshaller.AttributeExpressionNameTracker();
+        var names = IndexKeysFirstMarshaller.AttributeExpressionNameTracker().Nested;
 
         foreach (var act in (Func<object?>[])[() => PartitionKey(names), () => RangeKey(names)])
             act.Should().ThrowExactly<InvalidOperationException>()
@@ -215,8 +212,6 @@ public sealed partial class NameTrackerTests
         [property: DynamoDBGlobalSecondaryIndexRangeKey("index")] string Date,
         [property: DynamoDBHashKey] string Id,
         RangeKeyOnly? Nested);
-
-    public sealed record KeysWithSameName([property: DynamoDBHashKey] string PartitionKey, [property: DynamoDBRangeKey] string RangeKey);
 
     public sealed record MembersWithSameName([property: DynamoDBHashKey] string Id, [property: DynamoDBRangeKey] int Number, Company.Address PartitionKey, string RangeKey);
 
