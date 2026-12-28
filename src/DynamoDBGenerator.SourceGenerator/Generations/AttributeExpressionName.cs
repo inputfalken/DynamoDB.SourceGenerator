@@ -19,6 +19,7 @@ public static class AttributeExpressionName
     private static IEnumerable<string> TypeContent(
         (bool IsUnknown, DynamoDbDataMember DDB, string Field)[] dataMembers,
         string structName,
+        TypeIdentifier typeIdentifier,
         MarshallerOptions options)
     {
         const string self = "___this___";
@@ -52,7 +53,16 @@ public static class AttributeExpressionName
             yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => {UsedNames}();";
         }
 
+        var partitionKey = KeyOrNull(Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
+        var rangeKey = KeyOrNull(Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey) ?? "null";
+        var noPartitionKey = $"throw {Constants.DynamoDBGenerator.ExceptionHelper.NoPartitionKeyExceptionMethod}(\"{typeIdentifier.TypeSymbol.ToDisplayString().TrimEnd('?')}\")";
+        yield return $"string {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfacePartitionKey} => {partitionKey ?? noPartitionKey};";
+        yield return $"string? {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceRangeKey} => {(partitionKey is null ? noPartitionKey : rangeKey)};";
+
         yield return $@"public override string ToString() => {self} ?? throw new global::System.NotSupportedException(""The whole item cannot be used in an expression. Use its members instead."");";
+
+        string? KeyOrNull(string attribute) =>
+            dataMembers.FirstOrDefault(x => x.IsUnknown is false && x.DDB.HasAttribute(attribute)).DDB?.DataMember.NameAsIdentifier;
     }
 
     private static string ExpressionName(string parent, DynamoDbDataMember dataMember) =>
@@ -75,7 +85,7 @@ public static class AttributeExpressionName
 
         var @class =
             $"public readonly struct {structName} : {AttributeExpressionNameTrackerInterface}".CreateScope(
-                TypeContent(dataMembers, structName, options));
+                TypeContent(dataMembers, structName, typeIdentifier, options));
         return new CodeFactory(@class, dataMembers.Where(x => x.IsUnknown).Select(x => x.DDB.DataMember.TypeIdentifier));
     }
 

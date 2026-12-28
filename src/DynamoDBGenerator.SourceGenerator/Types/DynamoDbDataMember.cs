@@ -95,6 +95,8 @@ public sealed class DynamoDbDataMember
     /// <inheritdoc cref="Types.DataMember" />
     public DataMember DataMember { get; }
 
+    public bool HasAttribute(string name) => _attributes.Any(x => x.AttributeClass?.Name == name);
+
     private readonly IReadOnlyList<AttributeData> _attributes;
 
 

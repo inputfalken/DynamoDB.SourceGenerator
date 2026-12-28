@@ -20,6 +20,7 @@ public sealed class SupportedTypeTests
     [InlineData("[DynamoDBHashKey] public MyEnum? Key { get; set; } [DynamoDBRangeKey] public System.IO.MemoryStream Range { get; set; }", Label = "Nullable enum and binary keys")]
     [InlineData("[DynamoDBHashKey] public Version Key { get; set; } [DynamoDBRangeKey] public bool Range { get; set; }", Label = "Keys with custom converters")]
     [InlineData("public KeyAttributes Value { get; set; }", Label = "Key attributes of a nested type")]
+    [InlineData("public ObjectKey Value { get; set; }", Label = "Object as the key of a nested type")]
     [InlineData("public int Value { internal get; set; }", Label = "Internal getter")]
     [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int? count) => Count = count ?? 1;", Label = "Nullable parameter for a member that is not")]
     [InlineData("public int Count { get; } [DynamoDBMarshallerConstructor] public Host(int number = 1) : this(number, 0) { } Host(int log, int value) => Count = value;", Label = "Optional parameter that another constructor does not store")]
@@ -38,6 +39,7 @@ public sealed class SupportedTypeTests
               public class ReadOnly { public int Count { get; } }
               public enum MyEnum { A }
               public class KeyAttributes { [DynamoDBHashKey] public bool A { get; set; } [DynamoDBHashKey] public List<int> B { get; set; } [DynamoDBLocalSecondaryIndexRangeKey] public string C { get; set; } }
+              public class ObjectKey { [DynamoDBHashKey] public ReadOnly Key { get; set; } }
               public class _1st { public int Count { get; set; } }
               public class Box<T> { public T Value { get; set; } }
               public class A1 { public class A2 { public class A3 { public class A4 { public class A5 { public class A6 { public class A7 { public class A8 { public class A9 { public class A10 { public class A11 { public int Value { get; set; } } } } } } } } } } } }

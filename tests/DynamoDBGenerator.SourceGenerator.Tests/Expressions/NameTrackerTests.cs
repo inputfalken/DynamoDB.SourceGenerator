@@ -6,6 +6,10 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Expressions;
 [DynamoDBMarshaller(EntityType = typeof(Node))]
 [DynamoDBMarshaller(EntityType = typeof(Tuples))]
 [DynamoDBMarshaller(EntityType = typeof(InheritedMember))]
+[DynamoDBMarshaller(EntityType = typeof(RenamedKeys))]
+[DynamoDBMarshaller(EntityType = typeof(OverriddenKeys))]
+[DynamoDBMarshaller(EntityType = typeof(IndexKeysFirst))]
+[DynamoDBMarshaller(EntityType = typeof(MembersWithSameName))]
 public sealed partial class NameTrackerTests
 {
     [Fact]
@@ -108,6 +112,63 @@ public sealed partial class NameTrackerTests
         AccessedNames(names).ToDictionary().Should().BeEquivalentTo(new Dictionary<string, string> { ["#Renamed"] = "Renamed" });
     }
 
+    public static IEnumerable<TheoryDataRow<IAttributeExpressionNameTracker, string, string, string?, string?>> Keys =>
+    [
+        new(RenamedKeysMarshaller.AttributeExpressionNameTracker(), "#order_002D_id", "order-id", "#line_002D_number", "line-number") { Label = "Renamed" },
+        new(OverriddenKeysMarshaller.AttributeExpressionNameTracker(), "#Id", "Id", "#Number", "Number") { Label = "Attributes on the overridden members" },
+        new(IndexKeysFirstMarshaller.AttributeExpressionNameTracker(), "#Id", "Id", null, null) { Label = "After the keys of an index, without a range key" }
+    ];
+
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void Keys_TypeWithHashKey_TracksOnlyTheKeyThatIsRead(IAttributeExpressionNameTracker names, string partitionKey, string partitionKeyName, string? rangeKey, string? rangeKeyName)
+    {
+        names.AccessedNames().Should().BeEmpty();
+
+        names.PartitionKey.Should().Be(partitionKey);
+        names.AccessedNames().ToDictionary().Should().BeEquivalentTo(new Dictionary<string, string> { [partitionKey] = partitionKeyName });
+
+        names.RangeKey.Should().Be(rangeKey);
+        names.AccessedNames().Select(x => x.Value).Should().BeEquivalentTo(((string?[])[partitionKeyName, rangeKeyName]).OfType<string>(), x => x.WithoutStrictOrdering());
+    }
+
+    [Fact]
+    public void Keys_OtherMembersWithSameName_KeepsBoth()
+    {
+        var names = MembersWithSameNameMarshaller.AttributeExpressionNameTracker();
+
+        names.PartitionKey.Street.Should().Be("#PartitionKey.#Street");
+        names.RangeKey.Should().Be("#RangeKey");
+        PartitionKey(names).Should().Be("#Id");
+        RangeKey(names).Should().Be("#Number");
+    }
+
+    [Fact]
+    public void Keys_GeneratedType_AreOnlyVisibleThroughInterface() =>
+        typeof(RenamedKeysNames).GetProperties().Select(x => x.Name).Should().BeEquivalentTo(["Number", "Id"]);
+
+    [Fact]
+    public void Keys_NoHashKeyMember_ReportsType()
+    {
+        var names = IndexKeysFirstMarshaller.AttributeExpressionNameTracker().Nested;
+
+        foreach (var act in (Func<object?>[])[() => PartitionKey(names), () => RangeKey(names)])
+            act.Should().ThrowExactly<InvalidOperationException>()
+                .WithMessage("'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests.RangeKeyOnly' has no partition key, because no data member has [DynamoDBHashKey].");
+    }
+
+    [Fact]
+    public void Keys_TrackerWithoutImplementation_ReportsTrackerAndKey()
+    {
+        foreach (var (act, key) in ((Func<object?>, string)[])[(() => PartitionKey(new OlderNames()), "PartitionKey"), (() => RangeKey(new OlderNames()), "RangeKey")])
+            act.Should().ThrowExactly<NotSupportedException>()
+                .WithMessage($"'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests+OlderNames' does not provide '{key}', because an older version of DynamoDBGenerator generated it. Update the package in the project of that type.");
+    }
+
+    private static string? RangeKey<T>(T names) where T : IAttributeExpressionNameTracker => names.RangeKey;
+
+    private static string PartitionKey<T>(T names) where T : IAttributeExpressionNameTracker => names.PartitionKey;
+
     private static IEnumerable<KeyValuePair<string, string>> AccessedNames(IAttributeExpressionNameTracker names) => names.AccessedNames();
 
     public sealed record Company(Company.Person Owner, Company.Person Contact)
@@ -128,4 +189,36 @@ public sealed partial class NameTrackerTests
     }
 
     public sealed class InheritedMember : NamedMember;
+
+    public sealed record RenamedKeys([property: DynamoDBRangeKey("line-number")] int Number, [property: DynamoDBHashKey("order-id")] string Id);
+
+    public class KeysBase
+    {
+        [DynamoDBHashKey]
+        public virtual string? Id { get; set; }
+
+        [DynamoDBRangeKey]
+        public virtual int Number { get; set; }
+    }
+
+    public sealed class OverriddenKeys : KeysBase
+    {
+        public override string? Id { get; set; }
+        public override int Number { get; set; }
+    }
+
+    public sealed record IndexKeysFirst(
+        [property: DynamoDBGlobalSecondaryIndexHashKey("index")] string Status,
+        [property: DynamoDBGlobalSecondaryIndexRangeKey("index")] string Date,
+        [property: DynamoDBHashKey] string Id,
+        RangeKeyOnly? Nested);
+
+    public sealed record MembersWithSameName([property: DynamoDBHashKey] string Id, [property: DynamoDBRangeKey] int Number, Company.Address PartitionKey, string RangeKey);
+
+    public sealed record RangeKeyOnly([property: DynamoDBRangeKey] string Id);
+
+    private readonly struct OlderNames : IAttributeExpressionNameTracker
+    {
+        public IEnumerable<KeyValuePair<string, string>> AccessedNames() => [];
+    }
 }

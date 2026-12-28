@@ -7,6 +7,7 @@ namespace DynamoDBGenerator;
 /// </summary>
 /// <remarks>
 /// Add <see cref="Attributes.DynamoDBMarshallerAttribute"/> to a type to generate an implementation.
+/// Do not implement this interface yourself. It is meant to be implemented by the source generator.
 /// <list type="table">
 ///   <listheader><term>To create</term><description>Use</description></listheader>
 ///   <item><term>Items</term><description><see cref="Marshall"/> and <see cref="Unmarshall"/></description></item>
