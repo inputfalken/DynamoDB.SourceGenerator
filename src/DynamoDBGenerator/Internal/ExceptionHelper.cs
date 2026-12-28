@@ -92,12 +92,12 @@ public static class ExceptionHelper
 
     public static InvalidOperationException NoPartitionKey(string typeName)
     {
-        return new InvalidOperationException($"'{typeName}' has no partition key. Add [DynamoDBHashKey] to the data member that is the partition key of the table.");
+        return new InvalidOperationException($"'{typeName}' has no partition key, because no data member has [DynamoDBHashKey].");
     }
 
-    internal static InvalidOperationException KeyNotProvided(Type trackerType, [CallerMemberName] string key = "")
+    internal static NotSupportedException KeyNotProvided(Type trackerType, [CallerMemberName] string key = "")
     {
-        return new InvalidOperationException($"'{trackerType}' does not provide '{key}'. If it is generated, build its project with DynamoDBGenerator 3.1.0 or later. If it is written by hand, implement '{key}'.");
+        return new NotSupportedException($"'{trackerType}' does not provide '{key}'. Update DynamoDBGenerator in its project. If it is written by hand, implement '{key}' too.");
     }
 
     public static ArgumentOutOfRangeException MismatchedIndex(string index)

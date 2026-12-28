@@ -157,15 +157,15 @@ public sealed partial class NameTrackerTests
 
         foreach (var act in (Func<object?>[])[() => PartitionKey(names), () => RangeKey(names)])
             act.Should().ThrowExactly<InvalidOperationException>()
-                .WithMessage("'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests.RangeKeyOnly' has no partition key. Add [DynamoDBHashKey] to the data member that is the partition key of the table.");
+                .WithMessage("'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests.RangeKeyOnly' has no partition key, because no data member has [DynamoDBHashKey].");
     }
 
     [Fact]
     public void Keys_TrackerWithoutImplementation_ReportsTrackerAndKey()
     {
         foreach (var (act, key) in ((Func<object?>, string)[])[(() => PartitionKey(new OlderNames()), "PartitionKey"), (() => RangeKey(new OlderNames()), "RangeKey")])
-            act.Should().ThrowExactly<InvalidOperationException>()
-                .WithMessage($"'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests+OlderNames' does not provide '{key}'. If it is generated, build its project with DynamoDBGenerator 3.1.0 or later. If it is written by hand, implement '{key}'.");
+            act.Should().ThrowExactly<NotSupportedException>()
+                .WithMessage($"'DynamoDBGenerator.SourceGenerator.Tests.Expressions.NameTrackerTests+OlderNames' does not provide '{key}'. Update DynamoDBGenerator in its project. If it is written by hand, implement '{key}' too.");
     }
 
     private static string? RangeKey<T>(T names) where T : IAttributeExpressionNameTracker => names.RangeKey;
@@ -213,7 +213,8 @@ public sealed partial class NameTrackerTests
     public sealed record IndexKeysFirst(
         [property: DynamoDBGlobalSecondaryIndexHashKey("index")] string Status,
         [property: DynamoDBGlobalSecondaryIndexRangeKey("index")] string Date,
-        [property: DynamoDBHashKey] string Id);
+        [property: DynamoDBHashKey] string Id,
+        RangeKeyOnly? Nested);
 
     public sealed record KeysWithSameName([property: DynamoDBHashKey] string PartitionKey, [property: DynamoDBRangeKey] string RangeKey);
 

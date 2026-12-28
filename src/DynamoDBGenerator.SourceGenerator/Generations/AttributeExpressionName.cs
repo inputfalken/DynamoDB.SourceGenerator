@@ -53,10 +53,9 @@ public static class AttributeExpressionName
             yield return $"{AccessedNames} {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceAccessedNames}() => {UsedNames}();";
         }
 
-        // Not GetKeySchemas, because it throws for invalid keys and those of nested types have no effect.
         var partitionKey = KeyOrNull(Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBHashKey);
         var rangeKey = KeyOrNull(Constants.AWSSDKDynamoDBv2.Attribute.DynamoDBRangeKey) ?? "null";
-        var noPartitionKey = $"throw {Constants.DynamoDBGenerator.ExceptionHelper.NoPartitionKeyExceptionMethod}(\"{typeIdentifier.TypeSymbol}\")";
+        var noPartitionKey = $"throw {Constants.DynamoDBGenerator.ExceptionHelper.NoPartitionKeyExceptionMethod}(\"{typeIdentifier.TypeSymbol.ToDisplayString().TrimEnd('?')}\")";
         yield return $"string {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfacePartitionKey} => {partitionKey ?? noPartitionKey};";
         yield return $"string? {AttributeExpressionNameTrackerInterface}.{AttributeExpressionNameTrackerInterfaceRangeKey} => {(partitionKey is null ? noPartitionKey : rangeKey)};";
 

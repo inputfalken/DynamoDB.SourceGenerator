@@ -111,6 +111,7 @@ namespace DynamoDBGenerator.SourceGenerator.Tests.Names
     {
         public Nested? entity { get; set; }
         public Nested? @class { get; set; }
+        [DynamoDBHashKey]
         public string? @event { get; set; }
         public (string? @new, string? other) Tuple { get; set; }
 
