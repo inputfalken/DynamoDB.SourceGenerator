@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798212475710,
+  "lastUpdate": 1798502487451,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Comparison Marshalling": [
@@ -7488,6 +7488,102 @@ window.BENCHMARK_DATA = {
             "value": 194801.8579450335,
             "unit": "ns",
             "range": "± 996.2323151351995"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "631e7937f035eacdfa379565fc9fb1704f1a23ad",
+          "message": "Let generic code use the partition and range key in expressions (#290)\n\n* Let generic code use the partition and range key in expressions\n\n* Make the errors for missing keys clearer\n\n* Tell consumers not to implement the generated interfaces\n\n* Remove redundant parts from the key tests\n\n* Say why a tracker does not provide a key",
+          "timestamp": "2026-12-29T00:56:29+01:00",
+          "tree_id": "0b2bf36487ab77107f830ecba76feecbef1119ce",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/631e7937f035eacdfa379565fc9fb1704f1a23ad"
+        },
+        "date": 1798502486563,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Person_DTO",
+            "value": 642.1592258453369,
+            "unit": "ns",
+            "range": "± 4.3593124638449625"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Unmarshall_Person_DTO",
+            "value": 601.2910846710205,
+            "unit": "ns",
+            "range": "± 3.386698291714565"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Person_DTO",
+            "value": 7676.827705383301,
+            "unit": "ns",
+            "range": "± 147.35181356095353"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Person_DTO",
+            "value": 647.6256537119548,
+            "unit": "ns",
+            "range": "± 6.301233430803719"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Marshall_Person_DTO",
+            "value": 563.5764556612287,
+            "unit": "ns",
+            "range": "± 3.5432964441703803"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Person_DTO",
+            "value": 6944.420246839523,
+            "unit": "ns",
+            "range": "± 211.0904918562108"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Unmarshall_Large_Person_DTO",
+            "value": 17661.04425048828,
+            "unit": "ns",
+            "range": "± 68.88841572267866"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Unmarshall_Large_Person_DTO",
+            "value": 16216.263689313617,
+            "unit": "ns",
+            "range": "± 46.10384633272228"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Unmarshall_Large_Person_DTO",
+            "value": 193818.16772460938,
+            "unit": "ns",
+            "range": "± 1108.097425032459"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Marshall_Large_Person_DTO",
+            "value": 18655.72074599493,
+            "unit": "ns",
+            "range": "± 679.9776527351551"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.HandWritten_Marshall_Large_Person_DTO",
+            "value": 17440.355879350143,
+            "unit": "ns",
+            "range": "± 374.6846187005704"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.ComparisonBenchmarks.Amazon_Marshall_Large_Person_DTO",
+            "value": 197301.37493489584,
+            "unit": "ns",
+            "range": "± 3411.8995532805416"
           }
         ]
       }
