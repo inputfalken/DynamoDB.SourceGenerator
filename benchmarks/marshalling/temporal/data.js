@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798212421242,
+  "lastUpdate": 1798502478424,
   "repoUrl": "https://github.com/inputfalken/DynamoDB.SourceGenerator",
   "entries": {
     "Temporal Marshalling": [
@@ -10776,6 +10776,90 @@ window.BENCHMARK_DATA = {
             "value": 122.50988864898682,
             "unit": "ns",
             "range": "± 0.18802163431466232"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "inputfalken@gmail.com",
+            "name": "Robert Andersson",
+            "username": "inputfalken"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "631e7937f035eacdfa379565fc9fb1704f1a23ad",
+          "message": "Let generic code use the partition and range key in expressions (#290)\n\n* Let generic code use the partition and range key in expressions\n\n* Make the errors for missing keys clearer\n\n* Tell consumers not to implement the generated interfaces\n\n* Remove redundant parts from the key tests\n\n* Say why a tracker does not provide a key",
+          "timestamp": "2026-12-29T00:56:29+01:00",
+          "tree_id": "0b2bf36487ab77107f830ecba76feecbef1119ce",
+          "url": "https://github.com/inputfalken/DynamoDB.SourceGenerator/commit/631e7937f035eacdfa379565fc9fb1704f1a23ad"
+        },
+        "date": 1798502477235,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeOnly",
+            "value": 158.60951702935355,
+            "unit": "ns",
+            "range": "± 0.7696594608422436"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeOnly",
+            "value": 91.7450268983841,
+            "unit": "ns",
+            "range": "± 1.3243698249745035"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateOnly",
+            "value": 103.58462384541829,
+            "unit": "ns",
+            "range": "± 0.6995082845106275"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateOnly",
+            "value": 85.1041299530438,
+            "unit": "ns",
+            "range": "± 0.19527897534021094"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTimeOffset",
+            "value": 200.96295064229233,
+            "unit": "ns",
+            "range": "± 0.8388569060706625"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTimeOffset",
+            "value": 101.41545899097736,
+            "unit": "ns",
+            "range": "± 0.45577334836929584"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_DateTime",
+            "value": 162.36441132000513,
+            "unit": "ns",
+            "range": "± 1.244977196005146"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_DateTime",
+            "value": 102.15475410620371,
+            "unit": "ns",
+            "range": "± 0.8511772809217032"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Unmarshall_TimeSpan",
+            "value": 52.69534314530237,
+            "unit": "ns",
+            "range": "± 0.16336259312322424"
+          },
+          {
+            "name": "DynamoDBGenerator.SourceGenerator.Benchmarks.Benchmarks.Marshalling.TemporalBenchmarks.Marshall_TimeSpan",
+            "value": 121.88168127196175,
+            "unit": "ns",
+            "range": "± 0.49488697521150926"
           }
         ]
       }
