@@ -21,8 +21,8 @@ The generated code uses no reflection, so it is [fast](#performance) and works w
 [Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/).
 
 > [!TIP]
-> Looking for a higher-level API with request builders? See [Dynatello](https://github.com/inputfalken/Dynatello), which
-> is built on this library.
+> Looking for a higher-level API with typed request handlers? See [Dynatello](https://github.com/inputfalken/Dynatello),
+> which is built on this library.
 
 ## Installation
 
